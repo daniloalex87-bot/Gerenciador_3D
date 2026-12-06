@@ -2432,8 +2432,7 @@
             c.estoqueAtual
           ].join(';'));
         }
-        var csv = lines.join('
-');
+        var csv = lines.join('\n');
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(csv).catch(function () {});
         }

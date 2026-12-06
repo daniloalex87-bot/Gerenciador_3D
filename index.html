@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -7,7 +6,7 @@
   <meta name="theme-color" content="#0F766E">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>Gestor 3D Pro • Precificação, Estoque, Refugos & Patrimônio</title>
+  <title>Gestor 3D Pro • Precificação, Estoque, Refugos &amp; Patrimônio</title>
   <style>
     :root {
       --bg-app: #F1F5F9;
@@ -47,13 +46,17 @@
       background-color: var(--bg-app);
       color: var(--text-main);
       line-height: 1.4;
-      padding-bottom: calc(84px + env(safe-area-inset-bottom));
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
     }
 
     input, select, textarea {
       font-family: inherit;
       font-size: 16px !important;
       color: var(--text-main);
+      pointer-events: auto;
+      user-select: text;
+      -webkit-user-select: text;
+      touch-action: manipulation;
     }
 
     button {
@@ -61,6 +64,7 @@
       cursor: pointer;
       border: none;
       background: none;
+      touch-action: manipulation;
     }
 
     .hidden {
@@ -278,7 +282,7 @@
       padding: 14px;
     }
 
-    /* ==================== WIZARD 3 ETAPAS (TELA DEDICADA) ==================== */
+    /* ==================== WIZARD 3 ETAPAS ==================== */
     .wizard-top-bar {
       background: var(--bg-dark-2);
       color: #FFFFFF;
@@ -741,7 +745,7 @@
     .bar-fill-cost { height: 100%; background: #94A3B8; border-radius: 999px; }
     .bar-fill-price { height: 100%; background: var(--brand); border-radius: 999px; }
 
-    /* ==================== REFUGOS ==================== */
+    /* ==================== REFUGOS & FILAMENTOS ==================== */
     .type-selector {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -771,6 +775,26 @@
       border: 1px solid var(--danger-border);
       padding: 12px;
       border-radius: var(--radius-md);
+    }
+
+    .fil-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .fil-badge-low {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid var(--danger-border);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 800;
     }
 
     /* ==================== MODAIS SECUNDÁRIOS ==================== */
@@ -904,14 +928,13 @@
       align-items: center;
       justify-content: center;
       gap: 3px;
-      color: var(--text-muted);
       font-size: 10px;
-      font-weight: 600;
+      font-weight: 700;
+      color: var(--text-light);
     }
 
     .nav-item.active {
       color: var(--brand);
-      font-weight: 800;
     }
   </style>
 </head>
@@ -921,827 +944,2105 @@
   <header class="app-header">
     <div class="header-inner">
       <div class="brand-box">
-        <div class="brand-icon" aria-hidden="true">
+        <div class="brand-icon">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
-            <polyline points="2 17 12 22 22 17"></polyline>
-            <polyline points="2 12 12 17 22 12"></polyline>
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+            <path d="M2 17l10 5 10-5"/>
+            <path d="M2 12l10 5 10-5"/>
           </svg>
         </div>
-        <div>
+        <div style="min-width: 0;">
           <div class="brand-title">Gestor 3D Pro</div>
-          <div id="header-subtitle" class="brand-sub">Catálogo & Estoque</div>
+          <div id="headerSubtitle" class="brand-sub">Catálogo &amp; Estoque</div>
         </div>
       </div>
 
-      <nav class="desktop-nav" aria-label="Navegação Desktop">
-        <button type="button" data-action="switch-tab" data-tab="catalogo" id="dnav-catalogo" class="desktop-nav-btn active">Catálogo</button>
-        <button type="button" data-action="switch-tab" data-tab="refugos" id="dnav-refugos" class="desktop-nav-btn">Refugos</button>
-        <button type="button" data-action="switch-tab" data-tab="manutencao" id="dnav-manutencao" class="desktop-nav-btn">Manutenção</button>
-        <button type="button" data-action="switch-tab" data-tab="matriz" id="dnav-matriz" class="desktop-nav-btn">Matriz</button>
-        <button type="button" data-action="switch-tab" data-tab="resumo" id="dnav-resumo" class="desktop-nav-btn">Resumo</button>
+      <nav class="desktop-nav" aria-label="Navegação principal">
+        <button type="button" class="desktop-nav-btn active" data-action="set-tab" data-tab="catalogo">Catálogo</button>
+        <button type="button" class="desktop-nav-btn" data-action="set-tab" data-tab="refugos">Refugos</button>
+        <button type="button" class="desktop-nav-btn" data-action="set-tab" data-tab="manutencao">Manutenção</button>
+        <button type="button" class="desktop-nav-btn" data-action="set-tab" data-tab="matriz">Matriz</button>
+        <button type="button" class="desktop-nav-btn" data-action="set-tab" data-tab="resumo">Resumo</button>
       </nav>
 
       <div class="header-right">
-        <div id="storage-status-pill" class="status-pill" title="Modo de armazenamento ativo">
+        <div id="saveStatusPill" class="status-pill" title="Estado de gravação">
           <span class="status-dot"></span>
-          <span id="storage-status-text">Local</span>
+          <span id="saveStatusText">Local</span>
         </div>
-        <button type="button" data-action="open-backup-modal" class="header-btn">
-          <span>Backup</span>
+        <button type="button" class="header-btn" data-action="open-backup" title="Backup e Restauração">
+          Backup
         </button>
       </div>
     </div>
   </header>
 
-  <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
+  <!-- ==================== ÁREA PRINCIPAL ==================== -->
   <main class="main-container">
-
-    <!-- ABA 1: CATÁLOGO -->
-    <section id="tab-catalogo" class="section-stack">
-      <div class="search-bar-row">
-        <div class="search-wrap">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <input type="text" id="search-input" class="input-ctrl" placeholder="Buscar código, descrição ou filamento...">
-        </div>
-        <button type="button" data-action="toggle-low-stock" id="filter-low-stock-btn" class="filter-btn">
-          <span>Estoque ≤ 3</span>
-          <span id="low-stock-badge-count" class="badge-count">0</span>
-        </button>
-      </div>
-
-      <div id="catalog-list" class="section-stack"></div>
-
-      <button type="button" data-action="open-new-project" class="fab-btn">
-        <span>+ Novo Projeto</span>
-      </button>
-    </section>
-
-    <!-- TELA DEDICADA: WIZARD 3 ETAPAS DE CRIAÇÃO / EDIÇÃO DE PROJETO -->
-    <section id="tab-projeto-wizard" class="section-stack hidden">
-      <div class="wizard-top-bar">
-        <div style="min-width:0;">
-          <div id="wizard-header-title" style="font-size:15px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Novo Projeto 3D</div>
-          <div id="wizard-header-sub" style="font-size:11px; color:#94A3B8;">Preencha e avance pelas 3 etapas</div>
-        </div>
-        <button type="button" data-action="cancel-wizard" class="wizard-back-btn">
-          <span>← Catálogo</span>
-        </button>
-      </div>
-
-      <!-- Barra de Progresso Clicável -->
-      <div class="wizard-stepper">
-        <button type="button" data-action="wizard-goto-step" data-step="1" id="wiz-pill-1" class="step-pill active">
-          <span class="step-num">Etapa 1</span>
-          <span class="step-name">1. Dados</span>
-        </button>
-        <button type="button" data-action="wizard-goto-step" data-step="2" id="wiz-pill-2" class="step-pill">
-          <span class="step-num">Etapa 2</span>
-          <span class="step-name">2. Cores (+)</span>
-        </button>
-        <button type="button" data-action="wizard-goto-step" data-step="3" id="wiz-pill-3" class="step-pill">
-          <span class="step-num">Etapa 3</span>
-          <span class="step-name">3. Custos</span>
-        </button>
-      </div>
-
-      <!-- ETAPA 1: DADOS DO PROJETO -->
-      <div id="wizard-step-1" class="section-stack">
-        <div class="card">
-          <div class="card-header-dark">
-            <h2>Etapa 1: Identificação, Tempo e Embalagem</h2>
-          </div>
-          <div class="card-body section-stack">
-            <div>
-              <label for="wiz-name" class="field-label">Nome / Descrição do Projeto *</label>
-              <input type="text" id="wiz-name" class="input-ctrl" placeholder="Ex: Dragão Articulado 4 Cores">
-            </div>
-
-            <div class="grid-3">
-              <div>
-                <label for="wiz-code" class="field-label">Código</label>
-                <input type="text" id="wiz-code" class="input-ctrl" style="text-transform:uppercase; font-weight:800;" placeholder="3D-001">
-              </div>
-              <div>
-                <label for="wiz-time" class="field-label">Tempo (min)</label>
-                <input type="text" inputmode="decimal" id="wiz-time" class="input-ctrl" placeholder="Ex: 120">
-              </div>
-              <div>
-                <label for="wiz-packaging" class="field-label">Embalagem (R$)</label>
-                <input type="text" inputmode="decimal" id="wiz-packaging" class="input-ctrl" placeholder="Ex: 1,50">
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <button type="button" data-action="wizard-save-step1" class="btn-primary" style="width:100%; height:52px; font-size:15px;">
-          Salvar e Ir para Cores →
-        </button>
-      </div>
-
-      <!-- ETAPA 2: CORES & FILAMENTOS -->
-      <div id="wizard-step-2" class="section-stack hidden">
-        <div class="wizard-context-banner">
-          <div style="min-width:0;">
-            <span style="display:block; font-size:10px; font-weight:800; text-transform:uppercase; color:#115E59;">Projeto em Edição</span>
-            <strong id="wiz-ctx-title" style="display:block; font-size:14px; color:#134E4A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">3D-001 • Projeto</strong>
-          </div>
-          <span id="wiz-ctx-colors-badge" style="font-size:11px; font-weight:800; background:#FFFFFF; color:var(--brand); padding:4px 10px; border-radius:8px; border:1px solid #99F6E4; flex-shrink:0;">1 cor</span>
-        </div>
-
-        <div class="card">
-          <div class="card-header-dark">
-            <h2>Etapa 2: Cores & Filamentos Utilizados</h2>
-            <span style="font-size:11px; color:#2DD4BF; font-weight:700;">+<span id="wiz-dep-badge">20</span>% estoque</span>
-          </div>
-          <div class="card-body section-stack">
-            <div id="wiz-filaments-list" class="section-stack"></div>
-
-            <button type="button" data-action="wizard-add-color" class="add-color-big-btn">
-              <span>+ Adicionar Mais Uma Cor</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Resumo Parcial de Material -->
-        <div class="card" style="background:var(--bg-dark-2); color:#FFFFFF; border:none;">
-          <div class="card-body">
-            <div class="grid-3">
-              <div>
-                <span style="display:block; font-size:10px; color:#94A3B8;">Total de Cores</span>
-                <strong id="wiz-step2-colors" style="font-size:15px; color:#FFFFFF;">1 cor</strong>
-              </div>
-              <div>
-                <span style="display:block; font-size:10px; color:#94A3B8;">Peso Total (Peça+Purga)</span>
-                <strong id="wiz-step2-weight" style="font-size:15px; color:#2DD4BF;">0,0 g</strong>
-              </div>
-              <div style="text-align:right;">
-                <span style="display:block; font-size:10px; color:#94A3B8;">Custo Material</span>
-                <strong id="wiz-step2-matcost" style="font-size:15px; color:#FBBF24;">R$ 0,00</strong>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <button type="button" data-action="wizard-goto-step" data-step="1" class="btn-secondary" style="height:50px;">
-            ← Voltar
-          </button>
-          <button type="button" data-action="wizard-save-step2" class="btn-primary" style="height:50px;">
-            Salvar Cores e Ver Custos →
-          </button>
-        </div>
-      </div>
-
-      <!-- ETAPA 3: CUSTOS, MARGEM & ESTOQUE -->
-      <div id="wizard-step-3" class="section-stack hidden">
-        <div class="wizard-context-banner">
-          <div style="min-width:0;">
-            <span style="display:block; font-size:10px; font-weight:800; text-transform:uppercase; color:#115E59;">Fechamento Financeiro</span>
-            <strong id="wiz-ctx-title-3" style="display:block; font-size:14px; color:#134E4A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">3D-001 • Projeto</strong>
-          </div>
-          <span id="wiz-step3-weight-badge" style="font-size:11px; font-weight:800; background:#FFFFFF; color:var(--brand); padding:4px 10px; border-radius:8px; border:1px solid #99F6E4; flex-shrink:0;">0g total</span>
-        </div>
-
-        <div class="wizard-summary-dark">
-          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #334155; padding-bottom:8px;">
-            <span style="font-size:11px; font-weight:800; text-transform:uppercase; color:#CBD5E1;">Detalhamento dos Gastos Unitários</span>
-            <span id="wiz-step3-weight-detail" style="font-size:11px; font-weight:700; color:#2DD4BF;">0g peça + 0g purga</span>
-          </div>
-
-          <div class="grid-2">
-            <div class="summary-cell">
-              <span style="display:block; font-size:11px; color:#94A3B8;">Filamentos (+<span id="wiz-step3-dep">20</span>%)</span>
-              <strong id="wiz-cost-fil" style="font-size:15px;">R$ 0,00</strong>
-            </div>
-            <div class="summary-cell">
-              <span style="display:block; font-size:11px; color:#94A3B8;">Energia Elétrica</span>
-              <strong id="wiz-cost-energy" style="font-size:15px;">R$ 0,00</strong>
-            </div>
-            <div class="summary-cell">
-              <span style="display:block; font-size:11px; color:#94A3B8;">Desgaste Impressora</span>
-              <strong id="wiz-cost-wear" style="font-size:15px;">R$ 0,00</strong>
-            </div>
-            <div class="summary-cell">
-              <span style="display:block; font-size:11px; color:#94A3B8;">Embalagem</span>
-              <strong id="wiz-cost-pack" style="font-size:15px;">R$ 0,00</strong>
-            </div>
-          </div>
-
-          <div style="display:flex; justify-content:space-between; align-items:center; background:#0F172A; border:1px solid #334155; padding:12px; border-radius:12px;">
-            <div>
-              <span style="display:block; font-size:11px; color:#CBD5E1;">Custo Total Produção</span>
-              <strong id="wiz-cost-total" style="font-size:21px; color:#FBBF24;">R$ 0,00</strong>
-            </div>
-            <div style="text-align:right;">
-              <span style="display:block; font-size:11px; color:#CBD5E1;">Preço Sugerido</span>
-              <strong id="wiz-price-suggested" style="font-size:21px; color:#2DD4BF;">R$ 0,00</strong>
-            </div>
-          </div>
-
-          <div class="grid-2">
-            <div>
-              <label for="wiz-margin" class="field-label" style="color:#CBD5E1;">Margem de Lucro (%)</label>
-              <input type="text" inputmode="decimal" id="wiz-margin" class="input-ctrl"
-                style="background:#0F172A; border-color:#475569; color:#FFFFFF;">
-            </div>
-            <div>
-              <label for="wiz-price" class="field-label" style="color:#CBD5E1;">Preço Praticado (R$)</label>
-              <input type="text" inputmode="decimal" id="wiz-price" class="input-ctrl"
-                style="background:#FFFFFF; color:#0F172A; font-weight:800;">
-            </div>
-          </div>
-
-          <button type="button" data-action="wizard-apply-suggested" class="btn-primary" style="width:100%; background:#0D9488;">
-            Aplicar Preço Sugerido
-          </button>
-
-          <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(15,23,42,0.7); padding:10px 12px; border-radius:10px; font-size:12px;">
-            <span style="color:#CBD5E1;">Lucro Líquido Unitário:</span>
-            <strong id="wiz-unit-profit" style="font-size:15px; color:#34D399;">R$ 0,00 (0%)</strong>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header-dark">
-            <h2>Controle de Estoque do Projeto</h2>
-          </div>
-          <div class="card-body section-stack">
-            <div class="grid-3">
-              <div>
-                <label for="wiz-produced" class="field-label">Qtd. Produzida</label>
-                <input type="text" inputmode="numeric" id="wiz-produced" class="input-ctrl" value="1">
-              </div>
-              <div>
-                <label for="wiz-sold" class="field-label">Qtd. Vendida</label>
-                <input type="text" inputmode="numeric" id="wiz-sold" class="input-ctrl" value="0">
-              </div>
-              <div>
-                <label for="wiz-scrapped" class="field-label">Qtd. Refugada</label>
-                <input type="text" id="wiz-scrapped" class="input-ctrl input-readonly" readonly value="0">
-              </div>
-            </div>
-
-            <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-subtle); border:1px solid var(--border); padding:10px 12px; border-radius:10px; font-size:12px;">
-              <span style="color:var(--text-muted);">Saldo Atual em Estoque:</span>
-              <strong id="wiz-stock-preview" style="font-size:15px; color:var(--brand);">1 un.</strong>
-            </div>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <button type="button" data-action="wizard-goto-step" data-step="2" class="btn-secondary" style="height:52px;">
-            ← Voltar para Cores
-          </button>
-          <button type="button" data-action="wizard-finish" class="btn-primary" style="height:52px;">
-            Finalizar e Salvar Projeto ✓
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ABA 2: REFUGOS & TESTES -->
-    <section id="tab-refugos" class="section-stack hidden">
-      <div class="grid-2">
-        <div class="kpi-card danger-border">
-          <span class="kpi-title" style="color: var(--danger);">Prejuízo Total (Perdas)</span>
-          <div id="scrap-total-loss" class="kpi-value" style="color: #BE123C;">R$ 0,00</div>
-          <div class="kpi-sub">Abatido do lucro líquido</div>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-title">Ocorrências & Estoque</span>
-          <div id="scrap-total-count" class="kpi-value">0 reg.</div>
-          <div id="scrap-stock-units" class="kpi-sub">0 un. baixadas do estoque</div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header-dark">
-          <h2>Registrar Refugo ou Teste de Impressão</h2>
-        </div>
-        <div class="card-body section-stack">
-          <div>
-            <label class="field-label">Modo de Registro *</label>
-            <div class="type-selector">
-              <button type="button" data-action="set-scrap-type" data-type="stock_loss" id="scrap-type-btn-stock" class="type-option active">
-                <strong style="display:block; font-size:12px;">Peça Pronta (Baixa Estoque)</strong>
-                <span style="display:block; font-size:10px; opacity:0.85; margin-top:2px;">Desconta do estoque do projeto</span>
-              </button>
-              <button type="button" data-action="set-scrap-type" data-type="print_test" id="scrap-type-btn-print" class="type-option">
-                <strong style="display:block; font-size:12px;">Falha / Teste de Impressão</strong>
-                <span style="display:block; font-size:10px; opacity:0.85; margin-top:2px;">Consumo proporcional sem baixar estoque</span>
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label for="scrap-project-select" class="field-label">
-              Projeto <span id="scrap-proj-req-label" style="color: var(--danger);">*</span>
-            </label>
-            <select id="scrap-project-select" class="select-ctrl"></select>
-          </div>
-
-          <div id="scrap-fields-stock" class="grid-2">
-            <div>
-              <label for="scrap-qty" class="field-label">Qtd. Perdida *</label>
-              <input type="text" inputmode="numeric" id="scrap-qty" class="input-ctrl" value="1">
-            </div>
-            <div style="background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; display:flex; flex-direction:column; justify-content:center;">
-              <span style="font-size: 10px; color: var(--text-muted);">Estoque Atual do Projeto</span>
-              <strong id="scrap-available-stock" style="font-size: 15px;">0 un.</strong>
-            </div>
-          </div>
-
-          <div id="scrap-fields-print" class="section-stack hidden">
-            <div>
-              <label for="scrap-filament-select" class="field-label">Filamento Utilizado *</label>
-              <select id="scrap-filament-select" class="select-ctrl"></select>
-            </div>
-            <div class="grid-2">
-              <div>
-                <label for="scrap-weight" class="field-label">Gramas Perdidas (g) *</label>
-                <input type="text" inputmode="decimal" id="scrap-weight" class="input-ctrl" placeholder="Ex: 25">
-              </div>
-              <div>
-                <label for="scrap-time" class="field-label">Minutos de Impressão</label>
-                <input type="text" inputmode="numeric" id="scrap-time" class="input-ctrl" placeholder="Ex: 60">
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <label for="scrap-reason" class="field-label">Motivo / Observação</label>
-            <input type="text" id="scrap-reason" class="input-ctrl" placeholder="Ex: Descolou da mesa, entupimento, calibração...">
-          </div>
-
-          <div class="scrap-preview-bar">
-            <div>
-              <span style="display:block; font-size:11px; font-weight:700; color:#9F1239;">Prejuízo Calculado</span>
-              <strong id="scrap-preview-cost" style="font-size:18px; color:#881337;">R$ 0,00</strong>
-            </div>
-            <button type="button" data-action="save-scrap" class="btn-danger">+ Registrar Perda</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="section-stack">
-        <div style="display:flex; justify-content:space-between; align-items:center; padding: 0 4px;">
-          <strong style="font-size:12px; text-transform:uppercase; color:var(--text-muted);">Histórico de Refugos & Testes</strong>
-          <span id="scrap-history-badge" style="font-size:11px; color:var(--text-light);">0 registros</span>
-        </div>
-        <div id="scrap-history-list" class="section-stack"></div>
-      </div>
-    </section>
-
-    <!-- ABA 3: MANUTENÇÃO & CONSERTOS -->
-    <section id="tab-manutencao" class="section-stack hidden">
-      <div class="grid-2">
-        <div class="kpi-card danger-border">
-          <span class="kpi-title" style="color: var(--danger);">Gastos Reais (Consertos)</span>
-          <div id="maint-total-spent" class="kpi-value" style="color: #BE123C;">R$ 0,00</div>
-          <div id="maint-total-count" class="kpi-sub">0 lançamentos</div>
-        </div>
-        <div class="kpi-card brand-border">
-          <span class="kpi-title" style="color: var(--brand);">Reserva Desgaste Gerada</span>
-          <div id="maint-reserve-generated" class="kpi-value" style="color: var(--brand);">R$ 0,00</div>
-          <div id="maint-balance-sub" class="kpi-sub">Saldo: R$ 0,00</div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header-dark">
-          <h2>Registrar Manutenção ou Conserto</h2>
-        </div>
-        <div class="card-body section-stack">
-          <div class="grid-2">
-            <div>
-              <label for="maint-date" class="field-label">Data *</label>
-              <input type="date" id="maint-date" class="input-ctrl">
-            </div>
-            <div>
-              <label for="maint-category" class="field-label">Categoria *</label>
-              <select id="maint-category" class="select-ctrl">
-                <option value="Peças de Reposição">Peças de Reposição</option>
-                <option value="Conserto / Reparo">Conserto / Reparo</option>
-                <option value="Manutenção Preventiva">Manutenção Preventiva</option>
-                <option value="Upgrade / Acessório">Upgrade / Acessório</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="grid-3">
-            <div style="grid-column: span 2;">
-              <label for="maint-desc" class="field-label">Descrição do Conserto / Peça *</label>
-              <input type="text" id="maint-desc" class="input-ctrl" placeholder="Ex: Bico 0.4mm, Termistor, Correia...">
-            </div>
-            <div>
-              <label for="maint-cost" class="field-label">Valor Gasto (R$) *</label>
-              <input type="text" inputmode="decimal" id="maint-cost" class="input-ctrl" placeholder="0,00">
-            </div>
-          </div>
-
-          <div>
-            <label for="maint-notes" class="field-label">Observação (Opcional)</label>
-            <input type="text" id="maint-notes" class="input-ctrl" placeholder="Ex: Fornecedor, horas da máquina...">
-          </div>
-
-          <button type="button" data-action="save-maintenance" class="btn-primary" style="width:100%;">
-            + Registrar Gasto de Manutenção
-          </button>
-        </div>
-      </div>
-
-      <div class="section-stack">
-        <div style="display:flex; justify-content:space-between; align-items:center; padding: 0 4px;">
-          <strong style="font-size:12px; text-transform:uppercase; color:var(--text-muted);">Histórico de Manutenções & Consertos</strong>
-          <span id="maint-history-badge" style="font-size:11px; color:var(--text-light);">0 registros</span>
-        </div>
-        <div id="maint-history-list" class="section-stack"></div>
-      </div>
-    </section>
-
-    <!-- ABA 4: MATRIZ DE CUSTOS -->
-    <section id="tab-matriz" class="section-stack hidden">
-      <div class="card">
-        <div class="card-header-dark">
-          <h2>Parâmetros Operacionais</h2>
-          <span id="header-machine-rate" style="font-size:11px; font-weight:700; color:#2DD4BF;">R$ 0,00/h</span>
-        </div>
-        <div class="card-body section-stack">
-          <div class="grid-2" style="background: var(--brand-soft); border: 1px solid #99F6E4; padding: 12px; border-radius: 12px;">
-            <div>
-              <span style="display:block; font-size:11px; color:#115E59; font-weight:600;">Custo Energia / min</span>
-              <strong id="calc-energy-min" style="font-size:15px; color:#134E4A;">R$ 0,0000</strong>
-              <span id="calc-energy-hour" style="display:block; font-size:10px; color:#0F766E;">R$ 0,00 / hora</span>
-            </div>
-            <div style="border-left: 1px solid #99F6E4; padding-left: 12px;">
-              <span style="display:block; font-size:11px; color:#115E59; font-weight:600;">Custo Desgaste / min</span>
-              <strong id="calc-wear-min" style="font-size:15px; color:#134E4A;">R$ 0,0000</strong>
-              <span id="calc-wear-hour" style="display:block; font-size:10px; color:#0F766E;">R$ 0,00 / hora</span>
-            </div>
-          </div>
-
-          <div style="background: var(--bg-subtle); border: 1px solid var(--border); padding: 12px; border-radius: 12px; display:flex; flex-direction:column; gap:8px;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong style="font-size:11px; text-transform:uppercase; color:var(--text-muted);">Cobertura de Desgaste vs. Manutenção</strong>
-              <span id="matrix-maint-status" style="font-size:11px; font-weight:800; color:var(--success);">Coberto</span>
-            </div>
-            <div class="grid-2">
-              <div>
-                <span style="display:block; font-size:10px; color:var(--text-muted);">Reserva Acumulada (Desgaste)</span>
-                <strong id="matrix-reserve-total" style="font-size:14px; color:var(--brand);">R$ 0,00</strong>
-              </div>
-              <div style="border-left: 1px solid var(--border); padding-left: 12px;">
-                <span style="display:block; font-size:10px; color:var(--text-muted);">Gastos Reais em Consertos</span>
-                <strong id="matrix-maint-real-total" style="font-size:14px; color:#BE123C;">R$ 0,00</strong>
-              </div>
-            </div>
-          </div>
-
-          <div class="grid-2">
-            <div>
-              <label for="param-watts" class="field-label">Potência Média (W)</label>
-              <input type="text" inputmode="decimal" id="param-watts" class="input-ctrl param-input" data-param="watts">
-            </div>
-            <div>
-              <label for="param-kwh" class="field-label">Tarifa Energia (R$/kWh)</label>
-              <input type="text" inputmode="decimal" id="param-kwh" class="input-ctrl param-input" data-param="kwhPrice">
-            </div>
-            <div>
-              <label for="param-printer-price" class="field-label">Valor Impressora (R$)</label>
-              <input type="text" inputmode="decimal" id="param-printer-price" class="input-ctrl param-input" data-param="printerPrice">
-            </div>
-            <div>
-              <label for="param-lifespan" class="field-label">Vida Útil (Horas)</label>
-              <input type="text" inputmode="numeric" id="param-lifespan" class="input-ctrl param-input" data-param="lifespanHours">
-            </div>
-            <div>
-              <label for="param-maintenance" class="field-label">Fator Manutenção (%)</label>
-              <input type="text" inputmode="decimal" id="param-maintenance" class="input-ctrl param-input" data-param="maintenancePct">
-            </div>
-            <div>
-              <label for="param-depreciation" class="field-label" style="color:var(--brand);">Desvalorização Estoque (%)</label>
-              <input type="text" inputmode="decimal" id="param-depreciation" class="input-ctrl param-input" data-param="depreciationPct"
-                style="background:var(--brand-soft); border-color:#99F6E4;">
-            </div>
-            <div style="grid-column: span 2;">
-              <label for="param-default-margin" class="field-label">Margem Padrão (%)</label>
-              <input type="text" inputmode="decimal" id="param-default-margin" class="input-ctrl param-input" data-param="defaultMarginPct">
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header-dark">
-          <h2>Adicionar Novo Filamento</h2>
-        </div>
-        <div class="card-body section-stack">
-          <div style="display:flex; gap:8px;">
-            <input type="color" id="new-fil-color" value="#0D9488" style="width:46px; height:46px; border:1px solid var(--border); border-radius:12px; padding:2px; background:#FFF; flex-shrink:0;">
-            <input type="text" id="new-fil-name" class="input-ctrl" placeholder="Nome / Cor (ex: PLA Silk Dourado)">
-          </div>
-          <div class="grid-2">
-            <div>
-              <label for="new-fil-weight" class="field-label">Peso Rolo (g)</label>
-              <input type="text" inputmode="numeric" id="new-fil-weight" class="input-ctrl" value="1000">
-            </div>
-            <div>
-              <label for="new-fil-price" class="field-label">Preço Rolo (R$)</label>
-              <input type="text" inputmode="decimal" id="new-fil-price" class="input-ctrl" placeholder="Ex: 115,00">
-            </div>
-            <div style="grid-column: span 2;">
-              <label for="new-fil-stock-initial" class="field-label">Estoque Inicial Comprado (g)</label>
-              <input type="text" inputmode="numeric" id="new-fil-stock-initial" class="input-ctrl" value="1000" placeholder="Ex: 1000">
-            </div>
-          </div>
-          <button type="button" data-action="add-filament" class="btn-primary" style="width:100%;">+ Adicionar Filamento à Matriz</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header-dark">
-          <h2>Filamentos & Estoque Real (g)</h2>
-          <span id="matrix-filaments-total-value" style="font-size:11px; font-weight:700; color:#2DD4BF;">Estoque: R$ 0,00</span>
-        </div>
-        <div id="filaments-list"></div>
-      </div>
-    </section>
-
-    <!-- ABA 5: RESUMO & BACKUP -->
-    <section id="tab-resumo" class="section-stack hidden">
-      <div class="card" style="border-color:#99F6E4;">
-        <div class="card-header-dark">
-          <h2>Valor do Patrimônio</h2>
-          <span style="font-size:11px; color:#2DD4BF; font-weight:700;">Ativos & Estoque</span>
-        </div>
-        <div class="card-body section-stack">
-          <div style="display:flex; justify-content:space-between; align-items:center; background:var(--brand-soft); border:1px solid #99F6E4; padding:12px 14px; border-radius:12px;">
-            <div>
-              <span style="display:block; font-size:11px; font-weight:800; text-transform:uppercase; color:#115E59;">Patrimônio Total Atual</span>
-              <span style="display:block; font-size:11px; color:#0F766E;">Impressora residual + filamentos + peças</span>
-            </div>
-            <strong id="patrimony-total" style="font-size:21px; color:#134E4A;">R$ 0,00</strong>
-          </div>
-
-          <div class="grid-3">
-            <div style="background:var(--bg-subtle); border:1px solid var(--border); padding:10px; border-radius:12px;">
-              <span style="display:block; font-size:10px; font-weight:700; color:var(--text-muted);">Impressora (Residual)</span>
-              <strong id="patrimony-printer-val" style="display:block; font-size:14px; margin-top:3px;">R$ 0,00</strong>
-              <span id="patrimony-printer-sub" style="display:block; font-size:10px; color:var(--text-light); margin-top:2px;">Aq.: R$ 0,00</span>
-            </div>
-            <div style="background:var(--bg-subtle); border:1px solid var(--border); padding:10px; border-radius:12px;">
-              <span style="display:block; font-size:10px; font-weight:700; color:var(--text-muted);">Filamentos Estoque</span>
-              <strong id="patrimony-filaments-val" style="display:block; font-size:14px; color:var(--brand); margin-top:3px;">R$ 0,00</strong>
-              <span id="patrimony-filaments-sub" style="display:block; font-size:10px; color:var(--text-light); margin-top:2px;">0g disponíveis</span>
-            </div>
-            <div style="background:var(--bg-subtle); border:1px solid var(--border); padding:10px; border-radius:12px;">
-              <span style="display:block; font-size:10px; font-weight:700; color:var(--text-muted);">Produtos Acabados</span>
-              <strong id="patrimony-products-val" style="display:block; font-size:14px; margin-top:3px;">R$ 0,00</strong>
-              <span id="patrimony-products-sub" style="display:block; font-size:10px; color:var(--text-light); margin-top:2px;">Venda: R$ 0,00</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="kpi-card">
-          <span class="kpi-title">Faturamento Bruto</span>
-          <div id="kpi-revenue" class="kpi-value">R$ 0,00</div>
-          <div id="kpi-ticket" class="kpi-sub">Ticket médio: R$ 0,00</div>
-        </div>
-
-        <div class="kpi-card brand-border">
-          <span class="kpi-title" style="color:var(--brand);">Lucro Líquido Real</span>
-          <div id="kpi-profit" class="kpi-value" style="color:var(--brand);">R$ 0,00</div>
-          <div class="kpi-sub">Abatido CPV, refugos e manutenção</div>
-        </div>
-
-        <div class="kpi-card">
-          <span class="kpi-title">Custo Vendidos (CPV)</span>
-          <div id="kpi-cpv" class="kpi-value">R$ 0,00</div>
-          <div id="kpi-sold" class="kpi-sub">0 un. vendidas</div>
-        </div>
-
-        <div class="kpi-card danger-border">
-          <span class="kpi-title" style="color:var(--danger);">Refugos & Testes</span>
-          <div id="kpi-scrap-loss" class="kpi-value" style="color:#BE123C;">- R$ 0,00</div>
-          <div id="kpi-scrap-units" class="kpi-sub">0 reg. (0 un. estoque)</div>
-        </div>
-
-        <div class="kpi-card danger-border" style="grid-column: span 2; display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <span class="kpi-title" style="color:var(--danger);">Manutenção & Consertos</span>
-            <div id="kpi-maint-loss" class="kpi-value" style="color:#BE123C;">- R$ 0,00</div>
-          </div>
-          <div style="text-align:right;">
-            <div id="kpi-maint-count" class="kpi-sub">0 lançamentos</div>
-            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Abatido do lucro líquido</div>
-          </div>
-        </div>
-
-        <div class="kpi-card" style="grid-column: span 2; display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <span class="kpi-title">Total Peças em Estoque</span>
-            <div id="kpi-stock" class="kpi-value">0 un.</div>
-          </div>
-          <div style="text-align:right;">
-            <div id="kpi-produced" class="kpi-sub">Produzidas: 0 un.</div>
-            <div id="kpi-stock-value" style="font-size:12px; font-weight:700; color:#B45309; margin-top:2px;">Custo em estoque: R$ 0,00</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-body section-stack">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <strong style="font-size:14px;">Custo de Produção vs. Preço de Venda</strong>
-            <div style="display:flex; gap:10px; font-size:11px; color:var(--text-muted);">
-              <span><i style="display:inline-block; width:8px; height:8px; background:#94A3B8; border-radius:2px;"></i> Custo</span>
-              <span><i style="display:inline-block; width:8px; height:8px; background:var(--brand); border-radius:2px;"></i> Venda</span>
-            </div>
-          </div>
-          <div id="chart-bars-container"></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-body section-stack">
-          <strong style="font-size:14px;">Backup & Exportação</strong>
-          <p style="font-size:12px; color:var(--text-muted);">
-            Salve ou transfira seus dados entre celular e computador copiando o JSON ou exportando a planilha CSV para Excel.
-          </p>
-          <div class="grid-2">
-            <button type="button" data-action="copy-backup-direct" class="btn-primary">Copiar Backup (JSON)</button>
-            <button type="button" data-action="open-backup-modal" class="btn-secondary">Colar / Restaurar</button>
-            <button type="button" data-action="download-json" class="btn-secondary">Baixar Arquivo JSON</button>
-            <button type="button" data-action="export-csv" class="btn-primary" style="background:var(--bg-dark-2);">Exportar CSV (Excel)</button>
-            <button type="button" data-action="reset-demo" class="btn-danger" style="grid-column: span 2; background:var(--danger-soft); color:var(--danger); border:1px solid var(--danger-border);">
-              Restaurar Dados Padrão
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
+    <section id="tab-catalogo" class="section-stack"></section>
+    <section id="tab-refugos" class="section-stack hidden"></section>
+    <section id="tab-manutencao" class="section-stack hidden"></section>
+    <section id="tab-matriz" class="section-stack hidden"></section>
+    <section id="tab-resumo" class="section-stack hidden"></section>
+    <section id="wizard-projeto" class="section-stack hidden"></section>
   </main>
 
-  <!-- ==================== MODAL REPOR ROLO DE FILAMENTO ==================== -->
-  <div id="restock-modal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-panel" style="max-height: 82vh;">
+  <!-- BOTÃO FLUTUANTE NOVO PROJETO -->
+  <button type="button" id="fabNewProject" class="fab-btn" data-action="open-wizard-new">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <line x1="12" y1="5" x2="12" y2="19"/>
+      <line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+    <span>Novo Projeto</span>
+  </button>
+
+  <!-- TOAST -->
+  <div id="toastBanner" class="toast-banner hidden"></div>
+
+  <!-- MODAL MOVIMENTAÇÃO (PRODUZIR / VENDER) -->
+  <div id="modalMov" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="movModalTitle">
+    <div class="modal-panel" style="max-width: 440px;">
       <div class="modal-header">
-        <div style="display:flex; align-items:center; gap:10px;">
-          <button type="button" data-action="close-modal" data-modal="restock-modal" class="modal-close-btn" aria-label="Fechar">✕</button>
-          <div>
-            <div id="restock-modal-title" style="font-size:15px; font-weight:800;">Repor Rolo de Filamento</div>
-            <div style="font-size:11px; color:#94A3B8;">Soma gramas ao estoque comprado</div>
-          </div>
-        </div>
+        <h3 id="movModalTitle" style="font-size: 15px; font-weight: 700;">Movimentar Estoque</h3>
+        <button type="button" class="modal-close-btn" data-action="close-mov">✕</button>
       </div>
-      <div class="modal-body">
-        <div class="card">
-          <div class="card-body section-stack">
-            <input type="hidden" id="restock-filament-id">
-            <div class="grid-2">
-              <div style="background:var(--bg-subtle); border:1px solid var(--border); border-radius:12px; padding:10px 12px;">
-                <span style="display:block; font-size:10px; color:var(--text-muted);">Saldo Atual em Estoque</span>
-                <strong id="restock-current-stock" style="font-size:16px; color:var(--brand);">0g</strong>
-              </div>
-              <div>
-                <label for="restock-add-grams" class="field-label">Adicionar Gramas (g) *</label>
-                <input type="text" inputmode="numeric" id="restock-add-grams" class="input-ctrl" value="1000">
-              </div>
-            </div>
-            <div style="display:flex; gap:8px;">
-              <button type="button" data-action="set-restock-preset" data-grams="250" class="btn-secondary" style="flex:1; height:38px; font-size:12px;">+250g</button>
-              <button type="button" data-action="set-restock-preset" data-grams="500" class="btn-secondary" style="flex:1; height:38px; font-size:12px;">+500g</button>
-              <button type="button" data-action="set-restock-preset" data-grams="1000" class="btn-secondary" style="flex:1; height:38px; font-size:12px;">+1000g (1kg)</button>
-            </div>
-            <button type="button" data-action="confirm-restock-filament" class="btn-primary" style="width:100%;">Confirmar Reposição</button>
-          </div>
-        </div>
-        <button type="button" data-action="close-modal" data-modal="restock-modal" class="btn-secondary" style="width:100%;">Cancelar</button>
-      </div>
+      <div id="movModalBody" class="modal-body"></div>
     </div>
   </div>
 
-  <!-- ==================== MODAL RÁPIDO DE REFUGO ==================== -->
-  <div id="scrap-modal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-panel" style="max-height: 85vh;">
+  <!-- MODAL BACKUP / RESTAURAÇÃO -->
+  <div id="modalBackup" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-panel" style="max-width: 560px;">
       <div class="modal-header">
-        <div style="display:flex; align-items:center; gap:10px;">
-          <button type="button" data-action="close-modal" data-modal="scrap-modal" class="modal-close-btn" aria-label="Fechar">✕</button>
-          <div>
-            <div id="scrap-modal-title" style="font-size:15px; font-weight:800;">Registrar Refugo</div>
-            <div id="scrap-modal-subtitle" style="font-size:11px; color:#94A3B8;">Baixa rápida de estoque</div>
-          </div>
-        </div>
+        <h3 style="font-size: 15px; font-weight: 700;">Backup &amp; Restauração (JSON / CSV)</h3>
+        <button type="button" class="modal-close-btn" data-action="close-backup">✕</button>
       </div>
-      <div class="modal-body">
-        <div class="card">
-          <div class="card-body section-stack">
-            <input type="hidden" id="quick-scrap-project-id">
-            <div class="grid-2">
-              <div>
-                <label for="quick-scrap-qty" class="field-label">Quantidade Perdida *</label>
-                <input type="text" inputmode="numeric" id="quick-scrap-qty" class="input-ctrl" value="1">
-              </div>
-              <div style="background:var(--bg-subtle); border:1px solid var(--border); border-radius:12px; padding:8px 12px; display:flex; flex-direction:column; justify-content:center;">
-                <span style="font-size:10px; color:var(--text-muted);">Estoque Disponível</span>
-                <strong id="quick-scrap-stock" style="font-size:15px;">0 un.</strong>
-              </div>
-            </div>
-            <div>
-              <label for="quick-scrap-reason" class="field-label">Motivo</label>
-              <input type="text" id="quick-scrap-reason" class="input-ctrl" placeholder="Ex: Peça quebrada, falha acabamento...">
-            </div>
-            <div class="scrap-preview-bar">
-              <div>
-                <span style="display:block; font-size:11px; font-weight:700; color:#9F1239;">Prejuízo Estimado</span>
-                <strong id="quick-scrap-cost" style="font-size:18px; color:#881337;">R$ 0,00</strong>
-              </div>
-              <button type="button" data-action="confirm-quick-scrap" class="btn-danger">Confirmar Baixa</button>
-            </div>
-          </div>
-        </div>
-        <button type="button" data-action="close-modal" data-modal="scrap-modal" class="btn-secondary" style="width:100%;">Cancelar</button>
-      </div>
+      <div id="backupModalBody" class="modal-body"></div>
     </div>
   </div>
 
-  <!-- ==================== MODAL BACKUP ==================== -->
-  <div id="backup-modal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-panel" style="max-height: 88vh;">
-      <div class="modal-header">
-        <div style="display:flex; align-items:center; gap:10px;">
-          <button type="button" data-action="close-modal" data-modal="backup-modal" class="modal-close-btn" aria-label="Fechar">✕</button>
-          <div>
-            <div style="font-size:15px; font-weight:800;">Backup (Copiar / Colar JSON)</div>
-            <div style="font-size:11px; color:#94A3B8;">Salve ou restaure seus dados</div>
-          </div>
-        </div>
-      </div>
-      <div class="modal-body">
-        <div class="card">
-          <div class="card-body section-stack">
-            <strong style="font-size:12px;">1. Código Atual (Copiar)</strong>
-            <textarea id="backup-export-box" readonly rows="4"
-              style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border); background:var(--bg-subtle); font-family:monospace; font-size:12px !important;"></textarea>
-            <button type="button" data-action="copy-backup-direct" class="btn-primary" style="width:100%;">Copiar Backup JSON</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-body section-stack">
-            <strong style="font-size:12px;">2. Restaurar Dados (Colar JSON)</strong>
-            <textarea id="backup-import-box" rows="4" placeholder='Cole aqui o código JSON...'
-              style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border); background:#FFFFFF; font-family:monospace; font-size:12px !important;"></textarea>
-            <button type="button" data-action="restore-backup-text" class="btn-primary" style="width:100%; background:var(--bg-dark-2);">Restaurar Backup</button>
-          </div>
-        </div>
-
-        <button type="button" data-action="close-modal" data-modal="backup-modal" class="btn-secondary" style="width:100%;">Fechar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL DE CONFIRMAÇÃO ==================== -->
-  <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <!-- MODAL CONFIRMAÇÃO -->
+  <div id="modalConfirm" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="confirm-box">
-      <div>
-        <h3 id="confirm-title" style="font-size:16px; font-weight:800;">Confirmar ação</h3>
-        <p id="confirm-message" style="font-size:13px; color:var(--text-muted); margin-top:6px;">Tem certeza?</p>
-      </div>
-      <div class="grid-2">
-        <button type="button" data-action="close-modal" data-modal="confirm-modal" class="btn-secondary">Cancelar</button>
-        <button type="button" data-action="execute-confirm" class="btn-danger">Confirmar</button>
+      <h3 id="confirmTitle" style="font-size: 16px; font-weight: 800;">Confirmar ação</h3>
+      <p id="confirmMessage" style="font-size: 13px; color: var(--text-muted);"></p>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+        <button type="button" class="btn-secondary" data-action="cancel-confirm">Cancelar</button>
+        <button type="button" id="confirmOkBtn" class="btn-danger" data-action="accept-confirm">Confirmar</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== TOAST ==================== -->
-  <div id="toast" class="toast-banner hidden"></div>
-
-  <!-- ==================== NAVEGAÇÃO INFERIOR MOBILE ==================== -->
-  <nav class="bottom-nav" aria-label="Navegação Principal">
+  <!-- BARRA INFERIOR MOBILE -->
+  <nav id="bottomNav" class="bottom-nav" aria-label="Menu inferior">
     <div class="bottom-nav-grid">
-      <button type="button" data-action="switch-tab" data-tab="catalogo" id="nav-catalogo" class="nav-item active">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
-          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+      <button type="button" class="nav-item active" data-action="set-tab" data-tab="catalogo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
         </svg>
         <span>Catálogo</span>
       </button>
 
-      <button type="button" data-action="switch-tab" data-tab="refugos" id="nav-refugos" class="nav-item">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
-          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-          <line x1="12" y1="9" x2="12" y2="13"></line>
-          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      <button type="button" class="nav-item" data-action="set-tab" data-tab="refugos">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/>
+          <line x1="12" y1="17" x2="12.01" y2="17"/>
         </svg>
         <span>Refugos</span>
       </button>
 
-      
+      <button type="button" class="nav-item" data-action="set-tab" data-tab="manutencao">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+        </svg>
+        <span>Manut.</span>
+      </button>
+
+      <button type="button" class="nav-item" data-action="set-tab" data-tab="matriz">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span>Matriz</span>
+      </button>
+
+      <button type="button" class="nav-item" data-action="set-tab" data-tab="resumo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="20" x2="18" y2="10"/>
+          <line x1="12" y1="20" x2="12" y2="4"/>
+          <line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+        <span>Resumo</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'gestor3d_pro_v4_state';
+      var WIN_PREFIX = '__GESTOR3D_V4__:';
+      var memoryFallback = null;
+      var storageMode = 'Sessão';
+      var pendingConfirmAction = null;
+      var toastTimer = null;
+
+      var DEFAULT_STATE = {
+        updatedAt: Date.now(),
+        params: {
+          potenciaWatts: 220,
+          tarifaKwh: 0.92,
+          fatorPerdaFilamento: 0.20,
+          valorImpressora: 3200,
+          vidaUtilHoras: 4000,
+          custoMinutoManutencao: 0.015,
+          margemDesejada: 0.45
+        },
+        filamentos: [
+          { id: 'fil-1', nome: 'PLA Preto Fosco', corHex: '#1E293B', precoKg: 115, compradoGramas: 2000 },
+          { id: 'fil-2', nome: 'PLA Branco Polar', corHex: '#F8FAFC', precoKg: 115, compradoGramas: 2000 },
+          { id: 'fil-3', nome: 'PLA Amarelo Ouro', corHex: '#EAB308', precoKg: 120, compradoGramas: 1000 },
+          { id: 'fil-4', nome: 'PLA Cinza Nardo', corHex: '#64748B', precoKg: 115, compradoGramas: 1000 }
+        ],
+        projetos: [
+          {
+            id: 'proj-1',
+            codigo: '3D-001',
+            descricao: 'Chaveiro Escudo Alviverde (2 Cores)',
+            tempoMin: 95,
+            embalagem: 2.50,
+            composicao: [
+              { filamentoId: 'fil-2', gramasPeca: 18, gramasPurga: 12 },
+              { filamentoId: 'fil-3', gramasPeca: 9, gramasPurga: 8 }
+            ],
+            precoVenda: 28.00,
+            qtdProduzida: 10,
+            qtdVendida: 7
+          },
+          {
+            id: 'proj-2',
+            codigo: '3D-002',
+            descricao: 'Escultura Gato & Humano Decorativa',
+            tempoMin: 210,
+            embalagem: 5.00,
+            composicao: [
+              { filamentoId: 'fil-1', gramasPeca: 68, gramasPurga: 22 },
+              { filamentoId: 'fil-4', gramasPeca: 42, gramasPurga: 15 }
+            ],
+            precoVenda: 69.90,
+            qtdProduzida: 4,
+            qtdVendida: 2
+          }
+        ],
+        refugos: [],
+        manutencoes: []
+      };
+
+      function cloneDefault() {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+
+      function normalizeState(raw) {
+        var base = cloneDefault();
+        if (!raw || typeof raw !== 'object') return base;
+        var out = {
+          updatedAt: Number(raw.updatedAt) || Date.now(),
+          params: Object.assign({}, base.params, raw.params || {}),
+          filamentos: Array.isArray(raw.filamentos) && raw.filamentos.length ? raw.filamentos : base.filamentos,
+          projetos: Array.isArray(raw.projetos) ? raw.projetos : base.projetos,
+          refugos: Array.isArray(raw.refugos) ? raw.refugos : [],
+          manutencoes: Array.isArray(raw.manutencoes) ? raw.manutencoes : []
+        };
+        out.filamentos = out.filamentos.map(function (f, idx) {
+          return {
+            id: String(f.id || ('fil-' + (idx + 1))),
+            nome: String(f.nome || 'Filamento'),
+            corHex: String(f.corHex || '#0F766E'),
+            precoKg: Math.max(0, Number(f.precoKg) || 0),
+            compradoGramas: Math.max(0, Number(f.compradoGramas != null ? f.compradoGramas : 1000) || 0)
+          };
+        });
+        out.projetos = out.projetos.map(function (p, idx) {
+          return {
+            id: String(p.id || ('proj-' + (idx + 1))),
+            codigo: String(p.codigo || ('3D-' + String(idx + 1).padStart(3, '0'))),
+            descricao: String(p.descricao || 'Projeto sem nome'),
+            tempoMin: Math.max(0, Number(p.tempoMin) || 0),
+            embalagem: Math.max(0, Number(p.embalagem) || 0),
+            composicao: Array.isArray(p.composicao) && p.composicao.length
+              ? p.composicao.map(function (c) {
+                  return {
+                    filamentoId: String(c.filamentoId || out.filamentos[0].id),
+                    gramasPeca: Math.max(0, Number(c.gramasPeca) || 0),
+                    gramasPurga: Math.max(0, Number(c.gramasPurga) || 0)
+                  };
+                })
+              : [{ filamentoId: out.filamentos[0].id, gramasPeca: 10, gramasPurga: 0 }],
+            precoVenda: Math.max(0, Number(p.precoVenda) || 0),
+            qtdProduzida: Math.max(0, Math.floor(Number(p.qtdProduzida) || 0)),
+            qtdVendida: Math.max(0, Math.floor(Number(p.qtdVendida) || 0))
+          };
+        });
+        return out;
+      }
+
+      function readWindowName() {
+        try {
+          if (typeof window.name === 'string' && window.name.indexOf(WIN_PREFIX) === 0) {
+            return JSON.parse(window.name.slice(WIN_PREFIX.length));
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      function writeWindowName(obj) {
+        try {
+          window.name = WIN_PREFIX + JSON.stringify(obj);
+        } catch (e) {}
+      }
+
+      function loadState() {
+        var fromLS = null;
+        var fromWin = readWindowName();
+        try {
+          var rawStr = window.localStorage.getItem(STORAGE_KEY);
+          if (rawStr) fromLS = JSON.parse(rawStr);
+          storageMode = 'Local';
+        } catch (e) {
+          storageMode = 'Sessão';
+        }
+
+        var chosen = fromLS || fromWin || memoryFallback;
+        if (fromLS && fromWin && Number(fromWin.updatedAt || 0) > Number(fromLS.updatedAt || 0)) {
+          chosen = fromWin;
+        }
+        var normalized = normalizeState(chosen);
+        memoryFallback = normalized;
+        writeWindowName(normalized);
+        return normalized;
+      }
+
+      var state = loadState();
+
+      var ui = {
+        activeTab: 'catalogo',
+        search: '',
+        onlyLowStock: false,
+        wizard: {
+          open: false,
+          step: 1,
+          editingId: null,
+          draft: null
+        },
+        scrapForm: {
+          mode: 'estoque',
+          projetoId: '',
+          qtdPecas: 1,
+          tempoMin: 30,
+          composicao: [],
+          motivo: ''
+        },
+        maintForm: {
+          data: new Date().toISOString().slice(0, 10),
+          categoria: 'Peça de Reposição',
+          descricao: '',
+          valor: '',
+          obs: ''
+        }
+      };
+
+      function updateStatusPill() {
+        var pill = document.getElementById('saveStatusPill');
+        var txt = document.getElementById('saveStatusText');
+        if (!pill || !txt) return;
+        txt.textContent = storageMode;
+        if (storageMode === 'Local') {
+          pill.classList.remove('session');
+        } else {
+          pill.classList.add('session');
+        }
+      }
+
+      function persistState() {
+        state.updatedAt = Date.now();
+        memoryFallback = state;
+        writeWindowName(state);
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          storageMode = 'Local';
+        } catch (e) {
+          storageMode = 'Sessão';
+        }
+        updateStatusPill();
+      }
+
+      function showToast(msg) {
+        var el = document.getElementById('toastBanner');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.add('hidden');
+        }, 2600);
+      }
+
+      function askConfirm(title, message, onOk) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        pendingConfirmAction = onOk;
+        document.getElementById('modalConfirm').classList.add('open');
+      }
+
+      function closeConfirm() {
+        pendingConfirmAction = null;
+        document.getElementById('modalConfirm').classList.remove('open');
+      }
+
+      function fmtBRL(val) {
+        var num = Number(val);
+        if (!isFinite(num)) num = 0;
+        return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      }
+
+      function fmtNum(val, dec) {
+        var d = dec == null ? 2 : dec;
+        var num = Number(val);
+        if (!isFinite(num)) num = 0;
+        return num.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+      }
+
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function getFilamento(id) {
+        for (var i = 0; i < state.filamentos.length; i++) {
+          if (state.filamentos[i].id === id) return state.filamentos[i];
+        }
+        return state.filamentos[0] || { id: '', nome: 'Filamento', corHex: '#94A3B8', precoKg: 100, compradoGramas: 0 };
+      }
+
+      function getCustoGramaReal(fil) {
+        var perda = Math.max(0, Number(state.params.fatorPerdaFilamento) || 0);
+        return (Number(fil.precoKg || 0) / 1000) * (1 + perda);
+      }
+
+      function calcComposicaoCosts(compList) {
+        var custoFilamento = 0;
+        var gramasTotal = 0;
+        var list = Array.isArray(compList) ? compList : [];
+        for (var i = 0; i < list.length; i++) {
+          var item = list[i];
+          var fil = getFilamento(item.filamentoId);
+          var gPeca = Math.max(0, Number(item.gramasPeca) || 0);
+          var gPurga = Math.max(0, Number(item.gramasPurga) || 0);
+          var gItem = gPeca + gPurga;
+          gramasTotal += gItem;
+          custoFilamento += gItem * getCustoGramaReal(fil);
+        }
+        return { custoFilamento: custoFilamento, gramasTotal: gramasTotal };
+      }
+
+      function calcProjeto(proj) {
+        var p = state.params;
+        var compCalc = calcComposicaoCosts(proj.composicao);
+        var tempoMin = Math.max(0, Number(proj.tempoMin) || 0);
+        var horas = tempoMin / 60;
+        var custoEnergia = horas * (Number(p.potenciaWatts || 0) / 1000) * Number(p.tarifaKwh || 0);
+        var custoDesgaste = tempoMin * Number(p.custoMinutoManutencao || 0);
+        var custoEmbalagem = Math.max(0, Number(proj.embalagem) || 0);
+        var custoUnitario = compCalc.custoFilamento + custoEnergia + custoDesgaste + custoEmbalagem;
+
+        var margem = Math.min(0.95, Math.max(0, Number(p.margemDesejada) || 0));
+        var precoSugerido = margem < 0.95 ? custoUnitario / (1 - margem) : custoUnitario * 1.5;
+        var precoPraticado = Math.max(0, Number(proj.precoVenda) || 0);
+        var lucroUnitario = precoPraticado - custoUnitario;
+        var margemRealPct = precoPraticado > 0 ? (lucroUnitario / precoPraticado) * 100 : 0;
+
+        var refugosPeca = 0;
+        for (var i = 0; i < state.refugos.length; i++) {
+          var r = state.refugos[i];
+          if (r.tipo === 'estoque' && r.projetoId === proj.id) {
+            refugosPeca += Math.max(0, Math.floor(Number(r.qtdPecas) || 0));
+          }
+        }
+
+        var qtdProd = Math.max(0, Math.floor(Number(proj.qtdProduzida) || 0));
+        var qtdVend = Math.max(0, Math.floor(Number(proj.qtdVendida) || 0));
+        var estoqueAtual = Math.max(0, qtdProd - qtdVend - refugosPeca);
+
+        return {
+          gramasTotal: compCalc.gramasTotal,
+          custoFilamento: compCalc.custoFilamento,
+          custoEnergia: custoEnergia,
+          custoDesgaste: custoDesgaste,
+          custoEmbalagem: custoEmbalagem,
+          custoUnitario: custoUnitario,
+          precoSugerido: precoSugerido,
+          precoPraticado: precoPraticado,
+          lucroUnitario: lucroUnitario,
+          margemRealPct: margemRealPct,
+          qtdProd: qtdProd,
+          qtdVend: qtdVend,
+          refugosPeca: refugosPeca,
+          estoqueAtual: estoqueAtual
+        };
+      }
+
+      function calcConsumoFilamentos() {
+        var consumoPorFil = {};
+        for (var i = 0; i < state.filamentos.length; i++) {
+          consumoPorFil[state.filamentos[i].id] = 0;
+        }
+
+        for (var pIdx = 0; pIdx < state.projetos.length; pIdx++) {
+          var proj = state.projetos[pIdx];
+          var qtdProd = Math.max(0, Math.floor(Number(proj.qtdProduzida) || 0));
+          if (qtdProd > 0 && Array.isArray(proj.composicao)) {
+            for (var cIdx = 0; cIdx < proj.composicao.length; cIdx++) {
+              var c = proj.composicao[cIdx];
+              var gUnit = (Math.max(0, Number(c.gramasPeca) || 0)) + (Math.max(0, Number(c.gramasPurga) || 0));
+              if (!consumoPorFil[c.filamentoId]) consumoPorFil[c.filamentoId] = 0;
+              consumoPorFil[c.filamentoId] += gUnit * qtdProd;
+            }
+          }
+        }
+
+        for (var rIdx = 0; rIdx < state.refugos.length; rIdx++) {
+          var ref = state.refugos[rIdx];
+          if (ref.tipo === 'falha' && Array.isArray(ref.composicao)) {
+            for (var rcIdx = 0; rcIdx < ref.composicao.length; rcIdx++) {
+              var rc = ref.composicao[rcIdx];
+              var gFail = (Math.max(0, Number(rc.gramasPeca) || 0)) + (Math.max(0, Number(rc.gramasPurga) || 0));
+              if (!consumoPorFil[rc.filamentoId]) consumoPorFil[rc.filamentoId] = 0;
+              consumoPorFil[rc.filamentoId] += gFail;
+            }
+          }
+        }
+
+        return consumoPorFil;
+      }
+
+      function calcPatrimonio() {
+        var p = state.params;
+        var minutosTotais = 0;
+
+        for (var i = 0; i < state.projetos.length; i++) {
+          var proj = state.projetos[i];
+          minutosTotais += (Number(proj.tempoMin) || 0) * Math.max(0, Math.floor(Number(proj.qtdProduzida) || 0));
+        }
+        for (var r = 0; r < state.refugos.length; r++) {
+          if (state.refugos[r].tipo === 'falha') {
+            minutosTotais += Math.max(0, Number(state.refugos[r].tempoMin) || 0);
+          }
+        }
+
+        var valorImpressoraOriginal = Math.max(0, Number(p.valorImpressora) || 0);
+        var vidaUtilMinutos = Math.max(1, (Number(p.vidaUtilHoras) || 4000) * 60);
+        var depreciacaoAcumulada = Math.min(valorImpressoraOriginal, valorImpressoraOriginal * (minutosTotais / vidaUtilMinutos));
+        var impressoraResidual = Math.max(0, valorImpressoraOriginal - depreciacaoAcumulada);
+
+        var consumoPorFil = calcConsumoFilamentos();
+        var filamentosValorEstoque = 0;
+        var filamentosGramasEstoque = 0;
+
+        for (var f = 0; f < state.filamentos.length; f++) {
+          var fil = state.filamentos[f];
+          var comprado = Math.max(0, Number(fil.compradoGramas) || 0);
+          var usado = Math.max(0, Number(consumoPorFil[fil.id]) || 0);
+          var saldoG = Math.max(0, comprado - usado);
+          filamentosGramasEstoque += saldoG;
+          filamentosValorEstoque += saldoG * getCustoGramaReal(fil);
+        }
+
+        var produtosCustoEstoque = 0;
+        var produtosVendaEstoque = 0;
+        var pecasEmEstoque = 0;
+
+        for (var k = 0; k < state.projetos.length; k++) {
+          var cProj = calcProjeto(state.projetos[k]);
+          pecasEmEstoque += cProj.estoqueAtual;
+          produtosCustoEstoque += cProj.estoqueAtual * cProj.custoUnitario;
+          produtosVendaEstoque += cProj.estoqueAtual * cProj.precoPraticado;
+        }
+
+        var patrimonioTotal = impressoraResidual + filamentosValorEstoque + produtosCustoEstoque;
+
+        return {
+          minutosTotais: minutosTotais,
+          valorImpressoraOriginal: valorImpressoraOriginal,
+          depreciacaoAcumulada: depreciacaoAcumulada,
+          impressoraResidual: impressoraResidual,
+          filamentosGramasEstoque: filamentosGramasEstoque,
+          filamentosValorEstoque: filamentosValorEstoque,
+          pecasEmEstoque: pecasEmEstoque,
+          produtosCustoEstoque: produtosCustoEstoque,
+          produtosVendaEstoque: produtosVendaEstoque,
+          patrimonioTotal: patrimonioTotal
+        };
+      }
+
+      function calcResumoGeral() {
+        var faturamentoBruto = 0;
+        var cpv = 0;
+        var totalPecasVendidas = 0;
+        var estoqueTotalPecas = 0;
+        var valorEstoqueCusto = 0;
+        var valorEstoqueVenda = 0;
+
+        for (var i = 0; i < state.projetos.length; i++) {
+          var c = calcProjeto(state.projetos[i]);
+          faturamentoBruto += c.qtdVend * c.precoPraticado;
+          cpv += c.qtdVend * c.custoUnitario;
+          totalPecasVendidas += c.qtdVend;
+          estoqueTotalPecas += c.estoqueAtual;
+          valorEstoqueCusto += c.estoqueAtual * c.custoUnitario;
+          valorEstoqueVenda += c.estoqueAtual * c.precoPraticado;
+        }
+
+        var totalRefugos = 0;
+        for (var r = 0; r < state.refugos.length; r++) {
+          totalRefugos += Math.max(0, Number(state.refugos[r].custoPrejuizo) || 0);
+        }
+
+        var totalManutencao = 0;
+        for (var m = 0; m < state.manutencoes.length; m++) {
+          totalManutencao += Math.max(0, Number(state.manutencoes[m].valor) || 0);
+        }
+
+        var lucroBrutoVendas = faturamentoBruto - cpv;
+        var lucroLiquidoReal = lucroBrutoVendas - totalRefugos - totalManutencao;
+
+        return {
+          faturamentoBruto: faturamentoBruto,
+          cpv: cpv,
+          totalRefugos: totalRefugos,
+          totalManutencao: totalManutencao,
+          lucroBrutoVendas: lucroBrutoVendas,
+          lucroLiquidoReal: lucroLiquidoReal,
+          totalPecasVendidas: totalPecasVendidas,
+          estoqueTotalPecas: estoqueTotalPecas,
+          valorEstoqueCusto: valorEstoqueCusto,
+          valorEstoqueVenda: valorEstoqueVenda
+        };
+      }
+
+      function nextCodigo() {
+        var maxNum = 0;
+        for (var i = 0; i < state.projetos.length; i++) {
+          var m = String(state.projetos[i].codigo || '').match(/(\d+)/);
+          if (m) {
+            var n = parseInt(m[1], 10);
+            if (n > maxNum) maxNum = n;
+          }
+        }
+        return '3D-' + String(maxNum + 1).padStart(3, '0');
+      }
+
+      /* ==================== WIZARD 3 ETAPAS ==================== */
+      function openWizard(projId) {
+        var existing = null;
+        if (projId) {
+          for (var i = 0; i < state.projetos.length; i++) {
+            if (state.projetos[i].id === projId) {
+              existing = state.projetos[i];
+              break;
+            }
+          }
+        }
+        var defaultFilId = state.filamentos[0] ? state.filamentos[0].id : 'fil-1';
+        ui.wizard.open = true;
+        ui.wizard.step = 1;
+        ui.wizard.editingId = existing ? existing.id : null;
+        ui.wizard.draft = existing
+          ? {
+              id: existing.id,
+              codigo: existing.codigo,
+              descricao: existing.descricao,
+              tempoMin: Number(existing.tempoMin) || 0,
+              embalagem: Number(existing.embalagem) || 0,
+              composicao: existing.composicao.map(function (c) {
+                return {
+                  filamentoId: c.filamentoId,
+                  gramasPeca: Number(c.gramasPeca) || 0,
+                  gramasPurga: Number(c.gramasPurga) || 0
+                };
+              }),
+              precoVenda: Number(existing.precoVenda) || 0,
+              qtdProduzida: Math.max(0, Math.floor(Number(existing.qtdProduzida) || 0)),
+              qtdVendida: Math.max(0, Math.floor(Number(existing.qtdVendida) || 0))
+            }
+          : {
+              id: 'proj-' + Date.now(),
+              codigo: nextCodigo(),
+              descricao: '',
+              tempoMin: 60,
+              embalagem: 0,
+              composicao: [{ filamentoId: defaultFilId, gramasPeca: 25, gramasPurga: 5 }],
+              precoVenda: 0,
+              qtdProduzida: 0,
+              qtdVendida: 0
+            };
+
+        renderAll();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setTimeout(function () {
+          var inp = document.getElementById('wizDescInput');
+          if (inp) inp.focus();
+        }, 120);
+      }
+
+      function closeWizard() {
+        ui.wizard.open = false;
+        ui.wizard.draft = null;
+        ui.wizard.editingId = null;
+        renderAll();
+      }
+
+      function syncDraftFromDOM() {
+        var d = ui.wizard.draft;
+        if (!d) return;
+
+        var elDesc = document.getElementById('wizDescInput');
+        var elCod = document.getElementById('wizCodInput');
+        var elTempo = document.getElementById('wizTempoInput');
+        var elEmb = document.getElementById('wizEmbInput');
+
+        if (elDesc) d.descricao = elDesc.value;
+        if (elCod) d.codigo = elCod.value.trim() || d.codigo;
+        if (elTempo) d.tempoMin = Math.max(0, Number(elTempo.value) || 0);
+        if (elEmb) d.embalagem = Math.max(0, Number(elEmb.value) || 0);
+
+        var rows = document.querySelectorAll('[data-comp-row]');
+        for (var i = 0; i < rows.length; i++) {
+          var idx = parseInt(rows[i].getAttribute('data-comp-row'), 10);
+          if (!d.composicao[idx]) continue;
+          var selFil = rows[i].querySelector('[data-comp-field="filamentoId"]');
+          var inpPeca = rows[i].querySelector('[data-comp-field="gramasPeca"]');
+          var inpPurga = rows[i].querySelector('[data-comp-field="gramasPurga"]');
+          if (selFil) d.composicao[idx].filamentoId = selFil.value;
+          if (inpPeca) d.composicao[idx].gramasPeca = Math.max(0, Number(inpPeca.value) || 0);
+          if (inpPurga) d.composicao[idx].gramasPurga = Math.max(0, Number(inpPurga.value) || 0);
+        }
+
+        var elPreco = document.getElementById('wizPrecoInput');
+        var elMargem = document.getElementById('wizMargemInput');
+        var elProd = document.getElementById('wizProdInput');
+        var elVend = document.getElementById('wizVendInput');
+
+        if (elMargem) {
+          var mVal = Number(elMargem.value);
+          if (isFinite(mVal) && mVal >= 0 && mVal < 95) {
+            state.params.margemDesejada = mVal / 100;
+          }
+        }
+        if (elPreco) d.precoVenda = Math.max(0, Number(elPreco.value) || 0);
+        if (elProd) d.qtdProduzida = Math.max(0, Math.floor(Number(elProd.value) || 0));
+        if (elVend) d.qtdVendida = Math.max(0, Math.floor(Number(elVend.value) || 0));
+      }
+
+      function saveDraftToState(goToCatalog) {
+        syncDraftFromDOM();
+        var d = ui.wizard.draft;
+        if (!d) return;
+
+        var cleanName = String(d.descricao || '').trim();
+        if (!cleanName) cleanName = 'Projeto ' + d.codigo;
+
+        var cCalc = calcProjeto(d);
+        var finalPreco = d.precoVenda > 0 ? d.precoVenda : Number(cCalc.precoSugerido.toFixed(2));
+
+        var record = {
+          id: d.id,
+          codigo: d.codigo || nextCodigo(),
+          descricao: cleanName,
+          tempoMin: Math.max(0, Number(d.tempoMin) || 0),
+          embalagem: Math.max(0, Number(d.embalagem) || 0),
+          composicao: d.composicao.map(function (c) {
+            return {
+              filamentoId: c.filamentoId || (state.filamentos[0] ? state.filamentos[0].id : 'fil-1'),
+              gramasPeca: Math.max(0, Number(c.gramasPeca) || 0),
+              gramasPurga: Math.max(0, Number(c.gramasPurga) || 0)
+            };
+          }),
+          precoVenda: Math.max(0, finalPreco),
+          qtdProduzida: Math.max(0, Math.floor(Number(d.qtdProduzida) || 0)),
+          qtdVendida: Math.max(0, Math.floor(Number(d.qtdVendida) || 0))
+        };
+
+        d.descricao = record.descricao;
+        d.precoVenda = record.precoVenda;
+        ui.wizard.editingId = record.id;
+
+        var found = false;
+        for (var i = 0; i < state.projetos.length; i++) {
+          if (state.projetos[i].id === record.id) {
+            state.projetos[i] = record;
+            found = true;
+            break;
+          }
+        }
+        if (!found) {
+          state.projetos.unshift(record);
+        }
+
+        persistState();
+
+        if (goToCatalog) {
+          ui.wizard.open = false;
+          ui.wizard.draft = null;
+          ui.wizard.editingId = null;
+          ui.activeTab = 'catalogo';
+          renderAll();
+          showToast('Projeto "' + record.descricao + '" salvo!');
+        } else {
+          showToast('Etapa salva!');
+        }
+      }
+
+      function refreshWizardStep3Preview() {
+        syncDraftFromDOM();
+        var d = ui.wizard.draft;
+        if (!d) return;
+        var c = calcProjeto(d);
+        var elCusto = document.getElementById('wizCustoTotalVal');
+        var elSug = document.getElementById('wizPrecoSugeridoVal');
+        var elLucro = document.getElementById('wizLucroUnitVal');
+        var elEstoque = document.getElementById('wizEstoqueCalcVal');
+        if (elCusto) elCusto.textContent = fmtBRL(c.custoUnitario);
+        if (elSug) elSug.textContent = fmtBRL(c.precoSugerido);
+        if (elLucro) {
+          elLucro.textContent = fmtBRL(c.lucroUnitario) + ' (' + fmtNum(c.margemRealPct, 1) + '%)';
+          elLucro.style.color = c.lucroUnitario >= 0 ? '#34D399' : '#FDA4AF';
+        }
+        if (elEstoque) elEstoque.textContent = c.estoqueAtual + ' un';
+      }
+
+      function renderWizard() {
+        var sec = document.getElementById('wizard-projeto');
+        if (!ui.wizard.open || !ui.wizard.draft) {
+          sec.classList.add('hidden');
+          sec.innerHTML = '';
+          return;
+        }
+        sec.classList.remove('hidden');
+
+        var d = ui.wizard.draft;
+        var step = ui.wizard.step;
+        var c = calcProjeto(d);
+        var consumoPorFil = calcConsumoFilamentos();
+
+        var html = '';
+
+        html += '<div class="wizard-top-bar">';
+        html += '  <div>';
+        html += '    <div style="font-size:15px;font-weight:800;">' + (ui.wizard.editingId ? 'Editar Projeto' : 'Novo Projeto') + '</div>';
+        html += '    <div style="font-size:11px;color:#CBD5E1;">Salva por partes sem perder o teclado</div>';
+        html += '  </div>';
+        html += '  <button type="button" class="wizard-back-btn" data-action="wizard-cancel">← Voltar</button>';
+        html += '</div>';
+
+        html += '<div class="wizard-stepper">';
+        html += '  <button type="button" class="step-pill ' + (step === 1 ? 'active' : (step > 1 ? 'done' : '')) + '" data-action="wizard-goto" data-step="1">';
+        html += '    <span class="step-num">Etapa 1</span>';
+        html += '    <span class="step-name">Dados</span>';
+        html += '  </button>';
+        html += '  <button type="button" class="step-pill ' + (step === 2 ? 'active' : (step > 2 ? 'done' : '')) + '" data-action="wizard-goto" data-step="2">';
+        html += '    <span class="step-num">Etapa 2</span>';
+        html += '    <span class="step-name">Cores (' + d.composicao.length + ')</span>';
+        html += '  </button>';
+        html += '  <button type="button" class="step-pill ' + (step === 3 ? 'active' : '') + '" data-action="wizard-goto" data-step="3">';
+        html += '    <span class="step-num">Etapa 3</span>';
+        html += '    <span class="step-name">Margem &amp; Custos</span>';
+        html += '  </button>';
+        html += '</div>';
+
+        if (step === 1) {
+          html += '<div class="card"><div class="card-header-dark"><h2>1. Descrição, Tempo e Embalagem</h2></div><div class="card-body section-stack">';
+          html += '  <div>';
+          html += '    <label class="field-label" for="wizDescInput">Nome / Descrição do Projeto</label>';
+          html += '    <input id="wizDescInput" type="text" class="input-ctrl" placeholder="Ex.: Vaso Geométrico 2 Cores" value="' + esc(d.descricao) + '">';
+          html += '  </div>';
+          html += '  <div class="grid-3">';
+          html += '    <div>';
+          html += '      <label class="field-label" for="wizCodInput">Código</label>';
+          html += '      <input id="wizCodInput" type="text" class="input-ctrl" value="' + esc(d.codigo) + '">';
+          html += '    </div>';
+          html += '    <div>';
+          html += '      <label class="field-label" for="wizTempoInput">Tempo (min)</label>';
+          html += '      <input id="wizTempoInput" type="number" min="0" step="1" class="input-ctrl" value="' + d.tempoMin + '">';
+          html += '    </div>';
+          html += '    <div>';
+          html += '      <label class="field-label" for="wizEmbInput">Embalagem (R$)</label>';
+          html += '      <input id="wizEmbInput" type="number" min="0" step="0.01" class="input-ctrl" value="' + d.embalagem + '">';
+          html += '    </div>';
+          html += '  </div>';
+          html += '  <div style="display:flex;gap:8px;margin-top:4px;">';
+          html += '    <button type="button" class="btn-secondary" style="flex:1;" data-action="wizard-save-step1">Salvar Rascunho</button>';
+          html += '    <button type="button" class="btn-primary" style="flex:2;" data-action="wizard-next-to-2">Salvar e Ir para Cores →</button>';
+          html += '  </div>';
+          html += '</div></div>';
+        } else if (step === 2) {
+          html += '<div class="wizard-context-banner">';
+          html += '  <div>';
+          html += '    <div style="font-size:11px;font-weight:700;color:var(--brand);">PROJETO</div>';
+          html += '    <div style="font-size:14px;font-weight:800;">' + esc(d.descricao || d.codigo) + '</div>';
+          html += '  </div>';
+          html += '  <div style="text-align:right;">';
+          html += '    <div style="font-size:10px;color:var(--text-muted);">Subtotal Cores</div>';
+          html += '    <div style="font-size:14px;font-weight:800;color:var(--brand);">' + fmtBRL(c.custoFilamento) + '</div>';
+          html += '  </div>';
+          html += '</div>';
+
+          html += '<div class="card"><div class="card-header-dark"><h2>2. Cores / Filamentos &amp; Purga</h2><span style="font-size:11px;color:#CBD5E1;">' + fmtNum(c.gramasTotal, 0) + 'g total</span></div><div class="card-body section-stack">';
+
+          for (var i = 0; i < d.composicao.length; i++) {
+            var item = d.composicao[i];
+            var fil = getFilamento(item.filamentoId);
+            var saldoFil = Math.max(0, (Number(fil.compradoGramas) || 0) - (Number(consumoPorFil[fil.id]) || 0));
+            var subItem = ((Number(item.gramasPeca) || 0) + (Number(item.gramasPurga) || 0)) * getCustoGramaReal(fil);
+
+            html += '<div class="comp-row" data-comp-row="' + i + '">';
+            html += '  <div class="comp-row-top">';
+            html += '    <span class="cor-badge">Cor ' + (i + 1) + '</span>';
+            if (d.composicao.length > 1) {
+              html += '    <button type="button" style="color:var(--danger);font-size:12px;font-weight:700;" data-action="wizard-remove-color" data-idx="' + i + '">Remover cor</button>';
+            }
+            html += '  </div>';
+            html += '  <div>';
+            html += '    <label class="field-label">Filamento / Cor</label>';
+            html += '    <select class="select-ctrl" data-comp-field="filamentoId">';
+            for (var f = 0; f < state.filamentos.length; f++) {
+              var opt = state.filamentos[f];
+              var sel = opt.id === item.filamentoId ? ' selected' : '';
+              html += '      <option value="' + esc(opt.id) + '"' + sel + '>' + esc(opt.nome) + ' (' + fmtBRL(opt.precoKg) + '/kg)</option>';
+            }
+            html += '    </select>';
+            html += '  </div>';
+            html += '  <div class="grid-2">';
+            html += '    <div>';
+            html += '      <label class="field-label">Peso na Peça (g)</label>';
+            html += '      <input type="number" min="0" step="0.1" class="input-ctrl" data-comp-field="gramasPeca" value="' + item.gramasPeca + '">';
+            html += '    </div>';
+            html += '    <div>';
+            html += '      <label class="field-label">Purga / Torre (g)</label>';
+            html += '      <input type="number" min="0" step="0.1" class="input-ctrl" data-comp-field="gramasPurga" value="' + item.gramasPurga + '">';
+            html += '    </div>';
+            html += '  </div>';
+            html += '  <div class="comp-row-sub">';
+            html += '    <span>Estoque da cor: <strong>' + fmtNum(saldoFil, 0) + 'g</strong></span>';
+            html += '    <span>Custo cor (+perda): <strong>' + fmtBRL(subItem) + '</strong></span>';
+            html += '  </div>';
+            html += '</div>';
+          }
+
+          html += '<button type="button" class="add-color-big-btn" data-action="wizard-add-color">+ Adicionar Mais Uma Cor</button>';
+
+          html += '<div style="display:flex;gap:8px;margin-top:4px;">';
+          html += '  <button type="button" class="btn-secondary" data-action="wizard-goto" data-step="1">← Etapa 1</button>';
+          html += '  <button type="button" class="btn-primary" style="flex:1;" data-action="wizard-next-to-3">Salvar e Ir para Custos &amp; Margem →</button>';
+          html += '</div>';
+          html += '</div></div>';
+        } else {
+          var margemPct = Number((state.params.margemDesejada * 100).toFixed(1));
+          html += '<div class="wizard-summary-dark">';
+          html += '  <div style="display:flex;justify-content:space-between;align-items:center;">';
+          html += '    <div>';
+          html += '      <div style="font-size:11px;color:#99F6E4;font-weight:700;">RESUMO DE GASTOS UNITÁRIOS</div>';
+          html += '      <div style="font-size:15px;font-weight:800;">' + esc(d.descricao || d.codigo) + '</div>';
+          html += '    </div>';
+          html += '    <div style="text-align:right;">';
+          html += '      <div style="font-size:10px;color:#CBD5E1;">Custo Unitário</div>';
+          html += '      <div id="wizCustoTotalVal" style="font-size:18px;font-weight:800;color:#5EEAD4;">' + fmtBRL(c.custoUnitario) + '</div>';
+          html += '    </div>';
+          html += '  </div>';
+
+          html += '  <div class="grid-2">';
+          html += '    <div class="summary-cell"><span style="font-size:10px;color:#CBD5E1;display:block;">Filamentos + Perda</span><strong style="font-size:13px;">' + fmtBRL(c.custoFilamento) + '</strong></div>';
+          html += '    <div class="summary-cell"><span style="font-size:10px;color:#CBD5E1;display:block;">Energia (' + d.tempoMin + ' min)</span><strong style="font-size:13px;">' + fmtBRL(c.custoEnergia) + '</strong></div>';
+          html += '    <div class="summary-cell"><span style="font-size:10px;color:#CBD5E1;display:block;">Desgaste Máquina</span><strong style="font-size:13px;">' + fmtBRL(c.custoDesgaste) + '</strong></div>';
+          html += '    <div class="summary-cell"><span style="font-size:10px;color:#CBD5E1;display:block;">Embalagem</span><strong style="font-size:13px;">' + fmtBRL(c.custoEmbalagem) + '</strong></div>';
+          html += '  </div>';
+
+          html += '  <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #334155;padding-top:10px;">';
+          html += '    <div>';
+          html += '      <div style="font-size:11px;color:#CBD5E1;">Preço Sugerido (<span id="wizPrecoSugeridoVal">' + fmtBRL(c.precoSugerido) + '</span>)</div>';
+          html += '      <div style="font-size:11px;color:#CBD5E1;margin-top:2px;">Lucro Líquido Unit.: <strong id="wizLucroUnitVal" style="color:' + (c.lucroUnitario >= 0 ? '#34D399' : '#FDA4AF') + ';">' + fmtBRL(c.lucroUnitario) + ' (' + fmtNum(c.margemRealPct, 1) + '%)</strong></div>';
+          html += '    </div>';
+          html += '    <button type="button" class="btn-primary" style="height:36px;padding:0 12px;font-size:12px;" data-action="wizard-apply-suggested">Aplicar Sugerido</button>';
+          html += '  </div>';
+          html += '</div>';
+
+          html += '<div class="card"><div class="card-header-dark"><h2>3. Margem, Preço e Estoque Inicial</h2></div><div class="card-body section-stack">';
+          html += '  <div class="grid-2">';
+          html += '    <div>';
+          html += '      <label class="field-label" for="wizMargemInput">Margem Alvo (%)</label>';
+          html += '      <input id="wizMargemInput" type="number" min="0" max="90" step="0.5" class="input-ctrl" value="' + margemPct + '">';
+          html += '    </div>';
+          html += '    <div>';
+          html += '      <label class="field-label" for="wizPrecoInput">Preço de Venda (R$)</label>';
+          html += '      <input id="wizPrecoInput" type="number" min="0" step="0.01" class="input-ctrl" value="' + d.precoVenda + '">';
+          html += '    </div>';
+          html += '  </div>';
+          html += '  <div class="grid-3">';
+          html += '    <div>';
+          html += '      <label class="field-label" for="wizProdInput">Produzidos</label>';
+          html += '      <input id="wizProdInput" type="number" min="0" step="1" class="input-ctrl" value="' + d.qtdProduzida + '">';
+          html += '    </div>';
+          html += '    <div>';
+          html += '      <label class="field-label" for="wizVendInput">Vendidos</label>';
+          html += '      <input id="wizVendInput" type="number" min="0" step="1" class="input-ctrl" value="' + d.qtdVendida + '">';
+          html += '    </div>';
+          html += '    <div>';
+          html += '      <label class="field-label">Estoque</label>';
+          html += '      <div id="wizEstoqueCalcVal" class="input-ctrl input-readonly" style="display:flex;align-items:center;justify-content:center;">' + c.estoqueAtual + ' un</div>';
+          html += '    </div>';
+          html += '  </div>';
+
+          html += '  <div style="display:flex;gap:8px;margin-top:4px;">';
+          html += '    <button type="button" class="btn-secondary" data-action="wizard-goto" data-step="2">← Etapa 2</button>';
+          html += '    <button type="button" class="btn-primary" style="flex:1;" data-action="wizard-finish-save">Salvar Projeto no Catálogo</button>';
+          html += '  </div>';
+          html += '</div></div>';
+        }
+
+        sec.innerHTML = html;
+      }
+
+      /* ==================== ABA 1: CATÁLOGO ==================== */
+      function renderCatalogo() {
+        var sec = document.getElementById('tab-catalogo');
+        var q = ui.search.trim().toLowerCase();
+        var lowCount = 0;
+
+        for (var i = 0; i < state.projetos.length; i++) {
+          if (calcProjeto(state.projetos[i]).estoqueAtual <= 3) lowCount++;
+        }
+
+        var filtered = state.projetos.filter(function (p) {
+          var c = calcProjeto(p);
+          if (ui.onlyLowStock && c.estoqueAtual > 3) return false;
+          if (!q) return true;
+          var matchText = String(p.codigo || '').toLowerCase().indexOf(q) !== -1 ||
+            String(p.descricao || '').toLowerCase().indexOf(q) !== -1;
+          if (matchText) return true;
+          for (var j = 0; j < p.composicao.length; j++) {
+            var fil = getFilamento(p.composicao[j].filamentoId);
+            if (String(fil.nome || '').toLowerCase().indexOf(q) !== -1) return true;
+          }
+          return false;
+        });
+
+        var html = '';
+        html += '<div class="search-bar-row">';
+        html += '  <div class="search-wrap">';
+        html += '    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>';
+        html += '    <input id="catalogSearchInput" type="text" class="input-ctrl" placeholder="Buscar código, descrição ou filamento..." value="' + esc(ui.search) + '">';
+        html += '  </div>';
+        html += '  <button type="button" class="filter-btn ' + (ui.onlyLowStock ? 'active' : '') + '" data-action="toggle-low-stock">';
+        html += '    <span>Estoque ≤ 3</span>';
+        html += '    <span class="badge-count">' + lowCount + '</span>';
+        html += '  </button>';
+        html += '</div>';
+
+        if (!filtered.length) {
+          html += '<div class="card"><div class="card-body" style="text-align:center;padding:30px 16px;">';
+          html += '  <p style="font-size:14px;font-weight:700;color:var(--text-muted);">Nenhum projeto encontrado.</p>';
+          html += '  <button type="button" class="btn-primary" style="margin-top:12px;" data-action="open-wizard-new">+ Criar Primeiro Projeto</button>';
+          html += '</div></div>';
+        } else {
+          for (var k = 0; k < filtered.length; k++) {
+            var proj = filtered[k];
+            var calc = calcProjeto(proj);
+            var isLow = calc.estoqueAtual <= 3;
+
+            html += '<article class="project-card ' + (isLow ? 'low-stock' : '') + '">';
+            html += '  <div class="proj-top">';
+            html += '    <div>';
+            html += '      <div class="proj-meta">';
+            html += '        <span class="code-tag">' + esc(proj.codigo) + '</span>';
+            html += '        <span>' + proj.tempoMin + ' min</span>';
+            html += '        <span>•</span>';
+            html += '        <span>' + fmtNum(calc.gramasTotal, 0) + 'g total</span>';
+            html += '      </div>';
+            html += '      <h3 class="proj-title">' + esc(proj.descricao) + '</h3>';
+            html += '    </div>';
+            html += '    <div class="stock-box">';
+            html += '      <span class="stock-pill ' + (isLow ? 'low' : '') + '">Estoque: ' + calc.estoqueAtual + ' un</span>';
+            html += '      <span class="stock-sub">Prod ' + calc.qtdProd + ' • Vend ' + calc.qtdVend + (calc.refugosPeca > 0 ? ' • Ref ' + calc.refugosPeca : '') + '</span>';
+            html += '    </div>';
+            html += '  </div>';
+
+            html += '  <div class="tags-wrap">';
+            for (var cIdx = 0; cIdx < proj.composicao.length; cIdx++) {
+              var comp = proj.composicao[cIdx];
+              var fObj = getFilamento(comp.filamentoId);
+              html += '    <span class="color-chip">';
+              html += '      <span class="color-dot" style="background:' + esc(fObj.corHex) + ';"></span>';
+              html += '      <span>' + esc(fObj.nome) + '</span>';
+              html += '      <strong>' + fmtNum(comp.gramasPeca, 0) + 'g</strong>';
+              if ((Number(comp.gramasPurga) || 0) > 0) {
+                html += '      <span style="color:#B45309;">(+' + fmtNum(comp.gramasPurga, 0) + 'g purga)</span>';
+              }
+              html += '    </span>';
+            }
+            html += '  </div>';
+
+            html += '  <div class="finance-strip">';
+            html += '    <div><span class="fin-label">Custo Unit.</span><span class="fin-val">' + fmtBRL(calc.custoUnitario) + '</span></div>';
+            html += '    <div><span class="fin-label">Venda Unit.</span><span class="fin-val brand">' + fmtBRL(calc.precoPraticado) + '</span></div>';
+            html += '    <div><span class="fin-label">Lucro Unit.</span><span class="fin-val ' + (calc.lucroUnitario >= 0 ? 'profit' : 'loss') + '">' + fmtBRL(calc.lucroUnitario) + '</span></div>';
+            html += '  </div>';
+
+            html += '  <div class="actions-row">';
+            html += '    <button type="button" class="act-btn act-prod" data-action="open-mov" data-mode="produzir" data-id="' + esc(proj.id) + '">+ Prod</button>';
+            html += '    <button type="button" class="act-btn act-sell" data-action="open-mov" data-mode="vender" data-id="' + esc(proj.id) + '">Vender</button>';
+            html += '    <button type="button" class="act-btn act-scrap" data-action="quick-scrap" data-id="' + esc(proj.id) + '">Refugo</button>';
+            html += '    <button type="button" class="act-btn act-edit" data-action="edit-project" data-id="' + esc(proj.id) + '">Editar</button>';
+            html += '    <button type="button" class="act-btn act-del" data-action="delete-project" data-id="' + esc(proj.id) + '">Excluir</button>';
+            html += '  </div>';
+            html += '</article>';
+          }
+        }
+
+        sec.innerHTML = html;
+      }
+
+      /* ==================== ABA 2: REFUGOS & TESTES ==================== */
+      function ensureScrapFormDefaults() {
+        if (!ui.scrapForm.projetoId && state.projetos[0]) {
+          ui.scrapForm.projetoId = state.projetos[0].id;
+        }
+        if (!ui.scrapForm.composicao || !ui.scrapForm.composicao.length) {
+          var firstFil = state.filamentos[0] ? state.filamentos[0].id : 'fil-1';
+          ui.scrapForm.composicao = [{ filamentoId: firstFil, gramasPeca: 15, gramasPurga: 5 }];
+        }
+      }
+
+      function loadFailureFromProject(projId) {
+        var proj = null;
+        for (var i = 0; i < state.projetos.length; i++) {
+          if (state.projetos[i].id === projId) {
+            proj = state.projetos[i];
+            break;
+          }
+        }
+        if (!proj) return;
+        ui.scrapForm.projetoId = proj.id;
+        ui.scrapForm.tempoMin = Math.max(1, Math.round((Number(proj.tempoMin) || 30) * 0.5));
+        ui.scrapForm.composicao = proj.composicao.map(function (c) {
+          return {
+            filamentoId: c.filamentoId,
+            gramasPeca: Math.max(0, Number((c.gramasPeca * 0.5).toFixed(1))),
+            gramasPurga: Math.max(0, Number(c.gramasPurga) || 0)
+          };
+        });
+      }
+
+      function previewScrapCost() {
+        ensureScrapFormDefaults();
+        if (ui.scrapForm.mode === 'estoque') {
+          var proj = null;
+          for (var i = 0; i < state.projetos.length; i++) {
+            if (state.projetos[i].id === ui.scrapForm.projetoId) {
+              proj = state.projetos[i];
+              break;
+            }
+          }
+          var qtd = Math.max(1, Math.floor(Number(ui.scrapForm.qtdPecas) || 1));
+          if (!proj) return { custo: 0, estoqueDisp: 0 };
+          var c = calcProjeto(proj);
+          return { custo: c.custoUnitario * qtd, estoqueDisp: c.estoqueAtual };
+        } else {
+          var compCalc = calcComposicaoCosts(ui.scrapForm.composicao);
+          var tMin = Math.max(0, Number(ui.scrapForm.tempoMin) || 0);
+          var energia = (tMin / 60) * ((Number(state.params.potenciaWatts) || 0) / 1000) * (Number(state.params.tarifaKwh) || 0);
+          var desgaste = tMin * (Number(state.params.custoMinutoManutencao) || 0);
+          return { custo: compCalc.custoFilamento + energia + desgaste, estoqueDisp: 0 };
+        }
+      }
+
+      function renderRefugos() {
+        ensureScrapFormDefaults();
+        var sec = document.getElementById('tab-refugos');
+        var resumo = calcResumoGeral();
+        var prev = previewScrapCost();
+
+        var html = '';
+        html += '<div class="grid-2">';
+        html += '  <div class="kpi-card danger-border"><span class="kpi-title">Prejuízo Refugos &amp; Testes</span><div class="kpi-value" style="color:var(--danger);">' + fmtBRL(resumo.totalRefugos) + '</div><span class="kpi-sub">Abatido do lucro líquido real</span></div>';
+        html += '  <div class="kpi-card"><span class="kpi-title">Lançamentos</span><div class="kpi-value">' + state.refugos.length + '</div><span class="kpi-sub">Peças e falhas registradas</span></div>';
+        html += '</div>';
+
+        html += '<div class="card"><div class="card-header-dark"><h2>Registrar Refugo ou Falha / Teste</h2></div><div class="card-body section-stack">';
+        html += '  <div class="type-selector">';
+        html += '    <button type="button" class="type-option ' + (ui.scrapForm.mode === 'estoque' ? 'active' : '') + '" data-action="scrap-mode" data-mode="estoque">';
+        html += '      <div style="font-size:12px;font-weight:800;">Peça Pronta (Estoque)</div>';
+        html += '      <div style="font-size:11px;color:var(--text-muted);">Baixa unidades do estoque</div>';
+        html += '    </button>';
+        html += '    <button type="button" class="type-option ' + (ui.scrapForm.mode === 'falha' ? 'active' : '') + '" data-action="scrap-mode" data-mode="falha">';
+        html += '      <div style="font-size:12px;font-weight:800;">Falha / Teste Impressão</div>';
+        html += '      <div style="font-size:11px;color:var(--text-muted);">Desconta filamento + tempo</div>';
+        html += '    </button>';
+        html += '  </div>';
+
+        html += '  <div>';
+        html += '    <label class="field-label" for="scrapProjSelect">' + (ui.scrapForm.mode === 'estoque' ? 'Projeto com Peça em Estoque' : 'Puxar Base de Projeto (opcional)') + '</label>';
+        html += '    <select id="scrapProjSelect" class="select-ctrl" data-action="scrap-proj-change">';
+        for (var i = 0; i < state.projetos.length; i++) {
+          var pr = state.projetos[i];
+          var cp = calcProjeto(pr);
+          var sel = pr.id === ui.scrapForm.projetoId ? ' selected' : '';
+          html += '      <option value="' + esc(pr.id) + '"' + sel + '>' + esc(pr.codigo) + ' - ' + esc(pr.descricao) + (ui.scrapForm.mode === 'estoque' ? ' (Estoque: ' + cp.estoqueAtual + ' un)' : '') + '</option>';
+        }
+        html += '    </select>';
+        html += '  </div>';
+
+        if (ui.scrapForm.mode === 'estoque') {
+          html += '  <div>';
+          html += '    <label class="field-label" for="scrapQtdInput">Quantidade de Peças Refugadas (Disponível: ' + prev.estoqueDisp + ' un)</label>';
+          html += '    <input id="scrapQtdInput" type="number" min="1" step="1" class="input-ctrl" value="' + ui.scrapForm.qtdPecas + '">';
+          html += '  </div>';
+        } else {
+          html += '  <div>';
+          html += '    <label class="field-label" for="scrapTempoInput">Tempo Perdido na Impressão / Teste (min)</label>';
+          html += '    <input id="scrapTempoInput" type="number" min="0" step="1" class="input-ctrl" value="' + ui.scrapForm.tempoMin + '">';
+          html += '  </div>';
+          html += '  <div class="section-stack" style="gap:8px;">';
+          for (var cIdx = 0; cIdx < ui.scrapForm.composicao.length; cIdx++) {
+            var item = ui.scrapForm.composicao[cIdx];
+            html += '    <div class="comp-row" data-scrap-comp-row="' + cIdx + '">';
+            html += '      <div class="comp-row-top">';
+            html += '        <span class="cor-badge">Material ' + (cIdx + 1) + '</span>';
+            if (ui.scrapForm.composicao.length > 1) {
+              html += '        <button type="button" style="color:var(--danger);font-size:12px;font-weight:700;" data-action="scrap-remove-color" data-idx="' + cIdx + '">Remover</button>';
+            }
+            html += '      </div>';
+            html += '      <select class="select-ctrl" data-scrap-field="filamentoId">';
+            for (var f = 0; f < state.filamentos.length; f++) {
+              var opt = state.filamentos[f];
+              html += '        <option value="' + esc(opt.id) + '"' + (opt.id === item.filamentoId ? ' selected' : '') + '>' + esc(opt.nome) + '</option>';
+            }
+            html += '      </select>';
+            html += '      <div class="grid-2">';
+            html += '        <div><label class="field-label">Gramas Perdidas (g)</label><input type="number" min="0" step="0.1" class="input-ctrl" data-scrap-field="gramasPeca" value="' + item.gramasPeca + '"></div>';
+            html += '        <div><label class="field-label">Purga / Torre (g)</label><input type="number" min="0" step="0.1" class="input-ctrl" data-scrap-field="gramasPurga" value="' + item.gramasPurga + '"></div>';
+            html += '      </div>';
+            html += '    </div>';
+          }
+          html += '    <button type="button" class="btn-secondary" style="width:100%;" data-action="scrap-add-color">+ Adicionar Cor / Material ao Teste</button>';
+          html += '  </div>';
+        }
+
+        html += '  <div>';
+        html += '    <label class="field-label" for="scrapMotivoInput">Motivo / Observação</label>';
+        html += '    <input id="scrapMotivoInput" type="text" class="input-ctrl" placeholder="Ex.: Descolou da mesa, calibração de fluxo..." value="' + esc(ui.scrapForm.motivo) + '">';
+        html += '  </div>';
+
+        html += '  <div class="scrap-preview-bar">';
+        html += '    <div><div style="font-size:11px;font-weight:700;color:#9F1239;">PREJUÍZO ESTIMADO</div><div id="scrapPreviewVal" style="font-size:17px;font-weight:800;color:var(--danger);">' + fmtBRL(prev.custo) + '</div></div>';
+        html += '    <button type="button" class="btn-danger" data-action="save-scrap">Registrar Refugo</button>';
+        html += '  </div>';
+        html += '</div></div>';
+
+        html += '<div class="card"><div class="card-header-dark"><h2>Histórico de Refugos &amp; Testes</h2></div><div class="card-body">';
+        if (!state.refugos.length) {
+          html += '<p style="font-size:13px;color:var(--text-muted);text-align:center;padding:12px;">Nenhum refugo ou teste registrado.</p>';
+        } else {
+          for (var r = 0; r < state.refugos.length; r++) {
+            var itemRef = state.refugos[r];
+            html += '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #F1F5F9;">';
+            html += '  <div>';
+            html += '    <div style="font-size:13px;font-weight:700;">' + esc(itemRef.titulo) + '</div>';
+            html += '    <div style="font-size:11px;color:var(--text-muted);">' + esc(itemRef.dataStr || '') + (itemRef.motivo ? ' • ' + esc(itemRef.motivo) : '') + '</div>';
+            html += '  </div>';
+            html += '  <div style="text-align:right;flex-shrink:0;">';
+            html += '    <div style="font-size:13px;font-weight:800;color:var(--danger);">-' + fmtBRL(itemRef.custoPrejuizo) + '</div>';
+            html += '    <button type="button" style="font-size:11px;color:var(--text-muted);text-decoration:underline;margin-top:2px;" data-action="delete-scrap" data-id="' + esc(itemRef.id) + '">Estornar</button>';
+            html += '  </div>';
+            html += '</div>';
+          }
+        }
+        html += '</div></div>';
+
+        sec.innerHTML = html;
+      }
+
+      /* ==================== ABA 3: MANUTENÇÃO & CONSERTOS ==================== */
+      function renderManutencao() {
+        var sec = document.getElementById('tab-manutencao');
+        var resumo = calcResumoGeral();
+        var pat = calcPatrimonio();
+        var reservaDesgaste = pat.minutosTotais * (Number(state.params.custoMinutoManutencao) || 0);
+        var saldoReserva = reservaDesgaste - resumo.totalManutencao;
+
+        var html = '';
+        html += '<div class="grid-2">';
+        html += '  <div class="kpi-card danger-border"><span class="kpi-title">Gastos em Consertos</span><div class="kpi-value" style="color:var(--danger);">' + fmtBRL(resumo.totalManutencao) + '</div><span class="kpi-sub">Abatido do lucro líquido real</span></div>';
+        html += '  <div class="kpi-card"><span class="kpi-title">Reserva por Desgaste</span><div class="kpi-value">' + fmtBRL(reservaDesgaste) + '</div><span class="kpi-sub">Saldo reserva: <strong style="color:' + (saldoReserva >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + fmtBRL(saldoReserva) + '</strong></span></div>';
+        html += '</div>';
+
+        html += '<div class="card"><div class="card-header-dark"><h2>Registrar Manutenção / Conserto</h2></div><div class="card-body section-stack">';
+        html += '  <div class="grid-2">';
+        html += '    <div><label class="field-label" for="maintDataInput">Data</label><input id="maintDataInput" type="date" class="input-ctrl" value="' + esc(ui.maintForm.data) + '"></div>';
+        html += '    <div><label class="field-label" for="maintCatSelect">Tipo</label><select id="maintCatSelect" class="select-ctrl">';
+        var cats = ['Peça de Reposição', 'Conserto / Técnico', 'Manutenção Preventiva', 'Bico / Hotend / Mesa', 'Upgrade'];
+        for (var i = 0; i < cats.length; i++) {
+          html += '      <option value="' + esc(cats[i]) + '"' + (ui.maintForm.categoria === cats[i] ? ' selected' : '') + '>' + esc(cats[i]) + '</option>';
+        }
+        html += '    </select></div>';
+        html += '  </div>';
+        html += '  <div><label class="field-label" for="maintDescInput">Descrição do Gasto</label><input id="maintDescInput" type="text" class="input-ctrl" placeholder="Ex.: Troca de bico 0.4mm, correia GT2, rolamento..." value="' + esc(ui.maintForm.descricao) + '"></div>';
+        html += '  <div class="grid-2">';
+        html += '    <div><label class="field-label" for="maintValorInput">Valor (R$)</label><input id="maintValorInput" type="number" min="0" step="0.01" class="input-ctrl" placeholder="0,00" value="' + esc(ui.maintForm.valor) + '"></div>';
+        html += '    <div><label class="field-label" for="maintObsInput">Observação</label><input id="maintObsInput" type="text" class="input-ctrl" placeholder="Opcional" value="' + esc(ui.maintForm.obs) + '"></div>';
+        html += '  </div>';
+        html += '  <button type="button" class="btn-primary" data-action="save-maint">Salvar Gasto de Manutenção</button>';
+        html += '</div></div>';
+
+        html += '<div class="card"><div class="card-header-dark"><h2>Histórico de Manutenções &amp; Consertos</h2></div><div class="card-body">';
+        if (!state.manutencoes.length) {
+          html += '<p style="font-size:13px;color:var(--text-muted);text-align:center;padding:12px;">Nenhum gasto de manutenção registrado.</p>';
+        } else {
+          for (var m = 0; m < state.manutencoes.length; m++) {
+            var itemM = state.manutencoes[m];
+            html += '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #F1F5F9;">';
+            html += '  <div>';
+            html += '    <div style="font-size:13px;font-weight:700;">' + esc(itemM.descricao) + '</div>';
+            html += '    <div style="font-size:11px;color:var(--text-muted);">' + esc(itemM.data) + ' • ' + esc(itemM.categoria) + (itemM.obs ? ' • ' + esc(itemM.obs) : '') + '</div>';
+            html += '  </div>';
+            html += '  <div style="text-align:right;flex-shrink:0;">';
+            html += '    <div style="font-size:13px;font-weight:800;color:var(--danger);">-' + fmtBRL(itemM.valor) + '</div>';
+            html += '    <button type="button" style="font-size:11px;color:var(--text-muted);text-decoration:underline;margin-top:2px;" data-action="delete-maint" data-id="' + esc(itemM.id) + '">Excluir</button>';
+            html += '  </div>';
+            html += '</div>';
+          }
+        }
+        html += '</div></div>';
+
+        sec.innerHTML = html;
+      }
+
+      /* ==================== ABA 4: MATRIZ (PARÂMETROS & FILAMENTOS) ==================== */
+      function renderMatriz() {
+        var sec = document.getElementById('tab-matriz');
+        var p = state.params;
+        var consumoPorFil = calcConsumoFilamentos();
+        var pat = calcPatrimonio();
+        var resumo = calcResumoGeral();
+        var reservaDesgaste = pat.minutosTotais * (Number(p.custoMinutoManutencao) || 0);
+
+        var html = '';
+        html += '<div class="card"><div class="card-header-dark"><h2>Parâmetros da Impressora, Energia &amp; Margem</h2><button type="button" class="btn-primary" style="height:34px;padding:0 12px;font-size:11px;" data-action="save-matrix">Salvar Matriz</button></div><div class="card-body section-stack">';
+        html += '  <div class="grid-2">';
+        html += '    <div><label class="field-label" for="mPotencia">Potência Média (Watts)</label><input id="mPotencia" type="number" min="0" step="1" class="input-ctrl" data-param="potenciaWatts" value="' + p.potenciaWatts + '"></div>';
+        html += '    <div><label class="field-label" for="mTarifa">Tarifa Energia (R$/kWh)</label><input id="mTarifa" type="number" min="0" step="0.01" class="input-ctrl" data-param="tarifaKwh" value="' + p.tarifaKwh + '"></div>';
+        html += '    <div><label class="field-label" for="mPerda">Perda Armazenamento (%)</label><input id="mPerda" type="number" min="0" max="200" step="1" class="input-ctrl" data-param-pct="fatorPerdaFilamento" value="' + (Number(p.fatorPerdaFilamento || 0) * 100) + '"></div>';
+        html += '    <div><label class="field-label" for="mMargem">Margem Desejada (%)</label><input id="mMargem" type="number" min="0" max="90" step="1" class="input-ctrl" data-param-pct="margemDesejada" value="' + (Number(p.margemDesejada || 0) * 100) + '"></div>';
+        html += '    <div><label class="field-label" for="mValorImp">Valor da Impressora (R$)</label><input id="mValorImp" type="number" min="0" step="1" class="input-ctrl" data-param="valorImpressora" value="' + p.valorImpressora + '"></div>';
+        html += '    <div><label class="field-label" for="mVidaUtil">Vida Útil Estimada (horas)</label><input id="mVidaUtil" type="number" min="1" step="50" class="input-ctrl" data-param="vidaUtilHoras" value="' + p.vidaUtilHoras + '"></div>';
+        html += '  </div>';
+        html += '  <div><label class="field-label" for="mCustoMin">Taxa Desgaste / Manutenção (R$/min)</label><input id="mCustoMin" type="number" min="0" step="0.001" class="input-ctrl" data-param="custoMinutoManutencao" value="' + p.custoMinutoManutencao + '"></div>';
+        html += '  <div class="comp-row-sub">';
+        html += '    <span>Reserva Desgaste: <strong>' + fmtBRL(reservaDesgaste) + '</strong></span>';
+        html += '    <span>Consertos Reais: <strong style="color:var(--danger);">' + fmtBRL(resumo.totalManutencao) + '</strong></span>';
+        html += '  </div>';
+        html += '</div></div>';
+
+        html += '<div class="card"><div class="card-header-dark"><h2>Estoque de Filamentos (' + fmtNum(pat.filamentosGramasEstoque, 0) + 'g • ' + fmtBRL(pat.filamentosValorEstoque) + ')</h2></div><div class="card-body section-stack">';
+
+        for (var i = 0; i < state.filamentos.length; i++) {
+          var fil = state.filamentos[i];
+          var comprado = Math.max(0, Number(fil.compradoGramas) || 0);
+          var usado = Math.max(0, Number(consumoPorFil[fil.id]) || 0);
+          var saldoG = Math.max(0, comprado - usado);
+          var valorSaldo = saldoG * getCustoGramaReal(fil);
+          var isLowFil = saldoG <= 200;
+
+          html += '<div class="fil-card" data-fil-id="' + esc(fil.id) + '">';
+          html += '  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">';
+          html += '    <div style="display:flex;align-items:center;gap:8px;">';
+          html += '      <span class="color-dot" style="width:16px;height:16px;background:' + esc(fil.corHex) + ';"></span>';
+          html += '      <strong style="font-size:14px;">' + esc(fil.nome) + '</strong>';
+          if (isLowFil) html += '      <span class="fil-badge-low">BAIXO</span>';
+          html += '    </div>';
+          html += '    <div style="text-align:right;">';
+          html += '      <div style="font-size:14px;font-weight:800;color:' + (isLowFil ? 'var(--danger)' : 'var(--brand)') + ';">' + fmtNum(saldoG, 0) + 'g</div>';
+          html += '      <div style="font-size:11px;color:var(--text-muted);">' + fmtBRL(valorSaldo) + ' em estoque</div>';
+          html += '    </div>';
+          html += '  </div>';
+
+          html += '  <div class="grid-3">';
+          html += '    <div><label class="field-label">Nome</label><input type="text" class="input-ctrl" data-fil-field="nome" value="' + esc(fil.nome) + '"></div>';
+          html += '    <div><label class="field-label">Preço (R$/kg)</label><input type="number" min="0" step="0.5" class="input-ctrl" data-fil-field="precoKg" value="' + fil.precoKg + '"></div>';
+          html += '    <div><label class="field-label">Comprado (g)</label><input type="number" min="0" step="50" class="input-ctrl" data-fil-field="compradoGramas" value="' + comprado + '"></div>';
+          html += '  </div>';
+
+          html += '  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--text-muted);">';
+          html += '    <span>Consumido (prod + refugos): <strong>' + fmtNum(usado, 0) + 'g</strong> • Cor: <input type="color" data-fil-field="corHex" value="' + esc(fil.corHex) + '" style="vertical-align:middle;width:28px;height:22px;border:none;background:none;"></span>';
+          html += '    <div style="display:flex;gap:6px;">';
+          html += '      <button type="button" class="act-btn act-sell" style="height:30px;padding:0 9px;" data-action="repor-fil" data-id="' + esc(fil.id) + '" data-g="500">+500g</button>';
+          html += '      <button type="button" class="act-btn act-sell" style="height:30px;padding:0 9px;" data-action="repor-fil" data-id="' + esc(fil.id) + '" data-g="1000">+1kg</button>';
+          if (state.filamentos.length > 1) {
+            html += '      <button type="button" class="act-btn act-del" style="height:30px;padding:0 9px;" data-action="del-fil" data-id="' + esc(fil.id) + '">Excluir</button>';
+          }
+          html += '    </div>';
+          html += '  </div>';
+          html += '</div>';
+        }
+
+        html += '<div style="border-top:1px solid var(--border);padding-top:12px;" class="section-stack">';
+        html += '  <div style="font-size:13px;font-weight:800;">Adicionar Novo Filamento / Cor</div>';
+        html += '  <div class="grid-2">';
+        html += '    <div><label class="field-label" for="newFilNome">Nome da Cor / Material</label><input id="newFilNome" type="text" class="input-ctrl" placeholder="Ex.: PLA Laranja Silk"></div>';
+        html += '    <div><label class="field-label" for="newFilPreco">Preço do Rolo (R$/kg)</label><input id="newFilPreco" type="number" min="0" step="0.5" class="input-ctrl" value="115"></div>';
+        html += '  </div>';
+        html += '  <div class="grid-2">';
+        html += '    <div><label class="field-label" for="newFilGramas">Quantidade Inicial (g)</label><input id="newFilGramas" type="number" min="0" step="50" class="input-ctrl" value="1000"></div>';
+        html += '    <div><label class="field-label" for="newFilCor">Cor Visual</label><input id="newFilCor" type="color" class="input-ctrl" value="#F97316" style="padding:4px;"></div>';
+        html += '  </div>';
+        html += '  <button type="button" class="btn-primary" data-action="add-fil">+ Adicionar Filamento</button>';
+        html += '</div>';
+
+        html += '</div></div>';
+        sec.innerHTML = html;
+      }
+
+      /* ==================== ABA 5: RESUMO & PATRIMÔNIO ==================== */
+      function renderResumo() {
+        var sec = document.getElementById('tab-resumo');
+        var r = calcResumoGeral();
+        var pat = calcPatrimonio();
+
+        var html = '';
+
+        html += '<div class="card"><div class="card-header-dark"><h2>Patrimônio Total Atual</h2><span style="font-size:11px;color:#99F6E4;">' + fmtNum(pat.minutosTotais / 60, 1) + 'h impressas</span></div><div class="card-body section-stack">';
+        html += '  <div style="background:var(--brand-soft);border:1px solid #99F6E4;border-radius:var(--radius-md);padding:12px;display:flex;justify-content:space-between;align-items:center;">';
+        html += '    <div><div style="font-size:11px;font-weight:700;color:var(--brand);">PATRIMÔNIO CONSOLIDADO</div><div style="font-size:11px;color:var(--text-muted);">Impressora residual + Filamentos + Estoque</div></div>';
+        html += '    <div style="font-size:21px;font-weight:800;color:var(--brand);">' + fmtBRL(pat.patrimonioTotal) + '</div>';
+        html += '  </div>';
+        html += '  <div class="grid-3">';
+        html += '    <div class="kpi-card" style="padding:10px;"><span class="kpi-title">Impressora</span><div style="font-size:15px;font-weight:800;margin-top:3px;">' + fmtBRL(pat.impressoraResidual) + '</div><span class="kpi-sub">Compra: ' + fmtBRL(pat.valorImpressoraOriginal) + '</span></div>';
+        html += '    <div class="kpi-card" style="padding:10px;"><span class="kpi-title">Filamentos</span><div style="font-size:15px;font-weight:800;margin-top:3px;">' + fmtBRL(pat.filamentosValorEstoque) + '</div><span class="kpi-sub">' + fmtNum(pat.filamentosGramasEstoque, 0) + 'g livres</span></div>';
+        html += '    <div class="kpi-card" style="padding:10px;"><span class="kpi-title">Peças Prontas</span><div style="font-size:15px;font-weight:800;margin-top:3px;">' + fmtBRL(pat.produtosCustoEstoque) + '</div><span class="kpi-sub">' + pat.pecasEmEstoque + ' un (Venda: ' + fmtBRL(pat.produtosVendaEstoque) + ')</span></div>';
+        html += '  </div>';
+        html += '</div></div>';
+
+        html += '<div class="grid-2">';
+        html += '  <div class="kpi-card"><span class="kpi-title">Faturamento Bruto</span><div class="kpi-value">' + fmtBRL(r.faturamentoBruto) + '</div><span class="kpi-sub">' + r.totalPecasVendidas + ' peças vendidas</span></div>';
+        html += '  <div class="kpi-card brand-border"><span class="kpi-title">Lucro Líquido Real</span><div class="kpi-value" style="color:' + (r.lucroLiquidoReal >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + fmtBRL(r.lucroLiquidoReal) + '</div><span class="kpi-sub">Após CPV, refugos e consertos</span></div>';
+        html += '  <div class="kpi-card danger-border"><span class="kpi-title">Refugos &amp; Testes</span><div class="kpi-value" style="color:var(--danger);">-' + fmtBRL(r.totalRefugos) + '</div><span class="kpi-sub">Prejuízo de perdas</span></div>';
+        html += '  <div class="kpi-card danger-border"><span class="kpi-title">Manutenção / Consertos</span><div class="kpi-value" style="color:var(--danger);">-' + fmtBRL(r.totalManutencao) + '</div><span class="kpi-sub">CPV: ' + fmtBRL(r.cpv) + '</span></div>';
+        html += '</div>';
+
+        html += '<div class="card"><div class="card-header-dark"><h2>Custo vs. Preço de Venda por Projeto</h2></div><div class="card-body">';
+        if (!state.projetos.length) {
+          html += '<p style="font-size:13px;color:var(--text-muted);">Cadastre projetos para visualizar o comparativo.</p>';
+        } else {
+          var maxVal = 1;
+          for (var i = 0; i < state.projetos.length; i++) {
+            var ci = calcProjeto(state.projetos[i]);
+            if (ci.precoPraticado > maxVal) maxVal = ci.precoPraticado;
+            if (ci.custoUnitario > maxVal) maxVal = ci.custoUnitario;
+          }
+          for (var j = 0; j < state.projetos.length; j++) {
+            var prj = state.projetos[j];
+            var cj = calcProjeto(prj);
+            var wCost = Math.min(100, (cj.custoUnitario / maxVal) * 100);
+            var wPrice = Math.min(100, (cj.precoPraticado / maxVal) * 100);
+            html += '<div class="chart-bar-item">';
+            html += '  <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;"><span>' + esc(prj.codigo) + ' • ' + esc(prj.descricao) + '</span><span>Venda: ' + fmtBRL(cj.precoPraticado) + '</span></div>';
+            html += '  <div class="bar-track"><div class="bar-fill-cost" style="width:' + wCost + '%;"></div></div>';
+            html += '  <div class="bar-track"><div class="bar-fill-price" style="width:' + wPrice + '%;"></div></div>';
+            html += '  <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:3px;"><span>Custo: ' + fmtBRL(cj.custoUnitario) + '</span><span>Lucro: ' + fmtBRL(cj.lucroUnitario) + '</span></div>';
+            html += '</div>';
+          }
+        }
+        html += '</div></div>';
+
+        html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">';
+        html += '  <button type="button" class="btn-primary" data-action="open-backup">Backup / Restaurar JSON</button>';
+        html += '  <button type="button" class="btn-secondary" data-action="export-csv">Exportar CSV (Excel)</button>';
+        html += '</div>';
+
+        sec.innerHTML = html;
+      }
+
+      /* ==================== MODAIS MOVIMENTAÇÃO & BACKUP ==================== */
+      function openMovModal(projId, mode) {
+        var proj = null;
+        for (var i = 0; i < state.projetos.length; i++) {
+          if (state.projetos[i].id === projId) {
+            proj = state.projetos[i];
+            break;
+          }
+        }
+        if (!proj) return;
+        var calc = calcProjeto(proj);
+        document.getElementById('movModalTitle').textContent = (mode === 'produzir' ? 'Registrar Produção' : 'Registrar Venda') + ' • ' + proj.codigo;
+
+        var body = document.getElementById('movModalBody');
+        body.innerHTML =
+          '<div style="font-size:13px;font-weight:700;">' + esc(proj.descricao) + '</div>' +
+          '<div style="font-size:12px;color:var(--text-muted);">Estoque atual: <strong>' + calc.estoqueAtual + ' un</strong> • Preço unit.: <strong>' + fmtBRL(calc.precoPraticado) + '</strong></div>' +
+          '<div><label class="field-label" for="movQtdInput">Quantidade (unidades)</label><input id="movQtdInput" type="number" min="1" step="1" class="input-ctrl" value="1"></div>' +
+          '<button type="button" class="btn-primary" data-action="confirm-mov" data-id="' + esc(proj.id) + '" data-mode="' + esc(mode) + '">Confirmar ' + (mode === 'produzir' ? 'Produção' : 'Venda') + '</button>';
+
+        document.getElementById('modalMov').classList.add('open');
+        setTimeout(function () {
+          var inp = document.getElementById('movQtdInput');
+          if (inp) inp.focus();
+        }, 80);
+      }
+
+      function openBackupModal() {
+        var jsonText = JSON.stringify(state, null, 2);
+        var body = document.getElementById('backupModalBody');
+        body.innerHTML =
+          '<p style="font-size:12px;color:var(--text-muted);">Copie o código abaixo para guardar ou enviar para a outra pessoa, ou cole um JSON válido para restaurar os dados neste aparelho.</p>' +
+          '<div style="display:flex;gap:8px;">' +
+          '  <button type="button" class="btn-primary" style="flex:1;" data-action="copy-json">Copiar JSON</button>' +
+          '  <button type="button" class="btn-danger" data-action="restore-json">Restaurar Colado</button>' +
+          '</div>' +
+          '<textarea id="backupJsonTextarea" class="input-ctrl" style="height:240px;padding:10px;font-size:12px !important;font-family:monospace;">' + esc(jsonText) + '</textarea>';
+        document.getElementById('modalBackup').classList.add('open');
+      }
+
+      function exportCSV() {
+        var lines = ['Codigo;Descricao;Tempo_Min;Custo_Unit;Preco_Venda;Lucro_Unit;Produzidos;Vendidos;Estoque'];
+        for (var i = 0; i < state.projetos.length; i++) {
+          var p = state.projetos[i];
+          var c = calcProjeto(p);
+          lines.push([
+            p.codigo,
+            '"' + String(p.descricao || '').replace(/"/g, '""') + '"',
+            p.tempoMin,
+            c.custoUnitario.toFixed(2).replace('.', ','),
+            c.precoPraticado.toFixed(2).replace('.', ','),
+            c.lucroUnitario.toFixed(2).replace('.', ','),
+            c.qtdProd,
+            c.qtdVend,
+            c.estoqueAtual
+          ].join(';'));
+        }
+        var csv = lines.join('
+');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(csv).catch(function () {});
+        }
+        openBackupModal();
+        var ta = document.getElementById('backupJsonTextarea');
+        if (ta) ta.value = csv;
+        showToast('CSV gerado (e copiado se permitido)!');
+      }
+
+      /* ==================== RENDERIZAÇÃO GERAL ==================== */
+      function renderAll() {
+        var tabs = ['catalogo', 'refugos', 'manutencao', 'matriz', 'resumo'];
+        var subtitles = {
+          catalogo: 'Catálogo & Estoque',
+          refugos: 'Refugos & Testes',
+          manutencao: 'Manutenção & Consertos',
+          matriz: 'Matriz de Custos & Filamentos',
+          resumo: 'Resumo & Patrimônio'
+        };
+
+        for (var i = 0; i < tabs.length; i++) {
+          var t = tabs[i];
+          var el = document.getElementById('tab-' + t);
+          if (!el) continue;
+          if (!ui.wizard.open && ui.activeTab === t) {
+            el.classList.remove('hidden');
+          } else {
+            el.classList.add('hidden');
+          }
+        }
+
+        var fab = document.getElementById('fabNewProject');
+        if (fab) {
+          if (!ui.wizard.open && ui.activeTab === 'catalogo') {
+            fab.classList.remove('hidden');
+          } else {
+            fab.classList.add('hidden');
+          }
+        }
+
+        var navItems = document.querySelectorAll('.nav-item, .desktop-nav-btn');
+        for (var n = 0; n < navItems.length; n++) {
+          var itemTab = navItems[n].getAttribute('data-tab');
+          if (!ui.wizard.open && itemTab === ui.activeTab) {
+            navItems[n].classList.add('active');
+          } else {
+            navItems[n].classList.remove('active');
+          }
+        }
+
+        var subEl = document.getElementById('headerSubtitle');
+        if (subEl) {
+          subEl.textContent = ui.wizard.open ? 'Assistente de Projeto' : (subtitles[ui.activeTab] || 'Gestor 3D Pro');
+        }
+
+        renderWizard();
+
+        if (!ui.wizard.open) {
+          if (ui.activeTab === 'catalogo') renderCatalogo();
+          else if (ui.activeTab === 'refugos') renderRefugos();
+          else if (ui.activeTab === 'manutencao') renderManutencao();
+          else if (ui.activeTab === 'matriz') renderMatriz();
+          else if (ui.activeTab === 'resumo') renderResumo();
+        }
+
+        updateStatusPill();
+      }
+
+      /* ==================== EVENTOS ==================== */
+      document.addEventListener('input', function (ev) {
+        var target = ev.target;
+        if (!target) return;
+
+        if (target.id === 'catalogSearchInput') {
+          ui.search = target.value;
+          var cards = document.querySelectorAll('#tab-catalogo .project-card');
+          var q = ui.search.trim().toLowerCase();
+          for (var i = 0; i < cards.length; i++) {
+            var txt = cards[i].textContent.toLowerCase();
+            cards[i].style.display = (!q || txt.indexOf(q) !== -1) ? '' : 'none';
+          }
+          return;
+        }
+
+        if (ui.wizard.open && ui.wizard.step === 3) {
+          refreshWizardStep3Preview();
+        }
+
+        if (ui.activeTab === 'refugos') {
+          var row = target.closest('[data-scrap-comp-row]');
+          if (row) {
+            var rIdx = parseInt(row.getAttribute('data-scrap-comp-row'), 10);
+            var field = target.getAttribute('data-scrap-field');
+            if (ui.scrapForm.composicao[rIdx] && field) {
+              ui.scrapForm.composicao[rIdx][field] = field === 'filamentoId' ? target.value : Math.max(0, Number(target.value) || 0);
+            }
+          }
+          if (target.id === 'scrapTempoInput') {
+            ui.scrapForm.tempoMin = Math.max(0, Number(target.value) || 0);
+          }
+          if (target.id === 'scrapQtdInput') {
+            ui.scrapForm.qtdPecas = Math.max(1, Math.floor(Number(target.value) || 1));
+          }
+          if (target.id === 'scrapMotivoInput') {
+            ui.scrapForm.motivo = target.value;
+          }
+          var prev = previewScrapCost();
+          var prevEl = document.getElementById('scrapPreviewVal');
+          if (prevEl) prevEl.textContent = fmtBRL(prev.custo);
+        }
+      });
+
+      document.addEventListener('change', function (ev) {
+        var target = ev.target;
+        if (!target) return;
+
+        if (ui.wizard.open && ui.wizard.step === 2) {
+          var row = target.closest('[data-comp-row]');
+          if (row && target.getAttribute('data-comp-field') === 'filamentoId') {
+            syncDraftFromDOM();
+            renderWizard();
+          }
+        }
+
+        if (ui.activeTab === 'refugos') {
+          if (target.id === 'scrapProjSelect') {
+            ui.scrapForm.projetoId = target.value;
+            if (ui.scrapForm.mode === 'falha') {
+              loadFailureFromProject(target.value);
+            }
+            renderRefugos();
+          } else if (target.closest('[data-scrap-comp-row]')) {
+            var sRow = target.closest('[data-scrap-comp-row]');
+            var idx = parseInt(sRow.getAttribute('data-scrap-comp-row'), 10);
+            var fld = target.getAttribute('data-scrap-field');
+            if (ui.scrapForm.composicao[idx] && fld) {
+              ui.scrapForm.composicao[idx][fld] = fld === 'filamentoId' ? target.value : Math.max(0, Number(target.value) || 0);
+            }
+            var pv = previewScrapCost();
+            var pvEl = document.getElementById('scrapPreviewVal');
+            if (pvEl) pvEl.textContent = fmtBRL(pv.custo);
+          }
+        }
+      });
+
+      document.addEventListener('click', function (ev) {
+        var btn = ev.target.closest('[data-action]');
+        if (!btn) return;
+        var action = btn.getAttribute('data-action');
+
+        if (action === 'set-tab') {
+          ui.wizard.open = false;
+          ui.wizard.draft = null;
+          ui.wizard.editingId = null;
+          ui.activeTab = btn.getAttribute('data-tab') || 'catalogo';
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+
+        if (action === 'open-wizard-new') {
+          openWizard(null);
+          return;
+        }
+
+        if (action === 'edit-project') {
+          openWizard(btn.getAttribute('data-id'));
+          return;
+        }
+
+        if (action === 'wizard-cancel') {
+          closeWizard();
+          return;
+        }
+
+        if (action === 'wizard-goto') {
+          syncDraftFromDOM();
+          var targetStep = parseInt(btn.getAttribute('data-step'), 10) || 1;
+          ui.wizard.step = targetStep;
+          renderWizard();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+
+        if (action === 'wizard-save-step1') {
+          saveDraftToState(false);
+          return;
+        }
+
+        if (action === 'wizard-next-to-2') {
+          saveDraftToState(false);
+          ui.wizard.step = 2;
+          renderWizard();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+
+        if (action === 'wizard-add-color') {
+          syncDraftFromDOM();
+          if (ui.wizard.draft) {
+            var nextFil = state.filamentos[ui.wizard.draft.composicao.length % state.filamentos.length];
+            ui.wizard.draft.composicao.push({
+              filamentoId: nextFil ? nextFil.id : 'fil-1',
+              gramasPeca: 15,
+              gramasPurga: 5
+            });
+          }
+          renderWizard();
+          return;
+        }
+
+        if (action === 'wizard-remove-color') {
+          syncDraftFromDOM();
+          var rmIdx = parseInt(btn.getAttribute('data-idx'), 10);
+          if (ui.wizard.draft && ui.wizard.draft.composicao.length > 1 && !isNaN(rmIdx)) {
+            ui.wizard.draft.composicao.splice(rmIdx, 1);
+          }
+          renderWizard();
+          return;
+        }
+
+        if (action === 'wizard-next-to-3') {
+          saveDraftToState(false);
+          ui.wizard.step = 3;
+          renderWizard();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+
+        if (action === 'wizard-apply-suggested') {
+          syncDraftFromDOM();
+          if (ui.wizard.draft) {
+            var cSug = calcProjeto(ui.wizard.draft);
+            ui.wizard.draft.precoVenda = Number(cSug.precoSugerido.toFixed(2));
+          }
+          renderWizard();
+          showToast('Preço sugerido aplicado!');
+          return;
+        }
+
+        if (action === 'wizard-finish-save') {
+          saveDraftToState(true);
+          return;
+        }
+
+        if (action === 'toggle-low-stock') {
+          ui.onlyLowStock = !ui.onlyLowStock;
+          renderCatalogo();
+          return;
+        }
+
+        if (action === 'open-mov') {
+          openMovModal(btn.getAttribute('data-id'), btn.getAttribute('data-mode'));
+          return;
+        }
+
+        if (action === 'close-mov') {
+          document.getElementById('modalMov').classList.remove('open');
+          return;
+        }
+
+        if (action === 'confirm-mov') {
+          var mId = btn.getAttribute('data-id');
+          var mMode = btn.getAttribute('data-mode');
+          var qtdInput = document.getElementById('movQtdInput');
+          var qtd = Math.max(1, Math.floor(Number(qtdInput && qtdInput.value) || 1));
+
+          for (var i = 0; i < state.projetos.length; i++) {
+            if (state.projetos[i].id === mId) {
+              var prj = state.projetos[i];
+              var cNow = calcProjeto(prj);
+              if (mMode === 'produzir') {
+                prj.qtdProduzida = (Number(prj.qtdProduzida) || 0) + qtd;
+                persistState();
+                showToast('+' + qtd + ' un produzida(s) em ' + prj.codigo);
+              } else {
+                if (qtd > cNow.estoqueAtual) {
+                  showToast('Estoque insuficiente (' + cNow.estoqueAtual + ' un)');
+                  return;
+                }
+                prj.qtdVendida = (Number(prj.qtdVendida) || 0) + qtd;
+                persistState();
+                showToast(qtd + ' un vendida(s) de ' + prj.codigo);
+              }
+              break;
+            }
+          }
+          document.getElementById('modalMov').classList.remove('open');
+          renderAll();
+          return;
+        }
+
+        if (action === 'quick-scrap') {
+          ui.scrapForm.mode = 'estoque';
+          ui.scrapForm.projetoId = btn.getAttribute('data-id') || '';
+          ui.scrapForm.qtdPecas = 1;
+          ui.activeTab = 'refugos';
+          renderAll();
+          return;
+        }
+
+        if (action === 'delete-project') {
+          var delId = btn.getAttribute('data-id');
+          askConfirm('Excluir projeto?', 'Esta ação remove o projeto do catálogo. Deseja continuar?', function () {
+            state.projetos = state.projetos.filter(function (p) { return p.id !== delId; });
+            persistState();
+            renderAll();
+            showToast('Projeto excluído.');
+          });
+          return;
+        }
+
+        if (action === 'scrap-mode') {
+          ui.scrapForm.mode = btn.getAttribute('data-mode') || 'estoque';
+          if (ui.scrapForm.mode === 'falha' && ui.scrapForm.projetoId) {
+            loadFailureFromProject(ui.scrapForm.projetoId);
+          }
+          renderRefugos();
+          return;
+        }
+
+        if (action === 'scrap-add-color') {
+          var f0 = state.filamentos[0] ? state.filamentos[0].id : 'fil-1';
+          ui.scrapForm.composicao.push({ filamentoId: f0, gramasPeca: 10, gramasPurga: 0 });
+          renderRefugos();
+          return;
+        }
+
+        if (action === 'scrap-remove-color') {
+          var sIdx = parseInt(btn.getAttribute('data-idx'), 10);
+          if (ui.scrapForm.composicao.length > 1 && !isNaN(sIdx)) {
+            ui.scrapForm.composicao.splice(sIdx, 1);
+          }
+          renderRefugos();
+          return;
+        }
+
+        if (action === 'save-scrap') {
+          var motivoEl = document.getElementById('scrapMotivoInput');
+          var motivoTxt = motivoEl ? motivoEl.value.trim() : ui.scrapForm.motivo;
+
+          if (ui.scrapForm.mode === 'estoque') {
+            var qInput = document.getElementById('scrapQtdInput');
+            var qtdRef = Math.max(1, Math.floor(Number(qInput && qInput.value) || 1));
+            var targetProj = null;
+            for (var pIdx = 0; pIdx < state.projetos.length; pIdx++) {
+              if (state.projetos[pIdx].id === ui.scrapForm.projetoId) {
+                targetProj = state.projetos[pIdx];
+                break;
+              }
+            }
+            if (!targetProj) return;
+            var cTarget = calcProjeto(targetProj);
+            if (qtdRef > cTarget.estoqueAtual) {
+              showToast('Estoque disponível: ' + cTarget.estoqueAtual + ' un');
+              return;
+            }
+            state.refugos.unshift({
+              id: 'ref-' + Date.now(),
+              tipo: 'estoque',
+              projetoId: targetProj.id,
+              qtdPecas: qtdRef,
+              custoPrejuizo: qtdRef * cTarget.custoUnitario,
+              titulo: 'Refugo ' + qtdRef + 'x ' + targetProj.codigo + ' - ' + targetProj.descricao,
+              motivo: motivoTxt,
+              dataStr: new Date().toLocaleDateString('pt-BR')
+            });
+          } else {
+            var tInput = document.getElementById('scrapTempoInput');
+            var tMinSave = Math.max(0, Number(tInput && tInput.value) || 0);
+            var compCalcSave = calcComposicaoCosts(ui.scrapForm.composicao);
+            var enSave = (tMinSave / 60) * ((Number(state.params.potenciaWatts) || 0) / 1000) * (Number(state.params.tarifaKwh) || 0);
+            var desSave = tMinSave * (Number(state.params.custoMinutoManutencao) || 0);
+            var totalFalha = compCalcSave.custoFilamento + enSave + desSave;
+
+            state.refugos.unshift({
+              id: 'ref-' + Date.now(),
+              tipo: 'falha',
+              projetoId: ui.scrapForm.projetoId || '',
+              tempoMin: tMinSave,
+              composicao: ui.scrapForm.composicao.map(function (x) {
+                return {
+                  filamentoId: x.filamentoId,
+                  gramasPeca: Math.max(0, Number(x.gramasPeca) || 0),
+                  gramasPurga: Math.max(0, Number(x.gramasPurga) || 0)
+                };
+              }),
+              custoPrejuizo: totalFalha,
+              titulo: 'Falha / Teste (' + fmtNum(compCalcSave.gramasTotal, 0) + 'g • ' + tMinSave + ' min)',
+              motivo: motivoTxt,
+              dataStr: new Date().toLocaleDateString('pt-BR')
+            });
+          }
+
+          ui.scrapForm.motivo = '';
+          persistState();
+          renderRefugos();
+          showToast('Refugo registrado!');
+          return;
+        }
+
+        if (action === 'delete-scrap') {
+          var refId = btn.getAttribute('data-id');
+          state.refugos = state.refugos.filter(function (item) { return item.id !== refId; });
+          persistState();
+          renderRefugos();
+          showToast('Lançamento estornado.');
+          return;
+        }
+
+        if (action === 'save-maint') {
+          var dEl = document.getElementById('maintDataInput');
+          var cEl = document.getElementById('maintCatSelect');
+          var descEl = document.getElementById('maintDescInput');
+          var valEl = document.getElementById('maintValorInput');
+          var obsEl = document.getElementById('maintObsInput');
+
+          var valNum = Math.max(0, Number(valEl && valEl.value) || 0);
+          var descTxt = descEl ? descEl.value.trim() : '';
+          if (!descTxt || valNum <= 0) {
+            showToast('Informe a descrição e o valor do gasto.');
+            return;
+          }
+
+          state.manutencoes.unshift({
+            id: 'mnt-' + Date.now(),
+            data: (dEl && dEl.value) || new Date().toISOString().slice(0, 10),
+            categoria: (cEl && cEl.value) || 'Conserto',
+            descricao: descTxt,
+            valor: valNum,
+            obs: obsEl ? obsEl.value.trim() : ''
+          });
+
+          ui.maintForm.descricao = '';
+          ui.maintForm.valor = '';
+          ui.maintForm.obs = '';
+          persistState();
+          renderManutencao();
+          showToast('Gasto de manutenção salvo!');
+          return;
+        }
+
+        if (action === 'delete-maint') {
+          var mntId = btn.getAttribute('data-id');
+          state.manutencoes = state.manutencoes.filter(function (m) { return m.id !== mntId; });
+          persistState();
+          renderManutencao();
+          showToast('Gasto excluído.');
+          return;
+        }
+
+        if (action === 'save-matrix') {
+          var pInputs = document.querySelectorAll('#tab-matriz [data-param]');
+          for (var pi = 0; pi < pInputs.length; pi++) {
+            var pKey = pInputs[pi].getAttribute('data-param');
+            state.params[pKey] = Math.max(0, Number(pInputs[pi].value) || 0);
+          }
+          var pctInputs = document.querySelectorAll('#tab-matriz [data-param-pct]');
+          for (var pc = 0; pc < pctInputs.length; pc++) {
+            var pcKey = pctInputs[pc].getAttribute('data-param-pct');
+            state.params[pcKey] = Math.max(0, (Number(pctInputs[pc].value) || 0) / 100);
+          }
+
+          var fCards = document.querySelectorAll('#tab-matriz .fil-card[data-fil-id]');
+          for (var fc = 0; fc < fCards.length; fc++) {
+            var fId = fCards[fc].getAttribute('data-fil-id');
+            var filObj = null;
+            for (var fi = 0; fi < state.filamentos.length; fi++) {
+              if (state.filamentos[fi].id === fId) {
+                filObj = state.filamentos[fi];
+                break;
+              }
+            }
+            if (!filObj) continue;
+            var nInp = fCards[fc].querySelector('[data-fil-field="nome"]');
+            var prInp = fCards[fc].querySelector('[data-fil-field="precoKg"]');
+            var cpInp = fCards[fc].querySelector('[data-fil-field="compradoGramas"]');
+            var hexInp = fCards[fc].querySelector('[data-fil-field="corHex"]');
+            if (nInp && nInp.value.trim()) filObj.nome = nInp.value.trim();
+            if (prInp) filObj.precoKg = Math.max(0, Number(prInp.value) || 0);
+            if (cpInp) filObj.compradoGramas = Math.max(0, Number(cpInp.value) || 0);
+            if (hexInp) filObj.corHex = hexInp.value;
+          }
+
+          persistState();
+          renderMatriz();
+          showToast('Matriz e estoque de filamentos salvos!');
+          return;
+        }
+
+        if (action === 'repor-fil') {
+          var rfId = btn.getAttribute('data-id');
+          var addG = Math.max(0, Number(btn.getAttribute('data-g')) || 0);
+          for (var rfi = 0; rfi < state.filamentos.length; rfi++) {
+            if (state.filamentos[rfi].id === rfId) {
+              state.filamentos[rfi].compradoGramas = (Number(state.filamentos[rfi].compradoGramas) || 0) + addG;
+              break;
+            }
+          }
+          persistState();
+          renderMatriz();
+          showToast('+' + addG + 'g adicionados ao estoque do filamento!');
+          return;
+        }
+
+        if (action === 'del-fil') {
+          var dfId = btn.getAttribute('data-id');
+          if (state.filamentos.length <= 1) return;
+          state.filamentos = state.filamentos.filter(function (f) { return f.id !== dfId; });
+          persistState();
+          renderMatriz();
+          showToast('Filamento removido.');
+          return;
+        }
+
+        if (action === 'add-fil') {
+          var nfNome = document.getElementById('newFilNome');
+          var nfPreco = document.getElementById('newFilPreco');
+          var nfGramas = document.getElementById('newFilGramas');
+          var nfCor = document.getElementById('newFilCor');
+          var nomeVal = nfNome ? nfNome.value.trim() : '';
+          if (!nomeVal) {
+            showToast('Digite o nome do novo filamento.');
+            return;
+          }
+          state.filamentos.push({
+            id: 'fil-' + Date.now(),
+            nome: nomeVal,
+            precoKg: Math.max(0, Number(nfPreco && nfPreco.value) || 0),
+            compradoGramas: Math.max(0, Number(nfGramas && nfGramas.value) || 0),
+            corHex: (nfCor && nfCor.value) || '#0F766E'
+          });
+          persistState();
+          renderMatriz();
+          showToast('Filamento "' + nomeVal + '" adicionado!');
+          return;
+        }
+
+        if (action === 'open-backup') {
+          openBackupModal();
+          return;
+        }
+
+        if (action === 'close-backup') {
+          document.getElementById('modalBackup').classList.remove('open');
+          return;
+        }
+
+        if (action === 'copy-json') {
+          var txt = JSON.stringify(state, null, 2);
+          var taCopy = document.getElementById('backupJsonTextarea');
+          if (taCopy) taCopy.value = txt;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).then(function () {
+              showToast('Backup JSON copiado!');
+            }).catch(function () {
+              if (taCopy) {
+                taCopy.select();
+                document.execCommand('copy');
+              }
+              showToast('Backup JSON copiado!');
+            });
+          } else if (taCopy) {
+            taCopy.select();
+            document.execCommand('copy');
+            showToast('Backup JSON copiado!');
+          }
+          return;
+        }
+
+        if (action === 'restore-json') {
+          var taRest = document.getElementById('backupJsonTextarea');
+          if (!taRest || !taRest.value.trim()) {
+            showToast('Cole um JSON válido primeiro.');
+            return;
+          }
+          try {
+            var parsed = JSON.parse(taRest.value);
+            state = normalizeState(parsed);
+            persistState();
+            document.getElementById('modalBackup').classList.remove('open');
+            renderAll();
+            showToast('Backup restaurado com sucesso!');
+          } catch (err) {
+            showToast('JSON inválido. Verifique o texto colado.');
+          }
+          return;
+        }
+
+        if (action === 'export-csv') {
+          exportCSV();
+          return;
+        }
+
+        if (action === 'cancel-confirm') {
+          closeConfirm();
+          return;
+        }
+
+        if (action === 'accept-confirm') {
+          var fn = pendingConfirmAction;
+          closeConfirm();
+          if (typeof fn === 'function') fn();
+          return;
+        }
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

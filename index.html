@@ -778,7 +778,7 @@
 
           if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
             var swCode = [
-              "const CACHE_NAME = 'gestor3d-pwa-v2';",
+              "const CACHE_NAME = 'gestor3d-pwa-v3';",
               "self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(['./']))); });",
               "self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });",
               "self.addEventListener('fetch', (e) => { if (e.request.method !== 'GET' || e.request.url.indexOf('firebaseio.com') !== -1 || e.request.url.indexOf('firebasedatabase.app') !== -1) return; e.respondWith(fetch(e.request).then((res) => { const copy = res.clone(); caches.open(CACHE_NAME).then((c) => c.put(e.request, copy)).catch(() => {}); return res; }).catch(() => caches.match(e.request))); });"
@@ -801,6 +801,8 @@
       var pendingConfirmAction = null;
       var toastTimer = null;
       var cloudPushTimer = null;
+      var cloudPollTimer = null;
+      var isCloudRequestRunning = false;
 
       function loadCloudCfg() {
         try {
@@ -1049,6 +1051,7 @@
         var endpoint = buildCloudEndpoint();
         if (!endpoint) return Promise.resolve(false);
 
+        isCloudRequestRunning = true;
         cloudStatus = 'syncing';
         updateStatusPill();
 
@@ -1067,6 +1070,8 @@
           updateStatusPill();
           if (!silent) showToast('Sem conexão com a nuvem. Salvo localmente.');
           return false;
+        }).finally(function () {
+          isCloudRequestRunning = false;
         });
       }
 
@@ -1077,8 +1082,15 @@
           return Promise.resolve(false);
         }
 
-        cloudStatus = 'syncing';
-        updateStatusPill();
+        if (!manual && isCloudRequestRunning) {
+          return Promise.resolve(false);
+        }
+
+        isCloudRequestRunning = true;
+        if (manual) {
+          cloudStatus = 'syncing';
+          updateStatusPill();
+        }
 
         return fetch(endpoint, { method: 'GET', cache: 'no-store' })
           .then(function (res) {
@@ -1087,6 +1099,7 @@
           })
           .then(function (remoteData) {
             if (!remoteData || typeof remoteData !== 'object' || !remoteData.updatedAt) {
+              isCloudRequestRunning = false;
               return pushToCloud(true);
             }
             var remoteTs = Number(remoteData.updatedAt) || 0;
@@ -1097,10 +1110,13 @@
               saveLocalOnly();
               cloudStatus = 'synced';
               updateStatusPill();
-              renderAll();
-              if (manual) showToast('Dados atualizados da nuvem!');
+              if (!ui.wizard.open) {
+                renderAll();
+              }
+              showToast('Atualizado automaticamente da nuvem!');
               return true;
             } else if (localTs > remoteTs) {
+              isCloudRequestRunning = false;
               return pushToCloud(!manual);
             } else {
               cloudStatus = 'synced';
@@ -1114,7 +1130,23 @@
             updateStatusPill();
             if (manual) showToast('Falha ao conectar no Firebase. Verifique a URL e regras.');
             return false;
+          })
+          .finally(function () {
+            isCloudRequestRunning = false;
           });
+      }
+
+      function startAutoCloudSync() {
+        clearInterval(cloudPollTimer);
+        cloudPollTimer = setInterval(function () {
+          if (document.visibilityState === 'visible' && buildCloudEndpoint()) {
+            var activeTag = document.activeElement && document.activeElement.tagName;
+            var isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+            if (!isTyping && !ui.wizard.open) {
+              syncWithCloud(false);
+            }
+          }
+        }, 5000);
       }
 
       function persistState() {
@@ -2135,7 +2167,7 @@
 
         /* CARTÃO DE SINCRONIZAÇÃO NA NUVEM (FIREBASE) */
         html += '<div class="card"><div class="card-header-dark"><h2>Sincronização na Nuvem (Firebase)</h2><button type="button" class="btn-primary" style="height:34px;padding:0 12px;font-size:11px;" data-action="save-cloud-cfg">Conectar &amp; Sincronizar</button></div><div class="card-body section-stack">';
-        html += '  <p style="font-size:12px;color:var(--text-muted);">Cole a mesma <strong>URL do Realtime Database</strong> e o mesmo <strong>Código da Sala</strong> nos dois aparelhos para manter catálogo, vendas e estoque sincronizados.</p>';
+        html += '  <p style="font-size:12px;color:var(--text-muted);">Cole a mesma <strong>URL do Realtime Database</strong> e o mesmo <strong>Código da Sala</strong> nos dois aparelhos. Os dados sincronizam automaticamente a cada 5 segundos.</p>';
         html += '  <div class="grid-2">';
         html += '    <div><label class="field-label" for="cloudUrlInput">URL do Firebase Realtime Database</label><input id="cloudUrlInput" type="url" class="input-ctrl" placeholder="https://seu-projeto.firebaseio.com" value="' + esc(cloudCfg.url) + '"></div>';
         html += '    <div><label class="field-label" for="cloudRoomInput">Código da Sala (Chave)</label><input id="cloudRoomInput" type="text" class="input-ctrl" placeholder="Ex.: oficina-danilo" value="' + esc(cloudCfg.room) + '"></div>';
@@ -3102,7 +3134,14 @@
         }
       });
 
+      window.addEventListener('online', function () {
+        if (buildCloudEndpoint()) {
+          syncWithCloud(false);
+        }
+      });
+
       renderAll();
+      startAutoCloudSync();
       if (buildCloudEndpoint()) {
         syncWithCloud(false);
       }

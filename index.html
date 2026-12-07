@@ -530,6 +530,37 @@
     .fil-card { background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
     .fil-badge-low { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-border); padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 800; }
 
+    .fil-purchase-box {
+      background: #FFFFFF;
+      border: 1px solid #CCFBF1;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .history-active-tag {
+      background: var(--success-soft);
+      color: var(--success);
+      border: 1px solid #A7F3D0;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
     /* ==================== MODAIS SECUNDÁRIOS ==================== */
     .modal-backdrop {
       display: none;
@@ -673,6 +704,17 @@
     </div>
   </div>
 
+  <!-- MODAL HISTÓRICO DE COMPRAS DO FILAMENTO -->
+  <div id="modalFilHistory" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="filHistModalTitle">
+    <div class="modal-panel" style="max-width: 520px;">
+      <div class="modal-header">
+        <h3 id="filHistModalTitle" style="font-size: 15px; font-weight: 700;">Histórico de Compras</h3>
+        <button type="button" class="modal-close-btn" data-action="close-fil-history">✕</button>
+      </div>
+      <div id="filHistModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
   <!-- MODAL BACKUP / RESTAURAÇÃO -->
   <div id="modalBackup" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-panel" style="max-width: 560px;">
@@ -778,10 +820,10 @@
 
           if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
             var swCode = [
-              "const CACHE_NAME = 'gestor3d-pwa-v5';",
+              "const CACHE_NAME = 'gestor3d-pwa-v6';",
               "self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(['./']))); });",
               "self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });",
-              "self.addEventListener('fetch', (e) => { if (e.request.method !== 'GET' || e.request.url.indexOf('firebaseio.com') !== -1 || e.request.url.indexOf('firebasedatabase.app') !== -1) return; e.respondWith(fetch(e.request).then((res) => { const copy = res.clone(); caches.open(CACHE_NAME).then((c) => c.put(e.request, copy)).catch(() => {}); return res; }).catch(() => caches.match(e.request))); });"
+              "self.addEventListener('fetch', (e) => { if (e.request.method !== 'GET' || e.request.url.indexOf('firebaseio.com') !== -1 || e.request.url.indexOf('firebasedatabase.app') !== -1) return; e.respondWith(fetch(e.request, { cache: 'no-store' }).then((res) => { const copy = res.clone(); caches.open(CACHE_NAME).then((c) => c.put(e.request, copy)).catch(() => {}); return res; }).catch(() => caches.match(e.request))); });"
             ].join('\n');
             var swBlob = new Blob([swCode], { type: 'application/javascript' });
             var swUrl = URL.createObjectURL(swBlob);
@@ -792,17 +834,22 @@
 
       setupPWA();
 
-      var STORAGE_KEY = 'gestor3d_pro_v4_state';
+      var STORAGE_KEY = 'gestor3d_pro_v6_state';
       var CLOUD_CFG_KEY = 'gestor3d_cloud_cfg_v1';
-      var WIN_PREFIX = '__GESTOR3D_V4__:';
+      var WIN_PREFIX = '__GESTOR3D_V6__:';
       var memoryFallback = null;
       var storageMode = 'Local';
-      var cloudStatus = 'idle'; // idle | syncing | synced | error
+      var cloudStatus = 'idle';
       var pendingConfirmAction = null;
       var toastTimer = null;
       var cloudPushTimer = null;
       var cloudPollTimer = null;
       var isCloudRequestRunning = false;
+
+      function formatNowDateTime() {
+        var now = new Date();
+        return now.toLocaleDateString('pt-BR') + ' ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      }
 
       function loadCloudCfg() {
         try {
@@ -848,10 +895,10 @@
           margemDesejada: 0.45
         },
         filamentos: [
-          { id: 'fil-1', nome: 'PLA Preto Fosco', corHex: '#1E293B', precoKg: 115, compradoGramas: 2000 },
-          { id: 'fil-2', nome: 'PLA Branco Polar', corHex: '#F8FAFC', precoKg: 115, compradoGramas: 2000 },
-          { id: 'fil-3', nome: 'PLA Amarelo Ouro', corHex: '#EAB308', precoKg: 120, compradoGramas: 1000 },
-          { id: 'fil-4', nome: 'PLA Cinza Nardo', corHex: '#64748B', precoKg: 115, compradoGramas: 1000 }
+          { id: 'fil-1', nome: 'PLA Preto Fosco', corHex: '#1E293B', precoKg: 115, compradoGramas: 2000, historicoCompras: [{ id: 'hc-1', dataStr: 'Cadastro inicial', precoKg: 115, gramasAdicionadas: 2000 }] },
+          { id: 'fil-2', nome: 'PLA Branco Polar', corHex: '#F8FAFC', precoKg: 115, compradoGramas: 2000, historicoCompras: [{ id: 'hc-2', dataStr: 'Cadastro inicial', precoKg: 115, gramasAdicionadas: 2000 }] },
+          { id: 'fil-3', nome: 'PLA Amarelo Ouro', corHex: '#EAB308', precoKg: 120, compradoGramas: 1000, historicoCompras: [{ id: 'hc-3', dataStr: 'Cadastro inicial', precoKg: 120, gramasAdicionadas: 1000 }] },
+          { id: 'fil-4', nome: 'PLA Cinza Nardo', corHex: '#64748B', precoKg: 115, compradoGramas: 1000, historicoCompras: [{ id: 'hc-4', dataStr: 'Cadastro inicial', precoKg: 115, gramasAdicionadas: 1000 }] }
         ],
         projetos: [
           {
@@ -893,9 +940,6 @@
         return JSON.parse(JSON.stringify(DEFAULT_STATE));
       }
 
-      /* IMPORTANTE: O Firebase Realtime Database remove chaves cujo valor é array vazio ([]).
-         Portanto, se `raw` é um objeto já salvo (tem `updatedAt` ou `params`),
-         `raw.projetos` ausente significa lista vazia `[]` — NUNCA repor os 2 exemplos! */
       function normalizeState(raw) {
         var base = cloneDefault();
         if (!raw || typeof raw !== 'object') return base;
@@ -926,12 +970,34 @@
         };
 
         out.filamentos = out.filamentos.map(function (f, idx) {
+          var precoNum = Math.max(0, Number(f.precoKg) || 0);
+          var compGramas = Math.max(0, Number(f.compradoGramas != null ? f.compradoGramas : 1000) || 0);
+          var rawHist = Array.isArray(f.historicoCompras)
+            ? f.historicoCompras
+            : (f.historicoCompras && typeof f.historicoCompras === 'object' ? Object.values(f.historicoCompras) : []);
+          var histClean = rawHist.map(function (h, hIdx) {
+            return {
+              id: String(h.id || ('hc-' + idx + '-' + hIdx)),
+              dataStr: String(h.dataStr || 'Sem data'),
+              precoKg: Math.max(0, Number(h.precoKg) || 0),
+              gramasAdicionadas: Math.max(0, Number(h.gramasAdicionadas) || 0)
+            };
+          });
+          if (!histClean.length) {
+            histClean.push({
+              id: 'hc-init-' + idx,
+              dataStr: 'Cadastro inicial',
+              precoKg: precoNum,
+              gramasAdicionadas: compGramas
+            });
+          }
           return {
             id: String(f.id || ('fil-' + (idx + 1))),
             nome: String(f.nome || 'Filamento'),
             corHex: String(f.corHex || '#0F766E'),
-            precoKg: Math.max(0, Number(f.precoKg) || 0),
-            compradoGramas: Math.max(0, Number(f.compradoGramas != null ? f.compradoGramas : 1000) || 0)
+            precoKg: precoNum,
+            compradoGramas: compGramas,
+            historicoCompras: histClean
           };
         });
 
@@ -1010,6 +1076,7 @@
         search: '',
         onlyLowStock: false,
         cloudEditorOpen: false,
+        openPurchaseFilId: null,
         saleModal: {
           projId: null,
           discType: 'none',
@@ -1083,6 +1150,7 @@
         updateStatusPill();
 
         var payload = Object.assign({}, state, {
+          projetos: state.projetos.slice(),
           projetosCount: state.projetos.length
         });
 
@@ -1240,7 +1308,7 @@
         for (var i = 0; i < state.filamentos.length; i++) {
           if (state.filamentos[i].id === id) return state.filamentos[i];
         }
-        return state.filamentos[0] || { id: '', nome: 'Filamento', corHex: '#94A3B8', precoKg: 100, compradoGramas: 0 };
+        return state.filamentos[0] || { id: '', nome: 'Filamento', corHex: '#94A3B8', precoKg: 100, compradoGramas: 0, historicoCompras: [] };
       }
 
       function getCustoGramaReal(fil) {
@@ -2189,6 +2257,42 @@
         sec.innerHTML = html;
       }
 
+      /* ==================== MODAL HISTÓRICO DE FILAMENTO ==================== */
+      function openFilHistoryModal(filId) {
+        var fil = getFilamento(filId);
+        if (!fil) return;
+        var hist = Array.isArray(fil.historicoCompras) ? fil.historicoCompras : [];
+        document.getElementById('filHistModalTitle').textContent = 'Histórico • ' + fil.nome;
+
+        var rowsHtml = '';
+        if (!hist.length) {
+          rowsHtml = '<p style="font-size:13px;color:var(--text-muted);text-align:center;padding:12px;">Nenhum registro encontrado.</p>';
+        } else {
+          for (var i = hist.length - 1; i >= 0; i--) {
+            var h = hist[i];
+            var isCurrent = i === hist.length - 1;
+            rowsHtml += '<div class="history-item">';
+            rowsHtml += '  <div>';
+            rowsHtml += '    <div style="display:flex;align-items:center;gap:6px;">';
+            rowsHtml += '      <strong style="font-size:13px;">' + fmtBRL(h.precoKg) + '/kg</strong>';
+            if (isCurrent) rowsHtml += '      <span class="history-active-tag">VALOR ATIVO</span>';
+            rowsHtml += '    </div>';
+            rowsHtml += '    <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Data: <strong>' + esc(h.dataStr) + '</strong>' + ((Number(h.gramasAdicionadas) || 0) > 0 ? ' • +' + fmtNum(h.gramasAdicionadas, 0) + 'g' : '') + '</div>';
+            rowsHtml += '  </div>';
+            rowsHtml += '  <div style="text-align:right;font-size:11px;color:var(--text-muted);">';
+            rowsHtml += '    <span>' + fmtBRL((Number(h.precoKg) || 0) / 1000 * (1 + Math.max(0, Number(state.params.fatorPerdaFilamento) || 0))) + '/g</span>';
+            rowsHtml += '  </div>';
+            rowsHtml += '</div>';
+          }
+        }
+
+        document.getElementById('filHistModalBody').innerHTML =
+          '<div class="comp-row-sub"><span>Valor atual em uso: <strong>' + fmtBRL(fil.precoKg) + '/kg</strong></span><span>Registros: <strong>' + hist.length + '</strong></span></div>' +
+          rowsHtml;
+
+        document.getElementById('modalFilHistory').classList.add('open');
+      }
+
       /* ==================== ABA 4: MATRIZ (NUVEM, PARÂMETROS & FILAMENTOS) ==================== */
       function renderMatriz() {
         var sec = document.getElementById('tab-matriz');
@@ -2201,7 +2305,6 @@
 
         var html = '';
 
-        /* BLOCO COMPACTO DE SINCRONIZAÇÃO AUTOMÁTICA (COM UM ÚNICO BOTÃO PARA CONFIGURAR BANCO) */
         html += '<div id="cloudSectionCard" class="card"><div class="card-header-dark"><h2>Sincronização Automática (5s)</h2><button type="button" class="btn-primary" style="height:34px;padding:0 12px;font-size:11px;" data-action="toggle-cloud-editor">' + (ui.cloudEditorOpen ? 'Fechar Banco' : 'Configurar Banco') + '</button></div><div class="card-body section-stack">';
         html += '  <div class="comp-row-sub">';
         html += '    <span>Status: <strong>' + (hasUrl ? 'Ativo (' + esc(cloudCfg.room || 'principal') + ')' : 'Somente neste aparelho') + '</strong></span>';
@@ -2217,7 +2320,6 @@
         }
         html += '</div></div>';
 
-        /* PARÂMETROS */
         html += '<div class="card"><div class="card-header-dark"><h2>Parâmetros da Impressora, Energia &amp; Margem</h2><button type="button" class="btn-primary" style="height:34px;padding:0 12px;font-size:11px;" data-action="save-matrix">Salvar Matriz</button></div><div class="card-body section-stack">';
         html += '  <div class="grid-2">';
         html += '    <div><label class="field-label" for="mPotencia">Potência Média (Watts)</label><input id="mPotencia" type="number" min="0" step="1" class="input-ctrl" data-param="potenciaWatts" value="' + p.potenciaWatts + '"></div>';
@@ -2234,7 +2336,6 @@
         html += '  </div>';
         html += '</div></div>';
 
-        /* ESTOQUE DE FILAMENTOS */
         html += '<div class="card"><div class="card-header-dark"><h2>Estoque de Filamentos (' + fmtNum(pat.filamentosGramasEstoque, 0) + 'g • ' + fmtBRL(pat.filamentosValorEstoque) + ')</h2></div><div class="card-body section-stack">';
 
         for (var i = 0; i < state.filamentos.length; i++) {
@@ -2244,6 +2345,8 @@
           var saldoG = Math.max(0, comprado - usado);
           var valorSaldo = saldoG * getCustoGramaReal(fil);
           var isLowFil = saldoG <= 200;
+          var histLen = Array.isArray(fil.historicoCompras) ? fil.historicoCompras.length : 0;
+          var isAddingPurchase = ui.openPurchaseFilId === fil.id;
 
           html += '<div class="fil-card" data-fil-id="' + esc(fil.id) + '">';
           html += '  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">';
@@ -2254,26 +2357,41 @@
           html += '    </div>';
           html += '    <div style="text-align:right;">';
           html += '      <div style="font-size:14px;font-weight:800;color:' + (isLowFil ? 'var(--danger)' : 'var(--brand)') + ';">' + fmtNum(saldoG, 0) + 'g</div>';
-          html += '      <div style="font-size:11px;color:var(--text-muted);">' + fmtBRL(valorSaldo) + ' em estoque</div>';
+          html += '      <div style="font-size:11px;color:var(--text-muted);">' + fmtBRL(valorSaldo) + ' • <strong>' + fmtBRL(fil.precoKg) + '/kg</strong></div>';
           html += '    </div>';
           html += '  </div>';
 
           html += '  <div class="grid-3">';
           html += '    <div><label class="field-label">Nome</label><input type="text" class="input-ctrl" data-fil-field="nome" value="' + esc(fil.nome) + '"></div>';
-          html += '    <div><label class="field-label">Preço (R$/kg)</label><input type="number" min="0" step="0.5" class="input-ctrl" data-fil-field="precoKg" value="' + fil.precoKg + '"></div>';
+          html += '    <div><label class="field-label">Preço Ativo (R$/kg)</label><input type="number" min="0" step="0.5" class="input-ctrl" data-fil-field="precoKg" value="' + fil.precoKg + '"></div>';
           html += '    <div><label class="field-label">Comprado (g)</label><input type="number" min="0" step="50" class="input-ctrl" data-fil-field="compradoGramas" value="' + comprado + '"></div>';
           html += '  </div>';
 
-          html += '  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--text-muted);">';
-          html += '    <span>Consumido (prod + refugos): <strong>' + fmtNum(usado, 0) + 'g</strong> • Cor: <input type="color" data-fil-field="corHex" value="' + esc(fil.corHex) + '" style="vertical-align:middle;width:28px;height:22px;border:none;background:none;"></span>';
-          html += '    <div style="display:flex;gap:6px;">';
-          html += '      <button type="button" class="act-btn act-sell" style="height:30px;padding:0 9px;" data-action="repor-fil" data-id="' + esc(fil.id) + '" data-g="500">+500g</button>';
-          html += '      <button type="button" class="act-btn act-sell" style="height:30px;padding:0 9px;" data-action="repor-fil" data-id="' + esc(fil.id) + '" data-g="1000">+1kg</button>';
+          html += '  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">';
+          html += '    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">';
+          html += '      <button type="button" class="act-btn act-sell" style="height:32px;padding:0 10px;" data-action="toggle-fil-purchase" data-id="' + esc(fil.id) + '">' + (isAddingPurchase ? 'Fechar Compra' : '+ Nova Compra / Valor') + '</button>';
+          html += '      <button type="button" class="act-btn act-prod" style="height:32px;padding:0 10px;" data-action="open-fil-history" data-id="' + esc(fil.id) + '">Histórico (' + histLen + ')</button>';
+          html += '    </div>';
+          html += '    <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-muted);">';
+          html += '      <span>Cor: <input type="color" data-fil-field="corHex" value="' + esc(fil.corHex) + '" style="vertical-align:middle;width:26px;height:22px;border:none;background:none;"></span>';
+          html += '      <button type="button" class="act-btn act-sell" style="height:30px;padding:0 8px;" data-action="repor-fil" data-id="' + esc(fil.id) + '" data-g="1000">+1kg</button>';
           if (state.filamentos.length > 1) {
-            html += '      <button type="button" class="act-btn act-del" style="height:30px;padding:0 9px;" data-action="del-fil" data-id="' + esc(fil.id) + '">Excluir</button>';
+            html += '      <button type="button" class="act-btn act-del" style="height:30px;padding:0 8px;" data-action="del-fil" data-id="' + esc(fil.id) + '">Excluir</button>';
           }
           html += '    </div>';
           html += '  </div>';
+
+          if (isAddingPurchase) {
+            html += '  <div class="fil-purchase-box">';
+            html += '    <div style="font-size:12px;font-weight:800;color:var(--brand);">Registrar nova compra / valor deste mesmo filamento</div>';
+            html += '    <div class="grid-2">';
+            html += '      <div><label class="field-label" for="newBuyPrice_' + esc(fil.id) + '">Novo Valor Pago (R$/kg)</label><input id="newBuyPrice_' + esc(fil.id) + '" type="number" min="0" step="0.5" class="input-ctrl" value="' + fil.precoKg + '"></div>';
+            html += '      <div><label class="field-label" for="newBuyGrams_' + esc(fil.id) + '">Gramas a Somar (g)</label><input id="newBuyGrams_' + esc(fil.id) + '" type="number" min="0" step="50" class="input-ctrl" value="1000"></div>';
+            html += '    </div>';
+            html += '    <button type="button" class="btn-primary" style="height:38px;font-size:12px;" data-action="save-fil-purchase" data-id="' + esc(fil.id) + '">Salvar Novo Valor e Registrar no Histórico</button>';
+            html += '  </div>';
+          }
+
           html += '</div>';
         }
 
@@ -3061,18 +3179,75 @@
           return;
         }
 
+        if (action === 'toggle-fil-purchase') {
+          var tfId = btn.getAttribute('data-id');
+          ui.openPurchaseFilId = ui.openPurchaseFilId === tfId ? null : tfId;
+          renderMatriz();
+          return;
+        }
+
+        if (action === 'save-fil-purchase') {
+          var spId = btn.getAttribute('data-id');
+          var prInput = document.getElementById('newBuyPrice_' + spId);
+          var grInput = document.getElementById('newBuyGrams_' + spId);
+          var novoPreco = Math.max(0, Number(prInput && prInput.value) || 0);
+          var gramasSoma = Math.max(0, Number(grInput && grInput.value) || 0);
+
+          for (var spi = 0; spi < state.filamentos.length; spi++) {
+            if (state.filamentos[spi].id === spId) {
+              var targetFil = state.filamentos[spi];
+              targetFil.precoKg = novoPreco;
+              targetFil.compradoGramas = (Number(targetFil.compradoGramas) || 0) + gramasSoma;
+              if (!Array.isArray(targetFil.historicoCompras)) {
+                targetFil.historicoCompras = [];
+              }
+              targetFil.historicoCompras.push({
+                id: 'hc-' + Date.now(),
+                dataStr: formatNowDateTime(),
+                precoKg: novoPreco,
+                gramasAdicionadas: gramasSoma
+              });
+              break;
+            }
+          }
+
+          ui.openPurchaseFilId = null;
+          persistState();
+          renderMatriz();
+          showToast('Novo valor (' + fmtBRL(novoPreco) + '/kg) salvo no histórico!');
+          return;
+        }
+
+        if (action === 'open-fil-history') {
+          openFilHistoryModal(btn.getAttribute('data-id'));
+          return;
+        }
+
+        if (action === 'close-fil-history') {
+          document.getElementById('modalFilHistory').classList.remove('open');
+          return;
+        }
+
         if (action === 'repor-fil') {
           var rfId = btn.getAttribute('data-id');
           var addG = Math.max(0, Number(btn.getAttribute('data-g')) || 0);
           for (var rfi = 0; rfi < state.filamentos.length; rfi++) {
             if (state.filamentos[rfi].id === rfId) {
-              state.filamentos[rfi].compradoGramas = (Number(state.filamentos[rfi].compradoGramas) || 0) + addG;
+              var rFil = state.filamentos[rfi];
+              rFil.compradoGramas = (Number(rFil.compradoGramas) || 0) + addG;
+              if (!Array.isArray(rFil.historicoCompras)) rFil.historicoCompras = [];
+              rFil.historicoCompras.push({
+                id: 'hc-' + Date.now(),
+                dataStr: formatNowDateTime(),
+                precoKg: Number(rFil.precoKg) || 0,
+                gramasAdicionadas: addG
+              });
               break;
             }
           }
           persistState();
           renderMatriz();
-          showToast('+' + addG + 'g adicionados ao estoque do filamento!');
+          showToast('+' + addG + 'g adicionados e registrados no histórico!');
           return;
         }
 
@@ -3096,12 +3271,20 @@
             showToast('Digite o nome do novo filamento.');
             return;
           }
+          var precoInit = Math.max(0, Number(nfPreco && nfPreco.value) || 0);
+          var gramasInit = Math.max(0, Number(nfGramas && nfGramas.value) || 0);
           state.filamentos.push({
             id: 'fil-' + Date.now(),
             nome: nomeVal,
-            precoKg: Math.max(0, Number(nfPreco && nfPreco.value) || 0),
-            compradoGramas: Math.max(0, Number(nfGramas && nfGramas.value) || 0),
-            corHex: (nfCor && nfCor.value) || '#0F766E'
+            precoKg: precoInit,
+            compradoGramas: gramasInit,
+            corHex: (nfCor && nfCor.value) || '#0F766E',
+            historicoCompras: [{
+              id: 'hc-' + Date.now(),
+              dataStr: formatNowDateTime(),
+              precoKg: precoInit,
+              gramasAdicionadas: gramasInit
+            }]
           });
           persistState();
           renderMatriz();

@@ -1489,7 +1489,8 @@
         ],
         vendas: [],
         refugos: [],
-        manutencoes: []
+        manutencoes: [],
+        retiradas: []
       };
 
       function cloneDefault() {
@@ -1561,6 +1562,10 @@
           ? raw.vendas
           : (raw.vendas && typeof raw.vendas === 'object' ? Object.values(raw.vendas) : []);
 
+        var rawRetiradas = Array.isArray(raw.retiradas)
+          ? raw.retiradas
+          : (raw.retiradas && typeof raw.retiradas === 'object' ? Object.values(raw.retiradas) : []);
+
         var out = {
           updatedAt: Number(raw.updatedAt) || Date.now(),
           params: Object.assign({}, base.params, raw.params || {}),
@@ -1568,7 +1573,8 @@
           projetos: rawProjetos,
           vendas: rawVendas,
           refugos: rawRefugos,
-          manutencoes: rawManutencoes
+          manutencoes: rawManutencoes,
+          retiradas: rawRetiradas
         };
 
         out.filamentos = out.filamentos.map(function (f, idx) {
@@ -1641,6 +1647,35 @@
             }
           }
           return normalizeVendaItem(v, idx, foundProj);
+        });
+
+        out.refugos = out.refugos.map(function (r, rIdx) {
+          return Object.assign({}, r, {
+            id: String(r.id || ('ref-' + Date.now() + '-' + rIdx)),
+            dataISO: String(r.dataISO || todayISO()),
+            dataStr: String(r.dataStr || new Date().toLocaleDateString('pt-BR'))
+          });
+        });
+
+        out.manutencoes = out.manutencoes.map(function (m, mIdx) {
+          return Object.assign({}, m, {
+            id: String(m.id || ('mnt-' + Date.now() + '-' + mIdx)),
+            data: String(m.data || todayISO())
+          });
+        });
+
+        out.retiradas = out.retiradas.map(function (ret, retIdx) {
+          var descTipo = String(ret.tipo || 'Retirada de lucros');
+          if (descTipo !== 'Aquisição de equipamento' && descTipo !== 'Retirada de lucros') {
+            descTipo = 'Retirada de lucros';
+          }
+          return {
+            id: String(ret.id || ('ret-' + Date.now() + '-' + retIdx)),
+            tipo: descTipo,
+            data: String(ret.data || todayISO()),
+            valor: Math.max(0, Number(ret.valor) || 0),
+            obs: String(ret.obs || '').trim()
+          };
         });
 
         return out;
@@ -1727,6 +1762,12 @@
           data: todayISO(),
           categoria: 'Peça de Reposição',
           descricao: '',
+          valor: '',
+          obs: ''
+        },
+        withdrawForm: {
+          tipo: 'Retirada de lucros',
+          data: todayISO(),
           valor: '',
           obs: ''
         }
@@ -2223,6 +2264,20 @@
           totalManutencao += Math.max(0, Number(state.manutencoes[m].valor) || 0);
         }
 
+        var totalRetiradas = 0;
+        var totalAquisicaoEquip = 0;
+        var totalRetiradaLucros = 0;
+        for (var rt = 0; rt < state.retiradas.length; rt++) {
+          var retItem = state.retiradas[rt];
+          var retVal = Math.max(0, Number(retItem.valor) || 0);
+          totalRetiradas += retVal;
+          if (retItem.tipo === 'Aquisição de equipamento') {
+            totalAquisicaoEquip += retVal;
+          } else {
+            totalRetiradaLucros += retVal;
+          }
+        }
+
         var totalJurosCartao = 0;
         var totalAReceber = 0;
         var qtdVendasPendentes = 0;
@@ -2241,13 +2296,16 @@
         }
 
         var lucroBrutoVendas = faturamentoBruto - cpvRecebido;
-        var lucroLiquidoReal = lucroBrutoVendas - totalRefugos - totalManutencao - totalJurosCartao;
+        var lucroLiquidoReal = lucroBrutoVendas - totalRefugos - totalManutencao - totalJurosCartao - totalRetiradas;
 
         return {
           faturamentoBruto: faturamentoBruto,
           cpv: cpvRecebido,
           totalRefugos: totalRefugos,
           totalManutencao: totalManutencao,
+          totalRetiradas: totalRetiradas,
+          totalAquisicaoEquip: totalAquisicaoEquip,
+          totalRetiradaLucros: totalRetiradaLucros,
           totalJurosCartao: totalJurosCartao,
           totalAReceber: totalAReceber,
           qtdVendasPendentes: qtdVendasPendentes,
@@ -2289,7 +2347,6 @@
         var totalVendaPeriodo = 0;
         var totalCustoPeriodo = 0;
         var totalTaxaPeriodo = 0;
-        var totalLucroPeriodo = 0;
         var totalUnidadesPeriodo = 0;
 
         for (var v = 0; v < state.vendas.length; v++) {
@@ -2330,9 +2387,37 @@
           totalVendaPeriodo += vBruto;
           totalCustoPeriodo += custoLinha;
           totalTaxaPeriodo += vTaxa;
-          totalLucroPeriodo += lucroLinha;
           totalUnidadesPeriodo += qtd;
         }
+
+        var totalRefugosPeriodo = 0;
+        for (var r = 0; r < state.refugos.length; r++) {
+          var refItem = state.refugos[r];
+          var refYM = parseYearMonth(refItem.dataISO) || parseYearMonth(refItem.dataStr);
+          if (isInMonthYearRange(refYM, sm, sy, em, ey)) {
+            totalRefugosPeriodo += Math.max(0, Number(refItem.custoPrejuizo) || 0);
+          }
+        }
+
+        var totalManutencaoPeriodo = 0;
+        for (var m = 0; m < state.manutencoes.length; m++) {
+          var mntItem = state.manutencoes[m];
+          var mntYM = parseYearMonth(mntItem.data);
+          if (isInMonthYearRange(mntYM, sm, sy, em, ey)) {
+            totalManutencaoPeriodo += Math.max(0, Number(mntItem.valor) || 0);
+          }
+        }
+
+        var totalRetiradasPeriodo = 0;
+        for (var rt = 0; rt < state.retiradas.length; rt++) {
+          var retObj = state.retiradas[rt];
+          var retYM = parseYearMonth(retObj.data);
+          if (isInMonthYearRange(retYM, sm, sy, em, ey)) {
+            totalRetiradasPeriodo += Math.max(0, Number(retObj.valor) || 0);
+          }
+        }
+
+        var totalLucroPeriodo = totalVendaPeriodo - totalCustoPeriodo - totalTaxaPeriodo - totalRefugosPeriodo - totalManutencaoPeriodo - totalRetiradasPeriodo;
 
         var itens = Object.values(projMap);
         var custoVsVendaLista = itens.filter(function (it) {
@@ -2350,6 +2435,9 @@
           totalVendaPeriodo: totalVendaPeriodo,
           totalCustoPeriodo: totalCustoPeriodo,
           totalTaxaPeriodo: totalTaxaPeriodo,
+          totalRefugosPeriodo: totalRefugosPeriodo,
+          totalManutencaoPeriodo: totalManutencaoPeriodo,
+          totalRetiradasPeriodo: totalRetiradasPeriodo,
           totalLucroPeriodo: totalLucroPeriodo,
           totalUnidadesPeriodo: totalUnidadesPeriodo,
           custoVsVendaLista: custoVsVendaLista,
@@ -2755,12 +2843,21 @@
         var q = ui.search.trim().toLowerCase();
         var lowCount = 0;
 
-        for (var i = 0; i < state.projetos.length; i++) {
-          if (calcProjeto(state.projetos[i]).estoqueAtual <= 3) lowCount++;
-        }
-
-        var filtered = state.projetos.filter(function (p) {
+        var projetosComCalc = state.projetos.map(function (p) {
           var c = calcProjeto(p);
+          if (c.estoqueAtual <= 3) lowCount++;
+          return { proj: p, calc: c };
+        });
+
+        projetosComCalc.sort(function (a, b) {
+          if (b.calc.qtdVend !== a.calc.qtdVend) return b.calc.qtdVend - a.calc.qtdVend;
+          if (b.calc.faturamentoTotal !== a.calc.faturamentoTotal) return b.calc.faturamentoTotal - a.calc.faturamentoTotal;
+          return String(a.proj.codigo || '').localeCompare(String(b.proj.codigo || ''));
+        });
+
+        var filtered = projetosComCalc.filter(function (entry) {
+          var p = entry.proj;
+          var c = entry.calc;
           if (ui.onlyLowStock && c.estoqueAtual > 3) return false;
           if (!q) return true;
           var matchText = String(p.codigo || '').toLowerCase().indexOf(q) !== -1 ||
@@ -2792,8 +2889,8 @@
           html += '</div></div>';
         } else {
           for (var k = 0; k < filtered.length; k++) {
-            var proj = filtered[k];
-            var calc = calcProjeto(proj);
+            var proj = filtered[k].proj;
+            var calc = filtered[k].calc;
             var isLow = calc.estoqueAtual <= 3;
 
             html += '<article class="project-card ' + (isLow ? 'low-stock' : '') + '">';
@@ -2852,9 +2949,8 @@
         if (!ui.scrapForm.projetoId && state.projetos[0]) {
           ui.scrapForm.projetoId = state.projetos[0].id;
         }
-        if (!ui.scrapForm.composicao || !ui.scrapForm.composicao.length) {
-          var firstFil = state.filamentos[0] ? state.filamentos[0].id : 'fil-1';
-          ui.scrapForm.composicao = [{ filamentoId: firstFil, gramasPeca: 15, gramasPurga: 5 }];
+        if (!Array.isArray(ui.scrapForm.composicao)) {
+          ui.scrapForm.composicao = [];
         }
       }
 
@@ -2956,9 +3052,7 @@
             html += '    <div class="comp-row" data-scrap-comp-row="' + cIdx + '">';
             html += '      <div class="comp-row-top">';
             html += '        <span class="cor-badge">Material ' + (cIdx + 1) + '</span>';
-            if (ui.scrapForm.composicao.length > 1) {
-              html += '        <button type="button" style="color:var(--danger);font-size:12px;font-weight:700;" data-action="scrap-remove-color" data-idx="' + cIdx + '">Remover</button>';
-            }
+            html += '        <button type="button" style="color:var(--danger);font-size:12px;font-weight:700;" data-action="scrap-remove-color" data-idx="' + cIdx + '">Remover</button>';
             html += '      </div>';
             html += '      <select class="select-ctrl" data-scrap-field="filamentoId">';
             for (var f = 0; f < state.filamentos.length; f++) {
@@ -2996,7 +3090,7 @@
             html += '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #F1F5F9;">';
             html += '  <div>';
             html += '    <div style="font-size:13px;font-weight:700;">' + esc(itemRef.titulo) + '</div>';
-            html += '    <div style="font-size:11px;color:var(--text-muted);">' + esc(itemRef.dataStr || '') + (itemRef.motivo ? ' • ' + esc(itemRef.motivo) : '') + '</div>';
+            html += '    <div style="font-size:11px;color:var(--text-muted);">Data ref.: <strong>' + esc(itemRef.dataISO || itemRef.dataStr || '') + '</strong>' + (itemRef.motivo ? ' • ' + esc(itemRef.motivo) : '') + '</div>';
             html += '  </div>';
             html += '  <div style="text-align:right;flex-shrink:0;">';
             html += '    <div style="font-size:13px;font-weight:800;color:var(--danger);">-' + fmtBRL(itemRef.custoPrejuizo) + '</div>';
@@ -3025,7 +3119,7 @@
 
         html += '<div class="card"><div class="card-header-dark"><h2>Registrar Manutenção / Conserto</h2></div><div class="card-body section-stack">';
         html += '  <div class="grid-2">';
-        html += '    <div><label class="field-label" for="maintDataInput">Data</label><input id="maintDataInput" type="date" class="input-ctrl" value="' + esc(ui.maintForm.data) + '"></div>';
+        html += '    <div><label class="field-label" for="maintDataInput">Data de Referência</label><input id="maintDataInput" type="date" class="input-ctrl" value="' + esc(ui.maintForm.data) + '"></div>';
         html += '    <div><label class="field-label" for="maintCatSelect">Tipo</label><select id="maintCatSelect" class="select-ctrl">';
         var cats = ['Peça de Reposição', 'Conserto / Técnico', 'Manutenção Preventiva', 'Bico / Hotend / Mesa', 'Upgrade'];
         for (var i = 0; i < cats.length; i++) {
@@ -3050,7 +3144,7 @@
             html += '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #F1F5F9;">';
             html += '  <div>';
             html += '    <div style="font-size:13px;font-weight:700;">' + esc(itemM.descricao) + '</div>';
-            html += '    <div style="font-size:11px;color:var(--text-muted);">' + esc(itemM.data) + ' • ' + esc(itemM.categoria) + (itemM.obs ? ' • ' + esc(itemM.obs) : '') + '</div>';
+            html += '    <div style="font-size:11px;color:var(--text-muted);">Data ref.: <strong>' + esc(itemM.data) + '</strong> • ' + esc(itemM.categoria) + (itemM.obs ? ' • ' + esc(itemM.obs) : '') + '</div>';
             html += '  </div>';
             html += '  <div style="text-align:right;flex-shrink:0;">';
             html += '    <div style="font-size:13px;font-weight:800;color:var(--danger);">-' + fmtBRL(itemM.valor) + '</div>';
@@ -3274,12 +3368,64 @@
 
         html += '<div class="grid-2">';
         html += '  <div class="kpi-card"><span class="kpi-title">Faturamento Bruto (Recebido)</span><div class="kpi-value">' + fmtBRL(r.faturamentoBruto) + '</div><span class="kpi-sub">' + r.totalPecasRecebidas + ' peças pagas (' + r.totalPecasVendidas + ' vendidas)</span></div>';
-        html += '  <div class="kpi-card brand-border"><span class="kpi-title">Lucro Líquido Real</span><div class="kpi-value" style="color:' + (r.lucroLiquidoReal >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + fmtBRL(r.lucroLiquidoReal) + '</div><span class="kpi-sub">Apenas valores recebidos • após CPV, refugos, consertos e cartão</span></div>';
+        html += '  <div class="kpi-card brand-border">';
+        html += '    <span class="kpi-title">Lucro Líquido Real</span>';
+        html += '    <div class="kpi-value" style="color:' + (r.lucroLiquidoReal >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + fmtBRL(r.lucroLiquidoReal) + '</div>';
+        html += '    <div style="font-size:10px;font-weight:700;color:var(--danger);margin-top:2px;">Desconto taxa cartão: -' + fmtBRL(r.totalJurosCartao) + '</div>';
+        html += '    <span class="kpi-sub">Após CPV, refugos, consertos, cartão e retiradas</span>';
+        html += '  </div>';
         html += '  <div class="kpi-card danger-border"><span class="kpi-title">Refugos &amp; Testes</span><div class="kpi-value" style="color:var(--danger);">-' + fmtBRL(r.totalRefugos) + '</div><span class="kpi-sub">Prejuízo de perdas</span></div>';
-        html += '  <div class="kpi-card danger-border"><span class="kpi-title">Manutenção / Consertos</span><div class="kpi-value" style="color:var(--danger);">-' + fmtBRL(r.totalManutencao) + '</div><span class="kpi-sub">CPV: ' + fmtBRL(r.cpv) + ' • Cartão: -' + fmtBRL(r.totalJurosCartao) + '</span></div>';
+        html += '  <div class="kpi-card danger-border"><span class="kpi-title">Manutenção / Consertos</span><div class="kpi-value" style="color:var(--danger);">-' + fmtBRL(r.totalManutencao) + '</div><span class="kpi-sub">CPV: ' + fmtBRL(r.cpv) + (r.totalRetiradas > 0 ? ' • Retiradas: -' + fmtBRL(r.totalRetiradas) : '') + '</span></div>';
         html += '</div>';
 
-        html += '<div class="card"><div class="card-header-dark"><h2>Filtro por Período (Recebidos)</h2><div style="display:flex;gap:6px;flex-shrink:0;"><button type="button" class="btn-secondary" style="height:30px;padding:0 10px;font-size:11px;" data-action="reset-period-prev-month">Mês Anterior</button><button type="button" class="btn-primary" style="height:30px;padding:0 10px;font-size:11px;" data-action="set-period-current-month">Mês Atual</button></div></div><div class="card-body section-stack">';
+        html += '<div class="card"><div class="card-header-dark"><h2>Baixa de Retirada de Dinheiro</h2><span style="font-size:11px;color:#FDE68A;">Total: -' + fmtBRL(r.totalRetiradas) + '</span></div><div class="card-body section-stack">';
+        html += '  <div class="grid-2">';
+        html += '    <div>';
+        html += '      <label class="field-label" for="withdrawTipoSelect">Descrição / Tipo</label>';
+        html += '      <select id="withdrawTipoSelect" class="select-ctrl">';
+        html += '        <option value="Retirada de lucros"' + (ui.withdrawForm.tipo === 'Retirada de lucros' ? ' selected' : '') + '>Retirada de lucros</option>';
+        html += '        <option value="Aquisição de equipamento"' + (ui.withdrawForm.tipo === 'Aquisição de equipamento' ? ' selected' : '') + '>Aquisição de equipamento</option>';
+        html += '      </select>';
+        html += '    </div>';
+        html += '    <div>';
+        html += '      <label class="field-label" for="withdrawDataInput">Data de Referência</label>';
+        html += '      <input id="withdrawDataInput" type="date" class="input-ctrl" value="' + esc(ui.withdrawForm.data) + '">';
+        html += '    </div>';
+        html += '  </div>';
+        html += '  <div class="grid-2">';
+        html += '    <div>';
+        html += '      <label class="field-label" for="withdrawValorInput">Valor Retirado (R$)</label>';
+        html += '      <input id="withdrawValorInput" type="number" min="0" step="0.01" class="input-ctrl" placeholder="0,00" value="' + esc(ui.withdrawForm.valor) + '">';
+        html += '    </div>';
+        html += '    <div>';
+        html += '      <label class="field-label" for="withdrawObsInput">Observação</label>';
+        html += '      <input id="withdrawObsInput" type="text" class="input-ctrl" placeholder="Opcional" value="' + esc(ui.withdrawForm.obs) + '">';
+        html += '    </div>';
+        html += '  </div>';
+        html += '  <button type="button" class="btn-primary write-protected" data-action="save-withdraw">Dar Baixa na Retirada</button>';
+        html += '  <div style="border-top:1px solid var(--border);padding-top:10px;">';
+        html += '    <div style="font-size:12px;font-weight:800;margin-bottom:6px;">Histórico de Retiradas (' + state.retiradas.length + ')</div>';
+        if (!state.retiradas.length) {
+          html += '    <p style="font-size:12px;color:var(--text-muted);text-align:center;padding:8px;margin:0;">Nenhuma retirada registrada.</p>';
+        } else {
+          for (var rt = 0; rt < state.retiradas.length; rt++) {
+            var itemRet = state.retiradas[rt];
+            html += '    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #F1F5F9;">';
+            html += '      <div>';
+            html += '        <div style="font-size:13px;font-weight:700;">' + esc(itemRet.tipo) + '</div>';
+            html += '        <div style="font-size:11px;color:var(--text-muted);">Data ref.: <strong>' + esc(itemRet.data) + '</strong>' + (itemRet.obs ? ' • ' + esc(itemRet.obs) : '') + '</div>';
+            html += '      </div>';
+            html += '      <div style="text-align:right;flex-shrink:0;">';
+            html += '        <div style="font-size:13px;font-weight:800;color:var(--danger);">-' + fmtBRL(itemRet.valor) + '</div>';
+            html += '        <button type="button" class="write-protected" style="font-size:11px;color:var(--text-muted);text-decoration:underline;margin-top:2px;" data-action="delete-withdraw" data-id="' + esc(itemRet.id) + '">Excluir</button>';
+            html += '      </div>';
+            html += '    </div>';
+          }
+        }
+        html += '  </div>';
+        html += '</div></div>';
+
+        html += '<div class="card"><div class="card-header-dark"><h2>Filtro por Período (Mês / Ano)</h2><div style="display:flex;gap:6px;flex-shrink:0;"><button type="button" class="btn-secondary" style="height:30px;padding:0 10px;font-size:11px;" data-action="reset-period-prev-month">Mês Anterior</button><button type="button" class="btn-primary" style="height:30px;padding:0 10px;font-size:11px;" data-action="set-period-current-month">Mês Atual</button></div></div><div class="card-body section-stack">';
         html += '  <div class="grid-4">';
         html += '    <div><label class="field-label" for="fltStartMonth">Mês Início</label><select id="fltStartMonth" class="select-ctrl" data-action="change-period-filter">' + buildMonthOptions(pf.startMonth) + '</select></div>';
         html += '    <div><label class="field-label" for="fltStartYear">Ano Início</label><select id="fltStartYear" class="select-ctrl" data-action="change-period-filter">' + buildYearOptions(pf.startYear) + '</select></div>';
@@ -3288,9 +3434,15 @@
         html += '  </div>';
 
         html += '  <div class="grid-3">';
-        html += '    <div class="kpi-card" style="padding:10px;"><span class="kpi-title">Custo (Período)</span><div style="font-size:15px;font-weight:800;margin-top:3px;">' + fmtBRL(filtro.totalCustoPeriodo) + '</div><span class="kpi-sub">' + filtro.totalUnidadesPeriodo + ' un recebidas</span></div>';
+        html += '    <div class="kpi-card" style="padding:10px;"><span class="kpi-title">Custo Vendas (Período)</span><div style="font-size:15px;font-weight:800;margin-top:3px;">' + fmtBRL(filtro.totalCustoPeriodo) + '</div><span class="kpi-sub">' + filtro.totalUnidadesPeriodo + ' un recebidas</span></div>';
         html += '    <div class="kpi-card" style="padding:10px;"><span class="kpi-title">Venda (Recebida)</span><div style="font-size:15px;font-weight:800;color:var(--brand);margin-top:3px;">' + fmtBRL(filtro.totalVendaPeriodo) + '</div><span class="kpi-sub">Taxa cartão: -' + fmtBRL(filtro.totalTaxaPeriodo) + '</span></div>';
         html += '    <div class="kpi-card" style="padding:10px;"><span class="kpi-title">Lucro Líquido</span><div style="font-size:15px;font-weight:800;color:' + (filtro.totalLucroPeriodo >= 0 ? 'var(--success)' : 'var(--danger)') + ';margin-top:3px;">' + fmtBRL(filtro.totalLucroPeriodo) + '</div><span class="kpi-sub">No período filtrado</span></div>';
+        html += '  </div>';
+
+        html += '  <div class="grid-3">';
+        html += '    <div class="kpi-card danger-border" style="padding:10px;"><span class="kpi-title">Refugos (Período)</span><div style="font-size:14px;font-weight:800;color:var(--danger);margin-top:3px;">-' + fmtBRL(filtro.totalRefugosPeriodo) + '</div><span class="kpi-sub">Pela data ref.</span></div>';
+        html += '    <div class="kpi-card danger-border" style="padding:10px;"><span class="kpi-title">Manutenção (Período)</span><div style="font-size:14px;font-weight:800;color:var(--danger);margin-top:3px;">-' + fmtBRL(filtro.totalManutencaoPeriodo) + '</div><span class="kpi-sub">Pela data ref.</span></div>';
+        html += '    <div class="kpi-card danger-border" style="padding:10px;"><span class="kpi-title">Retiradas (Período)</span><div style="font-size:14px;font-weight:800;color:var(--danger);margin-top:3px;">-' + fmtBRL(filtro.totalRetiradasPeriodo) + '</div><span class="kpi-sub">Pela data ref.</span></div>';
         html += '  </div>';
         html += '</div></div>';
 
@@ -3832,6 +3984,55 @@
           return;
         }
 
+        if (action === 'save-withdraw') {
+          if (!guardWriteAction(false)) return;
+          var wtEl = document.getElementById('withdrawTipoSelect');
+          var wdEl = document.getElementById('withdrawDataInput');
+          var wvEl = document.getElementById('withdrawValorInput');
+          var woEl = document.getElementById('withdrawObsInput');
+
+          var wTipo = wtEl ? wtEl.value : ui.withdrawForm.tipo;
+          var wData = (wdEl && wdEl.value) || ui.withdrawForm.data || todayISO();
+          var wValor = Math.max(0, Number(wvEl && wvEl.value) || 0);
+          var wObs = woEl ? woEl.value.trim() : '';
+
+          if (wValor <= 0) {
+            showToast('Informe o valor da retirada.');
+            return;
+          }
+
+          state.retiradas.unshift({
+            id: 'ret-' + Date.now(),
+            tipo: wTipo === 'Aquisição de equipamento' ? 'Aquisição de equipamento' : 'Retirada de lucros',
+            data: wData,
+            valor: wValor,
+            obs: wObs
+          });
+
+          ui.withdrawForm.tipo = wTipo;
+          ui.withdrawForm.data = wData;
+          ui.withdrawForm.valor = '';
+          ui.withdrawForm.obs = '';
+
+          persistState();
+          renderResumo();
+          showToast('Retirada registrada no histórico!');
+          return;
+        }
+
+        if (action === 'delete-withdraw') {
+          if (!guardWriteAction(false)) return;
+          var retId = btn.getAttribute('data-id');
+          askConfirm('Excluir retirada?', 'Deseja realmente remover esta retirada do histórico?', function () {
+            if (!guardWriteAction(false)) return;
+            state.retiradas = state.retiradas.filter(function (item) { return item.id !== retId; });
+            persistState();
+            renderResumo();
+            showToast('Retirada excluída.');
+          });
+          return;
+        }
+
         if (action === 'retry-cloud-sync') {
           syncWithCloud(true);
           return;
@@ -4209,12 +4410,15 @@
         if (action === 'delete-sale') {
           if (!guardWriteAction(false)) return;
           var dsId = btn.getAttribute('data-id');
-          state.vendas = state.vendas.filter(function (item) { return item.id !== dsId; });
-          if (ui.editingSaleId === dsId) ui.editingSaleId = null;
-          persistState();
-          renderSalesHistoryModal();
-          renderAll();
-          showToast('Venda removida.');
+          askConfirm('Excluir venda?', 'Deseja realmente excluir esta venda do histórico?', function () {
+            if (!guardWriteAction(false)) return;
+            state.vendas = state.vendas.filter(function (item) { return item.id !== dsId; });
+            if (ui.editingSaleId === dsId) ui.editingSaleId = null;
+            persistState();
+            renderSalesHistoryModal();
+            renderAll();
+            showToast('Venda removida.');
+          });
           return;
         }
 
@@ -4258,6 +4462,7 @@
 
         if (action === 'scrap-add-color') {
           var f0 = state.filamentos[0] ? state.filamentos[0].id : 'fil-1';
+          if (!Array.isArray(ui.scrapForm.composicao)) ui.scrapForm.composicao = [];
           ui.scrapForm.composicao.push({ filamentoId: f0, gramasPeca: 10, gramasPurga: 0 });
           renderRefugos();
           return;
@@ -4265,7 +4470,7 @@
 
         if (action === 'scrap-remove-color') {
           var sIdx = parseInt(btn.getAttribute('data-idx'), 10);
-          if (ui.scrapForm.composicao.length > 1 && !isNaN(sIdx)) {
+          if (Array.isArray(ui.scrapForm.composicao) && !isNaN(sIdx)) {
             ui.scrapForm.composicao.splice(sIdx, 1);
           }
           renderRefugos();
@@ -4276,6 +4481,8 @@
           if (!guardWriteAction(false)) return;
           var motivoEl = document.getElementById('scrapMotivoInput');
           var motivoTxt = motivoEl ? motivoEl.value.trim() : ui.scrapForm.motivo;
+          var dataRefIso = todayISO();
+          var dataRefBr = new Date().toLocaleDateString('pt-BR');
 
           if (ui.scrapForm.mode === 'estoque') {
             var qInput = document.getElementById('scrapQtdInput');
@@ -4301,7 +4508,8 @@
               custoPrejuizo: qtdRef * cTarget.custoUnitario,
               titulo: 'Refugo ' + qtdRef + 'x ' + targetProj.codigo + ' - ' + targetProj.descricao,
               motivo: motivoTxt,
-              dataStr: new Date().toLocaleDateString('pt-BR')
+              dataISO: dataRefIso,
+              dataStr: dataRefBr
             });
           } else {
             var tInput = document.getElementById('scrapTempoInput');
@@ -4326,8 +4534,10 @@
               custoPrejuizo: totalFalha,
               titulo: 'Falha / Teste (' + fmtNum(compCalcSave.gramasTotal, 0) + 'g • ' + tMinSave + ' min)',
               motivo: motivoTxt,
-              dataStr: new Date().toLocaleDateString('pt-BR')
+              dataISO: dataRefIso,
+              dataStr: dataRefBr
             });
+            ui.scrapForm.composicao = [];
           }
 
           ui.scrapForm.motivo = '';
@@ -4340,10 +4550,13 @@
         if (action === 'delete-scrap') {
           if (!guardWriteAction(false)) return;
           var refId = btn.getAttribute('data-id');
-          state.refugos = state.refugos.filter(function (item) { return item.id !== refId; });
-          persistState();
-          renderRefugos();
-          showToast('Lançamento estornado.');
+          askConfirm('Estornar refugo?', 'Deseja realmente estornar este lançamento de refugo/teste?', function () {
+            if (!guardWriteAction(false)) return;
+            state.refugos = state.refugos.filter(function (item) { return item.id !== refId; });
+            persistState();
+            renderRefugos();
+            showToast('Lançamento estornado.');
+          });
           return;
         }
 
@@ -4383,10 +4596,13 @@
         if (action === 'delete-maint') {
           if (!guardWriteAction(false)) return;
           var mntId = btn.getAttribute('data-id');
-          state.manutencoes = state.manutencoes.filter(function (m) { return m.id !== mntId; });
-          persistState();
-          renderManutencao();
-          showToast('Gasto excluído.');
+          askConfirm('Excluir manutenção?', 'Deseja realmente excluir este gasto de manutenção?', function () {
+            if (!guardWriteAction(false)) return;
+            state.manutencoes = state.manutencoes.filter(function (m) { return m.id !== mntId; });
+            persistState();
+            renderManutencao();
+            showToast('Gasto excluído.');
+          });
           return;
         }
 
@@ -4509,10 +4725,13 @@
           if (!guardWriteAction(false)) return;
           var dfId = btn.getAttribute('data-id');
           if (state.filamentos.length <= 1) return;
-          state.filamentos = state.filamentos.filter(function (f) { return f.id !== dfId; });
-          persistState();
-          renderMatriz();
-          showToast('Filamento removido.');
+          askConfirm('Excluir filamento?', 'Deseja realmente remover este filamento?', function () {
+            if (!guardWriteAction(false)) return;
+            state.filamentos = state.filamentos.filter(function (f) { return f.id !== dfId; });
+            persistState();
+            renderMatriz();
+            showToast('Filamento removido.');
+          });
           return;
         }
 

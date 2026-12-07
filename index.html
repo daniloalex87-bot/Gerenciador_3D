@@ -192,6 +192,8 @@
     .section-stack { display: flex; flex-direction: column; gap: 14px; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    @media (min-width: 640px) { .grid-4 { grid-template-columns: repeat(4, 1fr); } }
 
     .field-label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; }
 
@@ -566,11 +568,35 @@
     .kpi-value { font-size: 18px; font-weight: 800; margin-top: 4px; }
     .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
 
-    .chart-bar-item { padding: 9px 0; border-bottom: 1px solid #F1F5F9; }
+    .chart-bar-item { padding: 10px 0; border-bottom: 1px solid #F1F5F9; }
     .chart-bar-item:last-child { border-bottom: none; }
     .bar-track { height: 9px; background: #F1F5F9; border-radius: 999px; overflow: hidden; margin-top: 4px; }
     .bar-fill-cost { height: 100%; background: #94A3B8; border-radius: 999px; }
     .bar-fill-price { height: 100%; background: var(--brand); border-radius: 999px; }
+
+    .ranking-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #F1F5F9;
+    }
+    .ranking-item:last-child { border-bottom: none; }
+    .rank-pos {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--bg-dark-2);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .rank-pos.top1 { background: var(--brand); }
 
     .type-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .type-option { padding: 10px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--bg-subtle); text-align: left; }
@@ -881,7 +907,7 @@
 
           if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
             var swCode = [
-              "const CACHE_NAME = 'gestor3d-pwa-v8';",
+              "const CACHE_NAME = 'gestor3d-pwa-v9';",
               "self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(['./']))); });",
               "self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });",
               "self.addEventListener('fetch', (e) => { if (e.request.method !== 'GET' || e.request.url.indexOf('firebaseio.com') !== -1 || e.request.url.indexOf('firebasedatabase.app') !== -1) return; e.respondWith(fetch(e.request, { cache: 'no-store' }).then((res) => { const copy = res.clone(); caches.open(CACHE_NAME).then((c) => c.put(e.request, copy)).catch(() => {}); return res; }).catch(() => caches.match(e.request))); });"
@@ -895,9 +921,9 @@
 
       setupPWA();
 
-      var STORAGE_KEY = 'gestor3d_pro_v8_state';
+      var STORAGE_KEY = 'gestor3d_pro_v9_state';
       var CLOUD_CFG_KEY = 'gestor3d_cloud_cfg_v1';
-      var WIN_PREFIX = '__GESTOR3D_V8__:';
+      var WIN_PREFIX = '__GESTOR3D_V9__:';
       var memoryFallback = null;
       var storageMode = 'Local';
       var cloudStatus = 'idle';
@@ -907,13 +933,67 @@
       var cloudPollTimer = null;
       var isCloudRequestRunning = false;
 
+      var MONTHS_PT = [
+        { val: 1, label: 'Janeiro' },
+        { val: 2, label: 'Fevereiro' },
+        { val: 3, label: 'Março' },
+        { val: 4, label: 'Abril' },
+        { val: 5, label: 'Maio' },
+        { val: 6, label: 'Junho' },
+        { val: 7, label: 'Julho' },
+        { val: 8, label: 'Agosto' },
+        { val: 9, label: 'Setembro' },
+        { val: 10, label: 'Outubro' },
+        { val: 11, label: 'Novembro' },
+        { val: 12, label: 'Dezembro' }
+      ];
+
       function formatNowDateTime() {
         var now = new Date();
         return now.toLocaleDateString('pt-BR') + ' ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
       }
 
       function todayISO() {
-        return new Date().toISOString().slice(0, 10);
+        var now = new Date();
+        var y = now.getFullYear();
+        var m = String(now.getMonth() + 1).padStart(2, '0');
+        var d = String(now.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+      }
+
+      function getPreviousMonthYear() {
+        var now = new Date();
+        var year = now.getFullYear();
+        var month = now.getMonth(); // 0..11; getMonth() já equivale ao número do mês anterior (1..12)
+        if (month === 0) {
+          month = 12;
+          year = year - 1;
+        }
+        return { month: month, year: year };
+      }
+
+      function parseYearMonth(dateStr) {
+        if (!dateStr || typeof dateStr !== 'string') return null;
+        var isoMatch = dateStr.match(/^(\d{4})-(\d{2})/);
+        if (isoMatch) {
+          return { year: parseInt(isoMatch[1], 10), month: parseInt(isoMatch[2], 10) };
+        }
+        var brMatch = dateStr.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+        if (brMatch) {
+          return { year: parseInt(brMatch[3], 10), month: parseInt(brMatch[2], 10) };
+        }
+        return null;
+      }
+
+      function isInMonthYearRange(ym, startM, startY, endM, endY) {
+        if (!ym) return false;
+        var ymKey = (ym.year * 100) + ym.month;
+        var startKey = (startY * 100) + startM;
+        var endKey = (endY * 100) + endM;
+        if (startKey <= endKey) {
+          return ymKey >= startKey && ymKey <= endKey;
+        }
+        return ymKey >= endKey && ymKey <= startKey;
       }
 
       function loadCloudCfg() {
@@ -1030,8 +1110,8 @@
             ],
             precoVenda: 28.00,
             qtdProduzida: 10,
-            qtdVendida: 7,
-            faturamentoVendas: null
+            qtdVendida: 0,
+            faturamentoVendas: 0
           },
           {
             id: 'proj-2',
@@ -1045,8 +1125,8 @@
             ],
             precoVenda: 69.90,
             qtdProduzida: 4,
-            qtdVendida: 2,
-            faturamentoVendas: null
+            qtdVendida: 0,
+            faturamentoVendas: 0
           }
         ],
         vendas: [],
@@ -1076,7 +1156,7 @@
         var taxaCartaoPct = isCard ? Math.max(0, Number(v && v.taxaCartaoPct) || 0) : 0;
         var taxaCartaoReais = isCard ? (valorBruto * (taxaCartaoPct / 100)) : 0;
         var pago = v && v.pago === false ? false : true;
-        var dataPagamento = pago ? String((v && v.dataPagamento) || '') : String((v && v.dataPagamento) || todayISO());
+        var dataPagamento = String((v && v.dataPagamento) || (pago ? todayISO() : todayISO()));
 
         return {
           id: String((v && v.id) || ('vnd-' + Date.now() + '-' + idx)),
@@ -1168,7 +1248,7 @@
         out.projetos = out.projetos.map(function (p, idx) {
           var fatParsed = p.faturamentoVendas != null && isFinite(Number(p.faturamentoVendas))
             ? Math.max(0, Number(p.faturamentoVendas))
-            : null;
+            : 0;
           var compArr = Array.isArray(p.composicao)
             ? p.composicao
             : (p.composicao && typeof p.composicao === 'object' ? Object.values(p.composicao) : []);
@@ -1245,6 +1325,7 @@
       }
 
       var state = loadState();
+      var prevMY = getPreviousMonthYear();
 
       var ui = {
         activeTab: 'catalogo',
@@ -1253,6 +1334,12 @@
         cloudEditorOpen: false,
         openPurchaseFilId: null,
         editingSaleId: null,
+        periodFilter: {
+          startMonth: prevMY.month,
+          startYear: prevMY.year,
+          endMonth: prevMY.month,
+          endYear: prevMY.year
+        },
         saleModal: {
           projId: null,
           discType: 'none',
@@ -1539,6 +1626,10 @@
         return list;
       }
 
+      function getVendaReceiptYM(vnd) {
+        return parseYearMonth(vnd.dataPagamento) || parseYearMonth(vnd.dataVenda);
+      }
+
       function calcProjeto(proj) {
         var p = state.params;
         var compCalc = calcComposicaoCosts(proj.composicao);
@@ -1567,27 +1658,37 @@
 
         var qtdProd = Math.max(0, Math.floor(Number(proj.qtdProduzida) || 0));
         var vendasDoProj = getVendasProjeto(proj.id);
-        var qtdVend = 0;
-        var fatVendasDetalhadas = 0;
-        var taxasCartaoProj = 0;
+
+        // Total de unidades vendidas (para estoque e volume)
+        var qtdVend = Math.max(0, Math.floor(Number(proj.qtdVendida) || 0));
+        // Recebimentos efetivos (apenas após pago = true)
+        var qtdRecebida = 0;
+        var faturamentoRecebido = 0;
+        var taxasCartaoRecebidas = 0;
+        var aReceberProj = 0;
 
         for (var vIdx = 0; vIdx < vendasDoProj.length; vIdx++) {
           var vItem = vendasDoProj[vIdx];
-          qtdVend += Math.max(0, Math.floor(Number(vItem.qtd) || 0));
+          var vQtd = Math.max(0, Math.floor(Number(vItem.qtd) || 0));
           var vBruto = Math.max(0, Number(vItem.valorBruto) || 0);
-          fatVendasDetalhadas += vBruto;
-          if (vItem.isCard) {
-            taxasCartaoProj += vBruto * (Math.max(0, Number(vItem.taxaCartaoPct) || 0) / 100);
+          qtdVend += vQtd;
+
+          if (vItem.pago) {
+            qtdRecebida += vQtd;
+            faturamentoRecebido += vBruto;
+            if (vItem.isCard) {
+              taxasCartaoRecebidas += vBruto * (Math.max(0, Number(vItem.taxaCartaoPct) || 0) / 100);
+            }
+          } else {
+            aReceberProj += vBruto;
           }
         }
 
-        var qtdBase = Math.max(0, Math.floor(Number(proj.qtdVendida) || 0));
-        var qtdTotalVend = qtdBase + qtdVend;
-        var estoqueAtual = Math.max(0, qtdProd - qtdTotalVend - refugosPeca);
+        var estoqueAtual = Math.max(0, qtdProd - qtdVend - refugosPeca);
         var fatBase = proj.faturamentoVendas != null && isFinite(Number(proj.faturamentoVendas))
           ? Math.max(0, Number(proj.faturamentoVendas))
-          : qtdBase * precoPraticado;
-        var faturamentoTotal = fatBase + fatVendasDetalhadas;
+          : 0;
+        var faturamentoTotal = fatBase + faturamentoRecebido;
 
         return {
           gramasTotal: compCalc.gramasTotal,
@@ -1601,9 +1702,11 @@
           lucroUnitario: lucroUnitario,
           margemRealPct: margemRealPct,
           qtdProd: qtdProd,
-          qtdVend: qtdTotalVend,
+          qtdVend: qtdVend,
+          qtdRecebida: qtdRecebida,
           faturamentoTotal: faturamentoTotal,
-          taxasCartaoProj: taxasCartaoProj,
+          aReceberProj: aReceberProj,
+          taxasCartaoProj: taxasCartaoRecebidas,
           refugosPeca: refugosPeca,
           estoqueAtual: estoqueAtual
         };
@@ -1736,8 +1839,9 @@
 
       function calcResumoGeral() {
         var faturamentoBruto = 0;
-        var cpv = 0;
+        var cpvRecebido = 0;
         var totalPecasVendidas = 0;
+        var totalPecasRecebidas = 0;
         var estoqueTotalPecas = 0;
         var valorEstoqueCusto = 0;
         var valorEstoqueVenda = 0;
@@ -1745,8 +1849,9 @@
         for (var i = 0; i < state.projetos.length; i++) {
           var c = calcProjeto(state.projetos[i]);
           faturamentoBruto += c.faturamentoTotal;
-          cpv += c.qtdVend * c.custoUnitario;
+          cpvRecebido += c.qtdRecebida * c.custoUnitario;
           totalPecasVendidas += c.qtdVend;
+          totalPecasRecebidas += c.qtdRecebida;
           estoqueTotalPecas += c.estoqueAtual;
           valorEstoqueCusto += c.estoqueAtual * c.custoUnitario;
           valorEstoqueVenda += c.estoqueAtual * c.precoPraticado;
@@ -1769,20 +1874,22 @@
         for (var v = 0; v < state.vendas.length; v++) {
           var vnd = state.vendas[v];
           var vBruto = Math.max(0, Number(vnd.valorBruto) || 0);
-          var vTaxa = vnd.isCard ? (vBruto * (Math.max(0, Number(vnd.taxaCartaoPct) || 0) / 100)) : 0;
-          totalJurosCartao += vTaxa;
-          if (!vnd.pago) {
+          if (vnd.pago) {
+            if (vnd.isCard) {
+              totalJurosCartao += vBruto * (Math.max(0, Number(vnd.taxaCartaoPct) || 0) / 100);
+            }
+          } else {
             totalAReceber += vBruto;
             qtdVendasPendentes += 1;
           }
         }
 
-        var lucroBrutoVendas = faturamentoBruto - cpv;
+        var lucroBrutoVendas = faturamentoBruto - cpvRecebido;
         var lucroLiquidoReal = lucroBrutoVendas - totalRefugos - totalManutencao - totalJurosCartao;
 
         return {
           faturamentoBruto: faturamentoBruto,
-          cpv: cpv,
+          cpv: cpvRecebido,
           totalRefugos: totalRefugos,
           totalManutencao: totalManutencao,
           totalJurosCartao: totalJurosCartao,
@@ -1791,9 +1898,106 @@
           lucroBrutoVendas: lucroBrutoVendas,
           lucroLiquidoReal: lucroLiquidoReal,
           totalPecasVendidas: totalPecasVendidas,
+          totalPecasRecebidas: totalPecasRecebidas,
           estoqueTotalPecas: estoqueTotalPecas,
           valorEstoqueCusto: valorEstoqueCusto,
           valorEstoqueVenda: valorEstoqueVenda
+        };
+      }
+
+      function calcResumoPorFiltro() {
+        var pf = ui.periodFilter;
+        var sm = Number(pf.startMonth) || 1;
+        var sy = Number(pf.startYear) || new Date().getFullYear();
+        var em = Number(pf.endMonth) || sm;
+        var ey = Number(pf.endYear) || sy;
+
+        var projMap = {};
+        for (var i = 0; i < state.projetos.length; i++) {
+          var prj = state.projetos[i];
+          var cPrj = calcProjeto(prj);
+          projMap[prj.id] = {
+            projetoId: prj.id,
+            codigo: prj.codigo,
+            descricao: prj.descricao,
+            custoUnitario: cPrj.custoUnitario,
+            precoUnitario: cPrj.precoPraticado,
+            qtdRecebida: 0,
+            custoTotal: 0,
+            vendaTotal: 0,
+            taxaCartao: 0,
+            lucroLiquido: 0
+          };
+        }
+
+        var totalVendaPeriodo = 0;
+        var totalCustoPeriodo = 0;
+        var totalTaxaPeriodo = 0;
+        var totalLucroPeriodo = 0;
+        var totalUnidadesPeriodo = 0;
+
+        for (var v = 0; v < state.vendas.length; v++) {
+          var vnd = state.vendas[v];
+          if (!vnd.pago) continue;
+          var ym = getVendaReceiptYM(vnd);
+          if (!isInMonthYearRange(ym, sm, sy, em, ey)) continue;
+
+          var qtd = Math.max(1, Math.floor(Number(vnd.qtd) || 1));
+          var vBruto = Math.max(0, Number(vnd.valorBruto) || 0);
+          var vTaxa = vnd.isCard ? (vBruto * (Math.max(0, Number(vnd.taxaCartaoPct) || 0) / 100)) : 0;
+
+          if (!projMap[vnd.projetoId]) {
+            projMap[vnd.projetoId] = {
+              projetoId: vnd.projetoId,
+              codigo: vnd.codigo || '3D',
+              descricao: vnd.descricao || 'Projeto',
+              custoUnitario: Number(vnd.precoUnitario) || 0,
+              precoUnitario: Number(vnd.precoUnitario) || 0,
+              qtdRecebida: 0,
+              custoTotal: 0,
+              vendaTotal: 0,
+              taxaCartao: 0,
+              lucroLiquido: 0
+            };
+          }
+
+          var row = projMap[vnd.projetoId];
+          var custoLinha = qtd * row.custoUnitario;
+          var lucroLinha = vBruto - custoLinha - vTaxa;
+
+          row.qtdRecebida += qtd;
+          row.custoTotal += custoLinha;
+          row.vendaTotal += vBruto;
+          row.taxaCartao += vTaxa;
+          row.lucroLiquido += lucroLinha;
+
+          totalVendaPeriodo += vBruto;
+          totalCustoPeriodo += custoLinha;
+          totalTaxaPeriodo += vTaxa;
+          totalLucroPeriodo += lucroLinha;
+          totalUnidadesPeriodo += qtd;
+        }
+
+        var itens = Object.values(projMap);
+        var custoVsVendaLista = itens.filter(function (it) {
+          return it.qtdRecebida > 0 || it.vendaTotal > 0;
+        });
+
+        var ranking = itens.filter(function (it) {
+          return it.qtdRecebida > 0;
+        }).sort(function (a, b) {
+          if (b.qtdRecebida !== a.qtdRecebida) return b.qtdRecebida - a.qtdRecebida;
+          return b.vendaTotal - a.vendaTotal;
+        });
+
+        return {
+          totalVendaPeriodo: totalVendaPeriodo,
+          totalCustoPeriodo: totalCustoPeriodo,
+          totalTaxaPeriodo: totalTaxaPeriodo,
+          totalLucroPeriodo: totalLucroPeriodo,
+          totalUnidadesPeriodo: totalUnidadesPeriodo,
+          custoVsVendaLista: custoVsVendaLista,
+          ranking: ranking
         };
       }
 
@@ -1841,7 +2045,7 @@
               precoVenda: Number(existing.precoVenda) || 0,
               qtdProduzida: Math.max(0, Math.floor(Number(existing.qtdProduzida) || 0)),
               qtdVendida: Math.max(0, Math.floor(Number(existing.qtdVendida) || 0)),
-              faturamentoVendas: existing.faturamentoVendas != null ? Number(existing.faturamentoVendas) : null
+              faturamentoVendas: existing.faturamentoVendas != null ? Number(existing.faturamentoVendas) : 0
             }
           : {
               id: 'proj-' + Date.now(),
@@ -1853,7 +2057,7 @@
               precoVenda: 0,
               qtdProduzida: 0,
               qtdVendida: 0,
-              faturamentoVendas: null
+              faturamentoVendas: 0
             };
 
         renderAll();
@@ -1928,7 +2132,7 @@
         var vendFinal = Math.max(0, Math.floor(Number(d.qtdVendida) || 0));
         var fatFinal = d.faturamentoVendas != null && isFinite(Number(d.faturamentoVendas))
           ? Math.max(0, Number(d.faturamentoVendas))
-          : vendFinal * finalPreco;
+          : 0;
 
         var record = {
           id: d.id,
@@ -2658,10 +2862,37 @@
         sec.innerHTML = html;
       }
 
+      function buildMonthOptions(selectedVal) {
+        var out = '';
+        for (var i = 0; i < MONTHS_PT.length; i++) {
+          var m = MONTHS_PT[i];
+          out += '<option value="' + m.val + '"' + (Number(selectedVal) === m.val ? ' selected' : '') + '>' + m.label + '</option>';
+        }
+        return out;
+      }
+
+      function buildYearOptions(selectedVal) {
+        var nowY = new Date().getFullYear();
+        var years = [];
+        for (var y = nowY - 3; y <= nowY + 1; y++) years.push(y);
+        if (years.indexOf(Number(selectedVal)) === -1 && Number(selectedVal) > 1990) {
+          years.push(Number(selectedVal));
+          years.sort(function (a, b) { return a - b; });
+        }
+        var out = '';
+        for (var i = 0; i < years.length; i++) {
+          var yr = years[i];
+          out += '<option value="' + yr + '"' + (Number(selectedVal) === yr ? ' selected' : '') + '>' + yr + '</option>';
+        }
+        return out;
+      }
+
       function renderResumo() {
         var sec = document.getElementById('tab-resumo');
         var r = calcResumoGeral();
         var pat = calcPatrimonio();
+        var filtro = calcResumoPorFiltro();
+        var pf = ui.periodFilter;
 
         var html = '';
 
@@ -2686,32 +2917,75 @@
         html += '</div></div>';
 
         html += '<div class="grid-2">';
-        html += '  <div class="kpi-card"><span class="kpi-title">Faturamento Bruto</span><div class="kpi-value">' + fmtBRL(r.faturamentoBruto) + '</div><span class="kpi-sub">' + r.totalPecasVendidas + ' peças vendidas</span></div>';
-        html += '  <div class="kpi-card brand-border"><span class="kpi-title">Lucro Líquido Real</span><div class="kpi-value" style="color:' + (r.lucroLiquidoReal >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + fmtBRL(r.lucroLiquidoReal) + '</div><span class="kpi-sub">Após CPV, refugos, consertos e cartão (' + fmtBRL(r.totalJurosCartao) + ')</span></div>';
+        html += '  <div class="kpi-card"><span class="kpi-title">Faturamento Bruto (Recebido)</span><div class="kpi-value">' + fmtBRL(r.faturamentoBruto) + '</div><span class="kpi-sub">' + r.totalPecasRecebidas + ' peças pagas (' + r.totalPecasVendidas + ' vendidas)</span></div>';
+        html += '  <div class="kpi-card brand-border"><span class="kpi-title">Lucro Líquido Real</span><div class="kpi-value" style="color:' + (r.lucroLiquidoReal >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + fmtBRL(r.lucroLiquidoReal) + '</div><span class="kpi-sub">Apenas valores recebidos • após CPV, refugos, consertos e cartão</span></div>';
         html += '  <div class="kpi-card danger-border"><span class="kpi-title">Refugos &amp; Testes</span><div class="kpi-value" style="color:var(--danger);">-' + fmtBRL(r.totalRefugos) + '</div><span class="kpi-sub">Prejuízo de perdas</span></div>';
         html += '  <div class="kpi-card danger-border"><span class="kpi-title">Manutenção / Consertos</span><div class="kpi-value" style="color:var(--danger);">-' + fmtBRL(r.totalManutencao) + '</div><span class="kpi-sub">CPV: ' + fmtBRL(r.cpv) + ' • Cartão: -' + fmtBRL(r.totalJurosCartao) + '</span></div>';
         html += '</div>';
 
-        html += '<div class="card"><div class="card-header-dark"><h2>Custo vs. Preço de Venda por Projeto</h2></div><div class="card-body">';
-        if (!state.projetos.length) {
-          html += '<p style="font-size:13px;color:var(--text-muted);">Cadastre projetos para visualizar o comparativo.</p>';
+        // Filtro Mês/Ano Início e Fim (inicia no mês anterior)
+        html += '<div class="card"><div class="card-header-dark"><h2>Filtro por Período (Recebidos)</h2><button type="button" class="btn-secondary" style="height:30px;padding:0 10px;font-size:11px;" data-action="reset-period-prev-month">Mês Anterior</button></div><div class="card-body section-stack">';
+        html += '  <div class="grid-4">';
+        html += '    <div><label class="field-label" for="fltStartMonth">Mês Início</label><select id="fltStartMonth" class="select-ctrl" data-action="change-period-filter">' + buildMonthOptions(pf.startMonth) + '</select></div>';
+        html += '    <div><label class="field-label" for="fltStartYear">Ano Início</label><select id="fltStartYear" class="select-ctrl" data-action="change-period-filter">' + buildYearOptions(pf.startYear) + '</select></div>';
+        html += '    <div><label class="field-label" for="fltEndMonth">Mês Fim</label><select id="fltEndMonth" class="select-ctrl" data-action="change-period-filter">' + buildMonthOptions(pf.endMonth) + '</select></div>';
+        html += '    <div><label class="field-label" for="fltEndYear">Ano Fim</label><select id="fltEndYear" class="select-ctrl" data-action="change-period-filter">' + buildYearOptions(pf.endYear) + '</select></div>';
+        html += '  </div>';
+
+        html += '  <div class="grid-3">';
+        html += '    <div class="kpi-card" style="padding:10px;"><span class="kpi-title">Custo (Período)</span><div style="font-size:15px;font-weight:800;margin-top:3px;">' + fmtBRL(filtro.totalCustoPeriodo) + '</div><span class="kpi-sub">' + filtro.totalUnidadesPeriodo + ' un recebidas</span></div>';
+        html += '    <div class="kpi-card" style="padding:10px;"><span class="kpi-title">Venda (Recebida)</span><div style="font-size:15px;font-weight:800;color:var(--brand);margin-top:3px;">' + fmtBRL(filtro.totalVendaPeriodo) + '</div><span class="kpi-sub">Taxa cartão: -' + fmtBRL(filtro.totalTaxaPeriodo) + '</span></div>';
+        html += '    <div class="kpi-card" style="padding:10px;"><span class="kpi-title">Lucro Líquido</span><div style="font-size:15px;font-weight:800;color:' + (filtro.totalLucroPeriodo >= 0 ? 'var(--success)' : 'var(--danger)') + ';margin-top:3px;">' + fmtBRL(filtro.totalLucroPeriodo) + '</div><span class="kpi-sub">No período filtrado</span></div>';
+        html += '  </div>';
+        html += '</div></div>';
+
+        // Custo vs Venda + Lucro Líquido por Projeto no filtro
+        html += '<div class="card"><div class="card-header-dark"><h2>Custo vs. Venda &amp; Lucro Líquido por Projeto</h2></div><div class="card-body">';
+        if (!filtro.custoVsVendaLista.length) {
+          html += '<p style="font-size:13px;color:var(--text-muted);text-align:center;padding:12px;">Nenhuma venda recebida no período selecionado.</p>';
         } else {
           var maxVal = 1;
-          for (var i = 0; i < state.projetos.length; i++) {
-            var ci = calcProjeto(state.projetos[i]);
-            if (ci.precoPraticado > maxVal) maxVal = ci.precoPraticado;
-            if (ci.custoUnitario > maxVal) maxVal = ci.custoUnitario;
+          for (var i = 0; i < filtro.custoVsVendaLista.length; i++) {
+            var itemF = filtro.custoVsVendaLista[i];
+            if (itemF.vendaTotal > maxVal) maxVal = itemF.vendaTotal;
+            if (itemF.custoTotal > maxVal) maxVal = itemF.custoTotal;
           }
-          for (var j = 0; j < state.projetos.length; j++) {
-            var prj = state.projetos[j];
-            var cj = calcProjeto(prj);
-            var wCost = Math.min(100, (cj.custoUnitario / maxVal) * 100);
-            var wPrice = Math.min(100, (cj.precoPraticado / maxVal) * 100);
+          for (var j = 0; j < filtro.custoVsVendaLista.length; j++) {
+            var prjF = filtro.custoVsVendaLista[j];
+            var wCost = Math.min(100, (prjF.custoTotal / maxVal) * 100);
+            var wPrice = Math.min(100, (prjF.vendaTotal / maxVal) * 100);
             html += '<div class="chart-bar-item">';
-            html += '  <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;"><span>' + esc(prj.codigo) + ' • ' + esc(prj.descricao) + '</span><span>Venda: ' + fmtBRL(cj.precoPraticado) + '</span></div>';
+            html += '  <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;"><span>' + esc(prjF.codigo) + ' • ' + esc(prjF.descricao) + '</span><span>Venda: ' + fmtBRL(prjF.vendaTotal) + '</span></div>';
             html += '  <div class="bar-track"><div class="bar-fill-cost" style="width:' + wCost + '%;"></div></div>';
             html += '  <div class="bar-track"><div class="bar-fill-price" style="width:' + wPrice + '%;"></div></div>';
-            html += '  <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:3px;"><span>Custo: ' + fmtBRL(cj.custoUnitario) + '</span><span>Lucro: ' + fmtBRL(cj.lucroUnitario) + '</span></div>';
+            html += '  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--text-muted);margin-top:4px;">';
+            html += '    <span>Custo: <strong>' + fmtBRL(prjF.custoTotal) + '</strong></span>';
+            html += '    <span>Lucro Líquido: <strong style="color:' + (prjF.lucroLiquido >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + fmtBRL(prjF.lucroLiquido) + '</strong></span>';
+            html += '  </div>';
+            html += '</div>';
+          }
+        }
+        html += '</div></div>';
+
+        // Ranking dos Projetos Mais Vendidos no Filtro
+        html += '<div class="card"><div class="card-header-dark"><h2>Ranking de Projetos Mais Vendidos (Período)</h2><span style="font-size:11px;color:#99F6E4;">Recebidos</span></div><div class="card-body">';
+        if (!filtro.ranking.length) {
+          html += '<p style="font-size:13px;color:var(--text-muted);text-align:center;padding:12px;">Sem vendas recebidas no período para montar o ranking.</p>';
+        } else {
+          for (var rk = 0; rk < filtro.ranking.length; rk++) {
+            var rItem = filtro.ranking[rk];
+            html += '<div class="ranking-item">';
+            html += '  <div style="display:flex;align-items:center;gap:10px;min-width:0;">';
+            html += '    <span class="rank-pos ' + (rk === 0 ? 'top1' : '') + '">' + (rk + 1) + 'º</span>';
+            html += '    <div style="min-width:0;">';
+            html += '      <div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(rItem.codigo) + ' • ' + esc(rItem.descricao) + '</div>';
+            html += '      <div style="font-size:11px;color:var(--text-muted);">Lucro Líquido: <strong style="color:' + (rItem.lucroLiquido >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + fmtBRL(rItem.lucroLiquido) + '</strong></div>';
+            html += '    </div>';
+            html += '  </div>';
+            html += '  <div style="text-align:right;flex-shrink:0;">';
+            html += '    <div style="font-size:14px;font-weight:800;color:var(--brand);">' + rItem.qtdRecebida + ' un</div>';
+            html += '    <div style="font-size:11px;color:var(--text-muted);">' + fmtBRL(rItem.vendaTotal) + '</div>';
+            html += '  </div>';
             html += '</div>';
           }
         }
@@ -2760,7 +3034,7 @@
 
         if (elSub) elSub.textContent = fmtBRL(sim.subtotal);
         if (elDisc) elDisc.textContent = '-' + fmtBRL(sim.descontoReais);
-        if (elBruto) elBruto.textContent = fmtBRL(sim.valorBruto);
+        if (elBruto) elBruto.textContent = fmtBRL(sim.valorBruto) + (!ui.saleModal.pago ? ' (A Receber)' : '');
         if (elTaxa) elTaxa.textContent = '-' + fmtBRL(sim.taxaCartaoReais) + ' (' + fmtNum(sim.taxaCartaoPct, 2) + '%)';
         if (elLiquido) elLiquido.textContent = fmtBRL(sim.totalLiquidoRecebido);
         if (elLucro) {
@@ -2825,7 +3099,7 @@
           '<div class="sale-preview-box">' +
           '  <div class="sale-preview-row"><span style="color:var(--text-muted);">Subtotal</span><strong id="saleSubtotalVal">' + fmtBRL(sim.subtotal) + '</strong></div>' +
           '  <div class="sale-preview-row"><span style="color:var(--text-muted);">Desconto</span><strong id="saleDiscVal" style="color:var(--danger);">-' + fmtBRL(sim.descontoReais) + '</strong></div>' +
-          '  <div class="sale-preview-row"><span style="font-weight:700;">Faturamento Bruto</span><strong id="saleBrutoVal" style="color:var(--brand);">' + fmtBRL(sim.valorBruto) + '</strong></div>' +
+          '  <div class="sale-preview-row"><span style="font-weight:700;">Faturamento Bruto</span><strong id="saleBrutoVal" style="color:var(--brand);">' + fmtBRL(sim.valorBruto) + (!isPaid ? ' (A Receber)' : '') + '</strong></div>' +
           '  <div class="sale-preview-row"><span style="color:var(--text-muted);">Taxa Cartão (sai do líquido)</span><strong id="saleTaxaVal" style="color:var(--danger);">-' + fmtBRL(sim.taxaCartaoReais) + ' (' + fmtNum(sim.taxaCartaoPct, 2) + '%)</strong></div>' +
           '  <div class="sale-preview-row" style="border-top:1px solid var(--border);padding-top:5px;margin-top:2px;"><span style="font-weight:700;">Valor Líquido (Caixa)</span><strong id="saleLiquidoVal" style="font-size:14px;">' + fmtBRL(sim.totalLiquidoRecebido) + '</strong></div>' +
           '  <div class="sale-preview-row"><span style="color:var(--text-muted);">Lucro Estimado</span><strong id="saleLucroVal" style="color:' + (sim.lucroVenda >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + fmtBRL(sim.lucroVenda) + '</strong></div>' +
@@ -2904,10 +3178,10 @@
             html += '        <span class="' + (v.pago ? 'badge-paid' : 'badge-pending') + '">' + (v.pago ? 'PAGO' : 'A RECEBER') + '</span>';
             if (v.isCard) html += '        <span class="cor-badge">Cartão ' + fmtNum(v.taxaCartaoPct, 2) + '%</span>';
             html += '      </div>';
-            html += '      <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">' + esc(v.codigo) + ' - ' + esc(v.descricao) + ' • ' + v.qtd + ' un • ' + esc(v.dataVenda) + (!v.pago && v.dataPagamento ? ' • Prev.: ' + esc(v.dataPagamento) : '') + '</div>';
+            html += '      <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">' + esc(v.codigo) + ' - ' + esc(v.descricao) + ' • ' + v.qtd + ' un • ' + esc(v.dataVenda) + (v.dataPagamento ? ' • Pag.: ' + esc(v.dataPagamento) : '') + '</div>';
             html += '    </div>';
             html += '    <div style="text-align:right;flex-shrink:0;">';
-            html += '      <div style="font-size:14px;font-weight:800;color:var(--brand);">' + fmtBRL(vBruto) + '</div>';
+            html += '      <div style="font-size:14px;font-weight:800;color:' + (v.pago ? 'var(--brand)' : '#B45309') + ';">' + fmtBRL(vBruto) + '</div>';
             if (vTaxa > 0) html += '      <div style="font-size:10px;color:var(--danger);">Taxa: -' + fmtBRL(vTaxa) + ' (Líq. ' + fmtBRL(vLiquido) + ')</div>';
             html += '    </div>';
             html += '  </div>';
@@ -2935,7 +3209,7 @@
               html += '    </div>';
               html += '    <div class="grid-2">';
               html += '      <div><label class="field-label" for="editSalePago_' + esc(v.id) + '">Status do Pagamento</label><select id="editSalePago_' + esc(v.id) + '" class="select-ctrl"><option value="yes"' + (v.pago ? ' selected' : '') + '>Pago</option><option value="no"' + (!v.pago ? ' selected' : '') + '>Não pago (A Receber)</option></select></div>';
-              html += '      <div><label class="field-label" for="editSaleDataPag_' + esc(v.id) + '">Data do Pagamento</label><input id="editSaleDataPag_' + esc(v.id) + '" type="date" class="input-ctrl" value="' + esc(v.dataPagamento || '') + '"></div>';
+              html += '      <div><label class="field-label" for="editSaleDataPag_' + esc(v.id) + '">Data do Pagamento</label><input id="editSaleDataPag_' + esc(v.id) + '" type="date" class="input-ctrl" value="' + esc(v.dataPagamento || todayISO()) + '"></div>';
               html += '    </div>';
               html += '    <button type="button" class="btn-primary write-protected" style="height:38px;font-size:12px;" data-action="save-edit-sale" data-id="' + esc(v.id) + '">Salvar Alterações da Venda</button>';
               html += '  </div>';
@@ -3113,6 +3387,24 @@
         var target = ev.target;
         if (!target) return;
 
+        if (
+          target.id === 'fltStartMonth' ||
+          target.id === 'fltStartYear' ||
+          target.id === 'fltEndMonth' ||
+          target.id === 'fltEndYear'
+        ) {
+          var smEl = document.getElementById('fltStartMonth');
+          var syEl = document.getElementById('fltStartYear');
+          var emEl = document.getElementById('fltEndMonth');
+          var eyEl = document.getElementById('fltEndYear');
+          ui.periodFilter.startMonth = Number(smEl && smEl.value) || ui.periodFilter.startMonth;
+          ui.periodFilter.startYear = Number(syEl && syEl.value) || ui.periodFilter.startYear;
+          ui.periodFilter.endMonth = Number(emEl && emEl.value) || ui.periodFilter.endMonth;
+          ui.periodFilter.endYear = Number(eyEl && eyEl.value) || ui.periodFilter.endYear;
+          renderResumo();
+          return;
+        }
+
         if (ui.wizard.open && ui.wizard.step === 2) {
           var row = target.closest('[data-comp-row]');
           if (row && target.getAttribute('data-comp-field') === 'filamentoId') {
@@ -3162,6 +3454,17 @@
         var btn = ev.target.closest('[data-action]');
         if (!btn) return;
         var action = btn.getAttribute('data-action');
+
+        if (action === 'reset-period-prev-month') {
+          var pm = getPreviousMonthYear();
+          ui.periodFilter.startMonth = pm.month;
+          ui.periodFilter.startYear = pm.year;
+          ui.periodFilter.endMonth = pm.month;
+          ui.periodFilter.endYear = pm.year;
+          renderResumo();
+          showToast('Filtro ajustado para o mês anterior.');
+          return;
+        }
 
         if (action === 'retry-cloud-sync') {
           syncWithCloud(true);
@@ -3414,7 +3717,9 @@
                 var nomeCli = nomeInput ? nomeInput.value.trim() : ui.saleModal.nomeCliente.trim();
                 var refCli = refInput ? refInput.value.trim() : ui.saleModal.referenciaCliente.trim();
                 var isPaidSave = ui.saleModal.pago !== false;
-                var dataPagSave = !isPaidSave ? ((dataPagInput && dataPagInput.value) || ui.saleModal.dataPagamento || todayISO()) : '';
+                var dataPagSave = isPaidSave
+                  ? todayISO()
+                  : ((dataPagInput && dataPagInput.value) || ui.saleModal.dataPagamento || todayISO());
                 var isCardSave = Boolean(ui.saleModal.isCard);
                 var taxaSave = isCardSave ? Math.max(0, Number((taxaInput && taxaInput.value) || ui.saleModal.taxaCartaoPct) || 0) : 0;
                 var dValNum = Math.max(0, Number((dValInput && dValInput.value) || ui.saleModal.discVal) || 0);
@@ -3422,7 +3727,7 @@
                 var simVenda = calcVendaComDesconto(cNow, qtd, ui.saleModal.discType, dValNum, isCardSave, taxaSave);
 
                 if (prj.faturamentoVendas == null) {
-                  prj.faturamentoVendas = Math.max(0, Number(prj.qtdVendida) || 0) * cNow.precoPraticado;
+                  prj.faturamentoVendas = 0;
                 }
 
                 state.vendas.unshift({
@@ -3447,8 +3752,9 @@
 
                 persistState();
                 showToast(
-                  qtd + ' un vendida(s) de ' + prj.codigo +
-                  (!isPaidSave ? ' (A Receber)' : ' (Pago)')
+                  isPaidSave
+                    ? (qtd + ' un recebida(s) e lançada(s) no caixa!')
+                    : (qtd + ' un registrada(s) em A Receber!')
                 );
               }
               break;
@@ -3484,7 +3790,7 @@
           persistState();
           renderSalesHistoryModal();
           renderResumo();
-          showToast('Baixa registrada: venda marcada como paga!');
+          showToast('Baixa registrada: entrou no bruto e no líquido!');
           return;
         }
 
@@ -3522,7 +3828,7 @@
               sv.isCard = novaTaxaPct > 0 || sv.isCard;
               sv.taxaCartaoReais = sv.isCard ? (novoBruto * (novaTaxaPct / 100)) : 0;
               sv.pago = novoPago;
-              sv.dataPagamento = !novoPago ? ((eData && eData.value) || sv.dataPagamento || todayISO()) : (eData && eData.value ? eData.value : '');
+              sv.dataPagamento = (eData && eData.value) || sv.dataPagamento || todayISO();
               break;
             }
           }

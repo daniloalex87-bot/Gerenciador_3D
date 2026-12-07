@@ -67,7 +67,6 @@
 
     .hidden { display: none !important; }
 
-    /* ==================== CABEÇALHO ==================== */
     .app-header {
       position: sticky;
       top: 0;
@@ -162,13 +161,38 @@
       gap: 4px;
     }
 
-    /* ==================== CONTAINER & GRID ==================== */
+    .offline-lock-banner {
+      background: #9F1239;
+      color: #FFF1F2;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .offline-lock-btn {
+      background: #FFFFFF;
+      color: #9F1239;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .write-protected.locked-write {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
     .main-container { max-width: 820px; margin: 0 auto; padding: 14px 14px 40px; }
     .section-stack { display: flex; flex-direction: column; gap: 14px; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 
-    /* ==================== INPUTS & CARDS ==================== */
     .field-label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; }
 
     .input-ctrl, .select-ctrl {
@@ -210,7 +234,6 @@
     .card-header-dark h2 { font-size: 14px; font-weight: 700; }
     .card-body { padding: 14px; }
 
-    /* ==================== WIZARD 3 ETAPAS ==================== */
     .wizard-top-bar {
       background: var(--bg-dark-2);
       color: #FFFFFF;
@@ -336,7 +359,6 @@
 
     .summary-cell { background: rgba(15, 23, 42, 0.55); padding: 10px; border-radius: 10px; }
 
-    /* ==================== BUSCA & PROJETOS ==================== */
     .search-bar-row { display: flex; gap: 8px; }
     .search-wrap { position: relative; flex: 1; }
     .search-wrap svg {
@@ -436,7 +458,6 @@
     .act-edit { background: var(--bg-dark-2); color: #FFFFFF; }
     .act-del { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-border); }
 
-    /* ==================== BOTÕES & DESCONTO ==================== */
     .fab-btn {
       position: fixed;
       right: 16px;
@@ -497,7 +518,6 @@
     }
     .sale-preview-row { display: flex; justify-content: space-between; align-items: center; }
 
-    /* ==================== KPIs & BARRAS ==================== */
     .kpi-card { background: #FFFFFF; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 13px; box-shadow: var(--shadow-sm); }
     .kpi-card.brand-border { border-color: #99F6E4; }
     .kpi-card.danger-border { border-color: var(--danger-border); }
@@ -511,7 +531,6 @@
     .bar-fill-cost { height: 100%; background: #94A3B8; border-radius: 999px; }
     .bar-fill-price { height: 100%; background: var(--brand); border-radius: 999px; }
 
-    /* ==================== REFUGOS & FILAMENTOS ==================== */
     .type-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .type-option { padding: 10px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--bg-subtle); text-align: left; }
     .type-option.active { border: 2px solid var(--danger); background: var(--danger-soft); color: #881337; }
@@ -561,33 +580,6 @@
       border-radius: 6px;
     }
 
-    /* ==================== RELATÓRIO DE DIFERENÇAS NUVEM ==================== */
-    .diff-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      max-height: 46vh;
-      overflow-y: auto;
-    }
-
-    .diff-item {
-      background: #FFFFFF;
-      border: 1px solid var(--border);
-      border-left: 4px solid var(--warning);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .diff-item-title { font-weight: 800; color: var(--text-main); }
-    .diff-vals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 11px; margin-top: 2px; }
-    .diff-val-local { background: var(--brand-soft); color: #115E59; padding: 5px 8px; border-radius: 6px; }
-    .diff-val-cloud { background: var(--warning-soft); color: #92400E; padding: 5px 8px; border-radius: 6px; }
-
-    /* ==================== MODAIS SECUNDÁRIOS ==================== */
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -641,7 +633,6 @@
       text-overflow: ellipsis;
     }
 
-    /* ==================== NAVEGAÇÃO INFERIOR ==================== */
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -660,7 +651,6 @@
 </head>
 <body>
 
-  <!-- ==================== CABEÇALHO ==================== -->
   <header class="app-header">
     <div class="header-inner">
       <div class="brand-box">
@@ -695,9 +685,12 @@
         </button>
       </div>
     </div>
+    <div id="offlineLockBanner" class="offline-lock-banner hidden">
+      <span id="offlineLockText">Modo somente leitura: banco offline. Conecte para alterar dados.</span>
+      <button type="button" class="offline-lock-btn" data-action="retry-cloud-sync">Reconectar</button>
+    </div>
   </header>
 
-  <!-- ==================== ÁREA PRINCIPAL ==================== -->
   <main class="main-container">
     <section id="tab-catalogo" class="section-stack"></section>
     <section id="tab-refugos" class="section-stack hidden"></section>
@@ -707,8 +700,7 @@
     <section id="wizard-projeto" class="section-stack hidden"></section>
   </main>
 
-  <!-- BOTÃO FLUTUANTE NOVO PROJETO -->
-  <button type="button" id="fabNewProject" class="fab-btn" data-action="open-wizard-new">
+  <button type="button" id="fabNewProject" class="fab-btn write-protected" data-action="open-wizard-new">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
       <line x1="12" y1="5" x2="12" y2="19"/>
       <line x1="5" y1="12" x2="19" y2="12"/>
@@ -716,21 +708,8 @@
     <span>Novo Projeto</span>
   </button>
 
-  <!-- TOAST -->
   <div id="toastBanner" class="toast-banner hidden"></div>
 
-  <!-- MODAL RELATÓRIO DE DIFERENÇAS AO CONECTAR -->
-  <div id="modalSyncReport" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="syncReportTitle">
-    <div class="modal-panel" style="max-width: 600px;">
-      <div class="modal-header">
-        <h3 id="syncReportTitle" style="font-size: 15px; font-weight: 700;">Relatório de Alterações (Local x Nuvem)</h3>
-        <button type="button" class="modal-close-btn" data-action="close-sync-report">✕</button>
-      </div>
-      <div id="syncReportBody" class="modal-body"></div>
-    </div>
-  </div>
-
-  <!-- MODAL MOVIMENTAÇÃO (PRODUZIR / VENDER) -->
   <div id="modalMov" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="movModalTitle">
     <div class="modal-panel" style="max-width: 440px;">
       <div class="modal-header">
@@ -741,7 +720,6 @@
     </div>
   </div>
 
-  <!-- MODAL HISTÓRICO DE COMPRAS DO FILAMENTO -->
   <div id="modalFilHistory" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="filHistModalTitle">
     <div class="modal-panel" style="max-width: 520px;">
       <div class="modal-header">
@@ -752,7 +730,6 @@
     </div>
   </div>
 
-  <!-- MODAL BACKUP / RESTAURAÇÃO -->
   <div id="modalBackup" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-panel" style="max-width: 560px;">
       <div class="modal-header">
@@ -763,7 +740,6 @@
     </div>
   </div>
 
-  <!-- MODAL CONFIRMAÇÃO -->
   <div id="modalConfirm" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="confirm-box">
       <h3 id="confirmTitle" style="font-size: 16px; font-weight: 800;">Confirmar ação</h3>
@@ -775,7 +751,6 @@
     </div>
   </div>
 
-  <!-- BARRA INFERIOR MOBILE -->
   <nav id="bottomNav" class="bottom-nav" aria-label="Menu inferior">
     <div class="bottom-nav-grid">
       <button type="button" class="nav-item active" data-action="set-tab" data-tab="catalogo">
@@ -819,12 +794,10 @@
       </button>
     </div>
   </nav>
-
   <script>
     (function () {
       'use strict';
 
-      /* ==================== PWA (MANIFEST + SERVICE WORKER) ==================== */
       function setupPWA() {
         try {
           var iconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0F766E"/><path d="M96 34L32 68l64 34 64-34-64-34zm-64 86l64 34 64-34M32 94l64 34 64-34" fill="none" stroke="#CCFBF1" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -857,7 +830,7 @@
 
           if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
             var swCode = [
-              "const CACHE_NAME = 'gestor3d-pwa-v8';",
+              "const CACHE_NAME = 'gestor3d-pwa-v7';",
               "self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(['./']))); });",
               "self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });",
               "self.addEventListener('fetch', (e) => { if (e.request.method !== 'GET' || e.request.url.indexOf('firebaseio.com') !== -1 || e.request.url.indexOf('firebasedatabase.app') !== -1) return; e.respondWith(fetch(e.request, { cache: 'no-store' }).then((res) => { const copy = res.clone(); caches.open(CACHE_NAME).then((c) => c.put(e.request, copy)).catch(() => {}); return res; }).catch(() => caches.match(e.request))); });"
@@ -871,18 +844,17 @@
 
       setupPWA();
 
-      var STORAGE_KEY = 'gestor3d_pro_v8_state';
+      var STORAGE_KEY = 'gestor3d_pro_v7_state';
       var CLOUD_CFG_KEY = 'gestor3d_cloud_cfg_v1';
-      var WIN_PREFIX = '__GESTOR3D_V8__:';
+      var WIN_PREFIX = '__GESTOR3D_V7__:';
       var memoryFallback = null;
       var storageMode = 'Local';
       var cloudStatus = 'idle';
       var pendingConfirmAction = null;
       var toastTimer = null;
+      var cloudPushTimer = null;
       var cloudPollTimer = null;
       var isCloudRequestRunning = false;
-      var hasReportedCurrentMismatch = false;
-      var pendingCloudCandidate = null;
 
       function formatNowDateTime() {
         var now = new Date();
@@ -896,12 +868,12 @@
             var parsed = JSON.parse(raw);
             return {
               url: String(parsed.url || '').trim(),
-              room: String(parsed.room || 'Batistela').trim(),
+              room: String(parsed.room || 'principal').trim(),
               secret: String(parsed.secret || '').trim()
             };
           }
         } catch (e) {}
-        return { url: '', room: 'Batistela', secret: '' };
+        return { url: '', room: 'principal', secret: '' };
       }
 
       var cloudCfg = loadCloudCfg();
@@ -923,8 +895,54 @@
         if (base.indexOf('http://') !== 0 && base.indexOf('https://') !== 0) {
           base = 'https://' + base;
         }
-        var cleanRoom = String(cloudCfg.room || 'Batistela').trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'Batistela';
+        var cleanRoom = String(cloudCfg.room || 'principal').trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'principal';
         return base + '/gestor3d_privado/' + secretKey + '/' + cleanRoom + '.json';
+      }
+
+      function isOfflineBlocked() {
+        var hasEndpoint = Boolean(buildCloudEndpoint());
+        if (!hasEndpoint) return false;
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
+        return cloudStatus === 'error';
+      }
+
+      function applyWriteLockUI() {
+        var locked = isOfflineBlocked();
+        var banner = document.getElementById('offlineLockBanner');
+        var bannerText = document.getElementById('offlineLockText');
+        if (banner) {
+          if (locked) {
+            banner.classList.remove('hidden');
+            if (bannerText) {
+              bannerText.textContent = (typeof navigator !== 'undefined' && navigator.onLine === false)
+                ? 'Sem internet: modo somente leitura ativo. Conecte para alterar.'
+                : 'Banco offline/erro: modo somente leitura ativo. Reconecte para alterar.';
+            }
+          } else {
+            banner.classList.add('hidden');
+          }
+        }
+
+        var protectedEls = document.querySelectorAll('.write-protected');
+        for (var i = 0; i < protectedEls.length; i++) {
+          var el = protectedEls[i];
+          if (locked) {
+            el.classList.add('locked-write');
+            el.setAttribute('aria-disabled', 'true');
+          } else {
+            el.classList.remove('locked-write');
+            el.removeAttribute('aria-disabled');
+          }
+        }
+      }
+
+      function guardWriteAction(silent) {
+        if (!isOfflineBlocked()) return true;
+        applyWriteLockUI();
+        if (!silent) {
+          showToast('Modo somente leitura: reconecte ao banco para alterar.');
+        }
+        return false;
       }
 
       var DEFAULT_STATE = {
@@ -1005,7 +1023,7 @@
           : (raw.manutencoes && typeof raw.manutencoes === 'object' ? Object.values(raw.manutencoes) : []);
 
         var out = {
-          updatedAt: Number(raw.updatedAt) || 0,
+          updatedAt: Number(raw.updatedAt) || Date.now(),
           params: Object.assign({}, base.params, raw.params || {}),
           filamentos: rawFilamentos.length ? rawFilamentos : base.filamentos,
           projetos: rawProjetos,
@@ -1092,38 +1110,25 @@
         } catch (e) {}
       }
 
-      function readSavedLocalCandidates() {
-        var candidates = [];
+      function loadState() {
+        var fromLS = null;
+        var fromWin = readWindowName();
         try {
           var rawStr = window.localStorage.getItem(STORAGE_KEY);
-          if (rawStr) {
-            candidates.push(JSON.parse(rawStr));
-            storageMode = 'Local';
-          }
+          if (rawStr) fromLS = JSON.parse(rawStr);
+          storageMode = 'Local';
         } catch (e) {
           storageMode = 'Sessão';
         }
-        var winObj = readWindowName();
-        if (winObj) candidates.push(winObj);
-        if (memoryFallback) candidates.push(memoryFallback);
-        return candidates;
-      }
 
-      function loadState() {
-        var candidates = readSavedLocalCandidates();
-        if (!candidates.length) {
-          var fresh = cloneDefault();
-          memoryFallback = fresh;
-          writeWindowName(fresh);
-          return fresh;
+        var chosen = fromLS || fromWin || memoryFallback;
+        if (fromLS && fromWin && Number(fromWin.updatedAt || 0) > Number(fromLS.updatedAt || 0)) {
+          chosen = fromWin;
         }
-        candidates.sort(function (a, b) {
-          return (Number(b && b.updatedAt) || 0) - (Number(a && a.updatedAt) || 0);
-        });
-        var best = normalizeState(candidates[0]);
-        memoryFallback = best;
-        writeWindowName(best);
-        return best;
+        var normalized = normalizeState(chosen);
+        memoryFallback = normalized;
+        writeWindowName(normalized);
+        return normalized;
       }
 
       var state = loadState();
@@ -1172,7 +1177,12 @@
 
         if (!endpoint) {
           txt.textContent = storageMode;
+          applyWriteLockUI();
           return;
+        }
+
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          cloudStatus = 'error';
         }
 
         if (cloudStatus === 'syncing') {
@@ -1184,6 +1194,7 @@
         } else {
           txt.textContent = 'Nuvem OK';
         }
+        applyWriteLockUI();
       }
 
       function saveLocalOnly() {
@@ -1196,175 +1207,6 @@
           storageMode = 'Sessão';
         }
         updateStatusPill();
-      }
-
-      function fmtBRL(val) {
-        var num = Number(val);
-        if (!isFinite(num)) num = 0;
-        return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-      }
-
-      function fmtNum(val, dec) {
-        var d = dec == null ? 2 : dec;
-        var num = Number(val);
-        if (!isFinite(num)) num = 0;
-        return num.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
-      }
-
-      function esc(str) {
-        return String(str == null ? '' : str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
-      }
-
-      /* ==================== COMPARADOR CAMPO A CAMPO (LOCAL x NUVEM) ==================== */
-      function collectFieldDiffs(localObj, cloudObj) {
-        var diffs = [];
-
-        var paramLabels = [
-          ['potenciaWatts', 'Matriz • Potência Média (W)', function (v) { return fmtNum(v, 0) + ' W'; }],
-          ['tarifaKwh', 'Matriz • Tarifa Energia (R$/kWh)', function (v) { return fmtBRL(v); }],
-          ['fatorPerdaFilamento', 'Matriz • Perda Filamento (%)', function (v) { return fmtNum((Number(v) || 0) * 100, 1) + '%'; }],
-          ['margemDesejada', 'Matriz • Margem Desejada (%)', function (v) { return fmtNum((Number(v) || 0) * 100, 1) + '%'; }],
-          ['valorImpressora', 'Matriz • Valor Impressora (R$)', function (v) { return fmtBRL(v); }],
-          ['vidaUtilHoras', 'Matriz • Vida Útil (h)', function (v) { return fmtNum(v, 0) + ' h'; }],
-          ['custoMinutoManutencao', 'Matriz • Taxa Desgaste (R$/min)', function (v) { return fmtBRL(v); }]
-        ];
-
-        for (var i = 0; i < paramLabels.length; i++) {
-          var k = paramLabels[i][0];
-          var lbl = paramLabels[i][1];
-          var fmtFn = paramLabels[i][2];
-          var lVal = Number(localObj.params && localObj.params[k] || 0);
-          var cVal = Number(cloudObj.params && cloudObj.params[k] || 0);
-          if (Math.abs(lVal - cVal) > 0.00001) {
-            diffs.push({
-              campo: lbl,
-              local: fmtFn(lVal),
-              nuvem: fmtFn(cVal)
-            });
-          }
-        }
-
-        var filMapLocal = {};
-        var filMapCloud = {};
-        (localObj.filamentos || []).forEach(function (f) { filMapLocal[f.id] = f; });
-        (cloudObj.filamentos || []).forEach(function (f) { filMapCloud[f.id] = f; });
-
-        var allFilIds = Object.keys(Object.assign({}, filMapLocal, filMapCloud));
-        for (var fIdx = 0; fIdx < allFilIds.length; fIdx++) {
-          var fid = allFilIds[fIdx];
-          var fl = filMapLocal[fid];
-          var fc = filMapCloud[fid];
-          var fNome = (fl && fl.nome) || (fc && fc.nome) || fid;
-          if (!fl && fc) {
-            diffs.push({ campo: 'Filamento • ' + fNome, local: 'Não existe no local', nuvem: fmtBRL(fc.precoKg) + '/kg • ' + fmtNum(fc.compradoGramas, 0) + 'g' });
-          } else if (fl && !fc) {
-            diffs.push({ campo: 'Filamento • ' + fNome, local: fmtBRL(fl.precoKg) + '/kg • ' + fmtNum(fl.compradoGramas, 0) + 'g', nuvem: 'Não existe na nuvem' });
-          } else {
-            if (Math.abs((Number(fl.precoKg) || 0) - (Number(fc.precoKg) || 0)) > 0.001) {
-              diffs.push({ campo: 'Filamento (' + fNome + ') • Preço/kg', local: fmtBRL(fl.precoKg), nuvem: fmtBRL(fc.precoKg) });
-            }
-            if (Math.abs((Number(fl.compradoGramas) || 0) - (Number(fc.compradoGramas) || 0)) > 0.001) {
-              diffs.push({ campo: 'Filamento (' + fNome + ') • Comprado (g)', local: fmtNum(fl.compradoGramas, 0) + 'g', nuvem: fmtNum(fc.compradoGramas, 0) + 'g' });
-            }
-            if (String(fl.nome || '') !== String(fc.nome || '')) {
-              diffs.push({ campo: 'Filamento (' + fid + ') • Nome', local: fl.nome, nuvem: fc.nome });
-            }
-          }
-        }
-
-        var projMapLocal = {};
-        var projMapCloud = {};
-        (localObj.projetos || []).forEach(function (p) { projMapLocal[p.id] = p; });
-        (cloudObj.projetos || []).forEach(function (p) { projMapCloud[p.id] = p; });
-
-        var allProjIds = Object.keys(Object.assign({}, projMapLocal, projMapCloud));
-        for (var pIdx = 0; pIdx < allProjIds.length; pIdx++) {
-          var pid = allProjIds[pIdx];
-          var pl = projMapLocal[pid];
-          var pc = projMapCloud[pid];
-          var pLabel = (pl && (pl.codigo + ' - ' + pl.descricao)) || (pc && (pc.codigo + ' - ' + pc.descricao)) || pid;
-
-          if (!pl && pc) {
-            diffs.push({ campo: 'Projeto • ' + pLabel, local: 'Ausente no local', nuvem: 'Prod ' + pc.qtdProduzida + ' • Vend ' + pc.qtdVendida + ' • ' + fmtBRL(pc.precoVenda) });
-          } else if (pl && !pc) {
-            diffs.push({ campo: 'Projeto • ' + pLabel, local: 'Prod ' + pl.qtdProduzida + ' • Vend ' + pl.qtdVendida + ' • ' + fmtBRL(pl.precoVenda), nuvem: 'Ausente na nuvem' });
-          } else {
-            if (String(pl.descricao || '') !== String(pc.descricao || '')) {
-              diffs.push({ campo: 'Projeto (' + pl.codigo + ') • Descrição', local: pl.descricao, nuvem: pc.descricao });
-            }
-            if (Math.abs((Number(pl.tempoMin) || 0) - (Number(pc.tempoMin) || 0)) > 0.001) {
-              diffs.push({ campo: 'Projeto (' + pl.codigo + ') • Tempo (min)', local: pl.tempoMin + ' min', nuvem: pc.tempoMin + ' min' });
-            }
-            if (Math.abs((Number(pl.embalagem) || 0) - (Number(pc.embalagem) || 0)) > 0.001) {
-              diffs.push({ campo: 'Projeto (' + pl.codigo + ') • Embalagem', local: fmtBRL(pl.embalagem), nuvem: fmtBRL(pc.embalagem) });
-            }
-            if (Math.abs((Number(pl.precoVenda) || 0) - (Number(pc.precoVenda) || 0)) > 0.001) {
-              diffs.push({ campo: 'Projeto (' + pl.codigo + ') • Preço Venda', local: fmtBRL(pl.precoVenda), nuvem: fmtBRL(pc.precoVenda) });
-            }
-            if ((Number(pl.qtdProduzida) || 0) !== (Number(pc.qtdProduzida) || 0)) {
-              diffs.push({ campo: 'Projeto (' + pl.codigo + ') • Produzidos', local: String(pl.qtdProduzida) + ' un', nuvem: String(pc.qtdProduzida) + ' un' });
-            }
-            if ((Number(pl.qtdVendida) || 0) !== (Number(pc.qtdVendida) || 0)) {
-              diffs.push({ campo: 'Projeto (' + pl.codigo + ') • Vendidos', local: String(pl.qtdVendida) + ' un', nuvem: String(pc.qtdVendida) + ' un' });
-            }
-            if (JSON.stringify(pl.composicao || []) !== JSON.stringify(pc.composicao || [])) {
-              diffs.push({ campo: 'Projeto (' + pl.codigo + ') • Composição/Cores', local: (pl.composicao || []).length + ' cor(es) / gramas alteradas', nuvem: (pc.composicao || []).length + ' cor(es) / gramas na nuvem' });
-            }
-          }
-        }
-
-        var refLocalLen = (localObj.refugos || []).length;
-        var refCloudLen = (cloudObj.refugos || []).length;
-        if (refLocalLen !== refCloudLen || JSON.stringify(localObj.refugos || []) !== JSON.stringify(cloudObj.refugos || [])) {
-          diffs.push({ campo: 'Refugos & Testes', local: refLocalLen + ' registro(s)', nuvem: refCloudLen + ' registro(s)' });
-        }
-
-        var mntLocalLen = (localObj.manutencoes || []).length;
-        var mntCloudLen = (cloudObj.manutencoes || []).length;
-        if (mntLocalLen !== mntCloudLen || JSON.stringify(localObj.manutencoes || []) !== JSON.stringify(cloudObj.manutencoes || [])) {
-          diffs.push({ campo: 'Manutenções & Consertos', local: mntLocalLen + ' registro(s)', nuvem: mntCloudLen + ' registro(s)' });
-        }
-
-        return diffs;
-      }
-
-      function openSyncReportModal(diffs, cloudNormalized) {
-        pendingCloudCandidate = cloudNormalized;
-        var body = document.getElementById('syncReportBody');
-        if (!body) return;
-
-        var itemsHtml = '';
-        for (var i = 0; i < diffs.length; i++) {
-          var d = diffs[i];
-          itemsHtml += '<div class="diff-item">';
-          itemsHtml += '  <div class="diff-item-title">' + esc(d.campo) + '</div>';
-          itemsHtml += '  <div class="diff-vals">';
-          itemsHtml += '    <div class="diff-val-local"><strong>Local:</strong> ' + esc(d.local) + '</div>';
-          itemsHtml += '    <div class="diff-val-cloud"><strong>Nuvem:</strong> ' + esc(d.nuvem) + '</div>';
-          itemsHtml += '  </div>';
-          itemsHtml += '</div>';
-        }
-
-        body.innerHTML =
-          '<p style="font-size:12px;color:var(--text-muted);">Foram encontradas <strong>' + diffs.length + '</strong> diferença(s) entre o armazenamento local e a nuvem. Seus dados locais foram preservados. Confirme qual ação deseja aplicar:</p>' +
-          '<div class="diff-list">' + itemsHtml + '</div>' +
-          '<div style="display:grid;grid-template-columns:1fr;gap:8px;margin-top:4px;">' +
-          '  <button type="button" class="btn-primary" style="width:100%;" data-action="confirm-push-local">Confirmar e Enviar Alterações Locais para a Nuvem</button>' +
-          '  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
-          '    <button type="button" class="btn-secondary" data-action="confirm-pull-cloud">Substituir Local pela Nuvem</button>' +
-          '    <button type="button" class="btn-secondary" data-action="close-sync-report">Manter Local Agora</button>' +
-          '  </div>' +
-          '</div>';
-
-        document.getElementById('modalSyncReport').classList.add('open');
-      }
-
-      function closeSyncReportModal() {
-        document.getElementById('modalSyncReport').classList.remove('open');
       }
 
       function pushToCloud(silent) {
@@ -1387,15 +1229,13 @@
         }).then(function (res) {
           if (!res.ok) throw new Error('HTTP ' + res.status);
           cloudStatus = 'synced';
-          hasReportedCurrentMismatch = false;
-          pendingCloudCandidate = null;
           updateStatusPill();
-          if (!silent) showToast('Alterações locais confirmadas e enviadas para a nuvem!');
+          if (!silent) showToast('Enviado para a nuvem!');
           return true;
         }).catch(function () {
           cloudStatus = 'error';
           updateStatusPill();
-          if (!silent) showToast('Sem conexão com a nuvem. Dados mantidos no armazenamento local.');
+          if (!silent) showToast('Sem conexão com a nuvem. Salvo localmente.');
           return false;
         }).finally(function () {
           isCloudRequestRunning = false;
@@ -1406,6 +1246,13 @@
         var endpoint = buildCloudEndpoint();
         if (!endpoint) {
           if (manual) showToast('Informe a URL do banco e a senha na aba Matriz.');
+          return Promise.resolve(false);
+        }
+
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          cloudStatus = 'error';
+          updateStatusPill();
+          if (manual) showToast('Aparelho sem internet no momento.');
           return Promise.resolve(false);
         }
 
@@ -1425,36 +1272,37 @@
             return res.json();
           })
           .then(function (remoteData) {
-            if (!remoteData || typeof remoteData !== 'object') {
+            if (!remoteData || typeof remoteData !== 'object' || !remoteData.updatedAt) {
+              isCloudRequestRunning = false;
+              return pushToCloud(true);
+            }
+            var remoteTs = Number(remoteData.updatedAt) || 0;
+            var localTs = Number(state.updatedAt) || 0;
+
+            if (remoteTs > localTs) {
+              state = normalizeState(remoteData);
+              saveLocalOnly();
+              cloudStatus = 'synced';
+              updateStatusPill();
+              if (!ui.wizard.open) {
+                renderAll();
+              }
+              showToast('Atualizado automaticamente da nuvem!');
+              return true;
+            } else if (localTs > remoteTs) {
               isCloudRequestRunning = false;
               return pushToCloud(!manual);
-            }
-
-            var cloudNormalized = normalizeState(remoteData);
-            var diffs = collectFieldDiffs(state, cloudNormalized);
-
-            if (!diffs.length) {
+            } else {
               cloudStatus = 'synced';
-              hasReportedCurrentMismatch = false;
-              pendingCloudCandidate = null;
               updateStatusPill();
-              if (manual) showToast('Tudo igual entre Local e Nuvem!');
+              if (manual) showToast('Tudo já está sincronizado!');
               return true;
             }
-
-            cloudStatus = 'synced';
-            updateStatusPill();
-
-            if (manual || !hasReportedCurrentMismatch) {
-              hasReportedCurrentMismatch = true;
-              openSyncReportModal(diffs, cloudNormalized);
-            }
-            return true;
           })
           .catch(function () {
             cloudStatus = 'error';
             updateStatusPill();
-            if (manual) showToast('Offline ou falha ao conectar. Seus dados continuam salvos localmente.');
+            if (manual) showToast('Falha ao conectar no Firebase. Verifique URL, senha e regras.');
             return false;
           })
           .finally(function () {
@@ -1465,7 +1313,7 @@
       function startAutoCloudSync() {
         clearInterval(cloudPollTimer);
         cloudPollTimer = setInterval(function () {
-          if (document.visibilityState === 'visible' && buildCloudEndpoint() && !isCloudRequestRunning) {
+          if (document.visibilityState === 'visible' && buildCloudEndpoint() && !isCloudRequestRunning && !cloudPushTimer) {
             var activeTag = document.activeElement && document.activeElement.tagName;
             var isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
             if (!isTyping && !ui.wizard.open) {
@@ -1475,12 +1323,18 @@
         }, 5000);
       }
 
-      /* Salva SEMPRE localmente sem sobrescrever por padrão antigo.
-         Na reconexão, se houver divergência, abre o relatório e pergunta antes de alterar. */
       function persistState() {
+        if (!guardWriteAction(false)) return false;
         state.updatedAt = Date.now();
-        hasReportedCurrentMismatch = false;
         saveLocalOnly();
+        if (buildCloudEndpoint()) {
+          clearTimeout(cloudPushTimer);
+          cloudPushTimer = setTimeout(function () {
+            cloudPushTimer = null;
+            pushToCloud(true);
+          }, 250);
+        }
+        return true;
       }
 
       function showToast(msg) {
@@ -1491,7 +1345,7 @@
         clearTimeout(toastTimer);
         toastTimer = setTimeout(function () {
           el.classList.add('hidden');
-        }, 2800);
+        }, 2600);
       }
 
       function askConfirm(title, message, onOk) {
@@ -1504,6 +1358,27 @@
       function closeConfirm() {
         pendingConfirmAction = null;
         document.getElementById('modalConfirm').classList.remove('open');
+      }
+
+      function fmtBRL(val) {
+        var num = Number(val);
+        if (!isFinite(num)) num = 0;
+        return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      }
+
+      function fmtNum(val, dec) {
+        var d = dec == null ? 2 : dec;
+        var num = Number(val);
+        if (!isFinite(num)) num = 0;
+        return num.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+      }
+
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
       }
 
       function getFilamento(id) {
@@ -1763,8 +1638,8 @@
         return '3D-' + String(maxNum + 1).padStart(3, '0');
       }
 
-      /* ==================== WIZARD 3 ETAPAS ==================== */
       function openWizard(projId) {
+        if (!guardWriteAction(false)) return;
         var existing = null;
         if (projId) {
           for (var i = 0; i < state.projetos.length; i++) {
@@ -1794,4 +1669,1822 @@
               }),
               precoVenda: Number(existing.precoVenda) || 0,
               qtdProduzida: Math.max(0, Math.floor(Number(existing.qtdProduzida) || 0)),
-              qtdVendida: Math.
+              qtdVendida: Math.max(0, Math.floor(Number(existing.qtdVendida) || 0)),
+              faturamentoVendas: existing.faturamentoVendas != null ? Number(existing.faturamentoVendas) : null
+            }
+          : {
+              id: 'proj-' + Date.now(),
+              codigo: nextCodigo(),
+              descricao: '',
+              tempoMin: 60,
+              embalagem: 0,
+              composicao: [{ filamentoId: defaultFilId, gramasPeca: 25, gramasPurga: 5 }],
+              precoVenda: 0,
+              qtdProduzida: 0,
+              qtdVendida: 0,
+              faturamentoVendas: null
+            };
+
+        renderAll();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setTimeout(function () {
+          var inp = document.getElementById('wizDescInput');
+          if (inp) inp.focus();
+        }, 120);
+      }
+
+      function closeWizard() {
+        ui.wizard.open = false;
+        ui.wizard.draft = null;
+        ui.wizard.editingId = null;
+        renderAll();
+      }
+
+      function syncDraftFromDOM() {
+        var d = ui.wizard.draft;
+        if (!d) return;
+
+        var elDesc = document.getElementById('wizDescInput');
+        var elCod = document.getElementById('wizCodInput');
+        var elTempo = document.getElementById('wizTempoInput');
+        var elEmb = document.getElementById('wizEmbInput');
+
+        if (elDesc) d.descricao = elDesc.value;
+        if (elCod) d.codigo = elCod.value.trim() || d.codigo;
+        if (elTempo) d.tempoMin = Math.max(0, Number(elTempo.value) || 0);
+        if (elEmb) d.embalagem = Math.max(0, Number(elEmb.value) || 0);
+
+        var rows = document.querySelectorAll('[data-comp-row]');
+        for (var i = 0; i < rows.length; i++) {
+          var idx = parseInt(rows[i].getAttribute('data-comp-row'), 10);
+          if (!d.composicao[idx]) continue;
+          var selFil = rows[i].querySelector('[data-comp-field="filamentoId"]');
+          var inpPeca = rows[i].querySelector('[data-comp-field="gramasPeca"]');
+          var inpPurga = rows[i].querySelector('[data-comp-field="gramasPurga"]');
+          if (selFil) d.composicao[idx].filamentoId = selFil.value;
+          if (inpPeca) d.composicao[idx].gramasPeca = Math.max(0, Number(inpPeca.value) || 0);
+          if (inpPurga) d.composicao[idx].gramasPurga = Math.max(0, Number(inpPurga.value) || 0);
+        }
+
+        var elPreco = document.getElementById('wizPrecoInput');
+        var elMargem = document.getElementById('wizMargemInput');
+        var elProd = document.getElementById('wizProdInput');
+        var elVend = document.getElementById('wizVendInput');
+
+        if (elMargem && !isOfflineBlocked()) {
+          var mVal = Number(elMargem.value);
+          if (isFinite(mVal) && mVal >= 0 && mVal <= 500) {
+            state.params.margemDesejada = mVal / 100;
+            persistState();
+          }
+        }
+        if (elPreco) d.precoVenda = Math.max(0, Number(elPreco.value) || 0);
+        if (elProd) d.qtdProduzida = Math.max(0, Math.floor(Number(elProd.value) || 0));
+        if (elVend) d.qtdVendida = Math.max(0, Math.floor(Number(elVend.value) || 0));
+      }
+
+      function saveDraftToState(goToCatalog) {
+        if (!guardWriteAction(false)) return false;
+        syncDraftFromDOM();
+        var d = ui.wizard.draft;
+        if (!d) return false;
+
+        var cleanName = String(d.descricao || '').trim();
+        if (!cleanName) cleanName = 'Projeto ' + d.codigo;
+
+        var cCalc = calcProjeto(d);
+        var finalPreco = d.precoVenda > 0 ? d.precoVenda : Number(cCalc.precoSugerido.toFixed(2));
+        var vendFinal = Math.max(0, Math.floor(Number(d.qtdVendida) || 0));
+        var fatFinal = d.faturamentoVendas != null && isFinite(Number(d.faturamentoVendas))
+          ? Math.max(0, Number(d.faturamentoVendas))
+          : vendFinal * finalPreco;
+
+        var record = {
+          id: d.id,
+          codigo: d.codigo || nextCodigo(),
+          descricao: cleanName,
+          tempoMin: Math.max(0, Number(d.tempoMin) || 0),
+          embalagem: Math.max(0, Number(d.embalagem) || 0),
+          composicao: d.composicao.map(function (c) {
+            return {
+              filamentoId: c.filamentoId || (state.filamentos[0] ? state.filamentos[0].id : 'fil-1'),
+              gramasPeca: Math.max(0, Number(c.gramasPeca) || 0),
+              gramasPurga: Math.max(0, Number(c.gramasPurga) || 0)
+            };
+          }),
+          precoVenda: Math.max(0, finalPreco),
+          qtdProduzida: Math.max(0, Math.floor(Number(d.qtdProduzida) || 0)),
+          qtdVendida: vendFinal,
+          faturamentoVendas: fatFinal
+        };
+
+        d.descricao = record.descricao;
+        d.precoVenda = record.precoVenda;
+        d.faturamentoVendas = record.faturamentoVendas;
+        ui.wizard.editingId = record.id;
+
+        var found = false;
+        for (var i = 0; i < state.projetos.length; i++) {
+          if (state.projetos[i].id === record.id) {
+            state.projetos[i] = record;
+            found = true;
+            break;
+          }
+        }
+        if (!found) {
+          state.projetos.unshift(record);
+        }
+
+        if (!persistState()) return false;
+
+        if (goToCatalog) {
+          ui.wizard.open = false;
+          ui.wizard.draft = null;
+          ui.wizard.editingId = null;
+          ui.activeTab = 'catalogo';
+          renderAll();
+          showToast('Projeto "' + record.descricao + '" salvo!');
+        } else {
+          showToast('Etapa salva!');
+        }
+        return true;
+      }
+
+      function refreshWizardStep3Preview() {
+        syncDraftFromDOM();
+        var d = ui.wizard.draft;
+        if (!d) return;
+        var c = calcProjeto(d);
+        var elCusto = document.getElementById('wizCustoTotalVal');
+        var elSug = document.getElementById('wizPrecoSugeridoVal');
+        var elLucro = document.getElementById('wizLucroUnitVal');
+        var elEstoque = document.getElementById('wizEstoqueCalcVal');
+        if (elCusto) elCusto.textContent = fmtBRL(c.custoUnitario);
+        if (elSug) elSug.textContent = fmtBRL(c.precoSugerido);
+        if (elLucro) {
+          elLucro.textContent = fmtBRL(c.lucroUnitario) + ' (' + fmtNum(c.margemRealPct, 1) + '%)';
+          elLucro.style.color = c.lucroUnitario >= 0 ? '#34D399' : '#FDA4AF';
+        }
+        if (elEstoque) elEstoque.textContent = c.estoqueAtual + ' un';
+      }
+
+      function renderWizard() {
+        var sec = document.getElementById('wizard-projeto');
+        if (!ui.wizard.open || !ui.wizard.draft) {
+          sec.classList.add('hidden');
+          sec.innerHTML = '';
+          return;
+        }
+        sec.classList.remove('hidden');
+
+        var d = ui.wizard.draft;
+        var step = ui.wizard.step;
+        var c = calcProjeto(d);
+        var consumoPorFil = calcConsumoFilamentos();
+
+        var html = '';
+
+        html += '<div class="wizard-top-bar">';
+        html += '  <div>';
+        html += '    <div style="font-size:15px;font-weight:800;">' + (ui.wizard.editingId ? 'Editar Projeto' : 'Novo Projeto') + '</div>';
+        html += '    <div style="font-size:11px;color:#CBD5E1;">Salva por partes sem perder o teclado</div>';
+        html += '  </div>';
+        html += '  <button type="button" class="wizard-back-btn" data-action="wizard-cancel">← Voltar</button>';
+        html += '</div>';
+
+        html += '<div class="wizard-stepper">';
+        html += '  <button type="button" class="step-pill ' + (step === 1 ? 'active' : (step > 1 ? 'done' : '')) + '" data-action="wizard-goto" data-step="1">';
+        html += '    <span class="step-num">Etapa 1</span>';
+        html += '    <span class="step-name">Dados</span>';
+        html += '  </button>';
+        html += '  <button type="button" class="step-pill ' + (step === 2 ? 'active' : (step > 2 ? 'done' : '')) + '" data-action="wizard-goto" data-step="2">';
+        html += '    <span class="step-num">Etapa 2</span>';
+        html += '    <span class="step-name">Cores (' + d.composicao.length + ')</span>';
+        html += '  </button>';
+        html += '  <button type="button" class="step-pill ' + (step === 3 ? 'active' : '') + '" data-action="wizard-goto" data-step="3">';
+        html += '    <span class="step-num">Etapa 3</span>';
+        html += '    <span class="step-name">Margem &amp; Custos</span>';
+        html += '  </button>';
+        html += '</div>';
+
+        if (step === 1) {
+          html += '<div class="card"><div class="card-header-dark"><h2>1. Descrição, Tempo e Embalagem</h2></div><div class="card-body section-stack">';
+          html += '  <div>';
+          html += '    <label class="field-label" for="wizDescInput">Nome / Descrição do Projeto</label>';
+          html += '    <input id="wizDescInput" type="text" class="input-ctrl" placeholder="Ex.: Vaso Geométrico 2 Cores" value="' + esc(d.descricao) + '">';
+          html += '  </div>';
+          html += '  <div class="grid-3">';
+          html += '    <div>';
+          html += '      <label class="field-label" for="wizCodInput">Código</label>';
+          html += '      <input id="wizCodInput" type="text" class="input-ctrl" value="' + esc(d.codigo) + '">';
+          html += '    </div>';
+          html += '    <div>';
+          html += '      <label class="field-label" for="wizTempoInput">Tempo (min)</label>';
+          html += '      <input id="wizTempoInput" type="number" min="0" step="1" class="input-ctrl" value="' + d.tempoMin + '">';
+          html += '    </div>';
+          html += '    <div>';
+          html += '      <label class="field-label" for="wizEmbInput">Embalagem (R$)</label>';
+          html += '      <input id="wizEmbInput" type="number" min="0" step="0.01" class="input-ctrl" value="' + d.embalagem + '">';
+          html += '    </div>';
+          html += '  </div>';
+          html += '  <div style="display:flex;gap:8px;margin-top:4px;">';
+          html += '    <button type="button" class="btn-secondary write-protected" style="flex:1;" data-action="wizard-save-step1">Salvar Rascunho</button>';
+          html += '    <button type="button" class="btn-primary write-protected" style="flex:2;" data-action="wizard-next-to-2">Salvar e Ir para Cores →</button>';
+          html += '  </div>';
+          html += '</div></div>';
+        } else if (step === 2) {
+          html += '<div class="wizard-context-banner">';
+          html += '  <div>';
+          html += '    <div style="font-size:11px;font-weight:700;color:var(--brand);">PROJETO</div>';
+          html += '    <div style="font-size:14px;font-weight:800;">' + esc(d.descricao || d.codigo) + '</div>';
+          html += '  </div>';
+          html += '  <div style="text-align:right;">';
+          html += '    <div style="font-size:10px;color:var(--text-muted);">Subtotal Cores</div>';
+          html += '    <div style="font-size:14px;font-weight:800;color:var(--brand);">' + fmtBRL(c.custoFilamento) + '</div>';
+          html += '  </div>';
+          html += '</div>';
+
+          html += '<div class="card"><div class="card-header-dark"><h2>2. Cores / Filamentos &amp; Purga</h2><span style="font-size:11px;color:#CBD5E1;">' + fmtNum(c.gramasTotal, 0) + 'g total</span></div><div class="card-body section-stack">';
+
+          for (var i = 0; i < d.composicao.length; i++) {
+            var item = d.composicao[i];
+            var fil = getFilamento(item.filamentoId);
+            var saldoFil = Math.max(0, (Number(fil.compradoGramas) || 0) - (Number(consumoPorFil[fil.id]) || 0));
+            var subItem = ((Number(item.gramasPeca) || 0) + (Number(item.gramasPurga) || 0)) * getCustoGramaReal(fil);
+
+            html += '<div class="comp-row" data-comp-row="' + i + '">';
+            html += '  <div class="comp-row-top">';
+            html += '    <span class="cor-badge">Cor ' + (i + 1) + '</span>';
+            if (d.composicao.length > 1) {
+              html += '    <button type="button" style="color:var(--danger);font-size:12px;font-weight:700;" data-action="wizard-remove-color" data-idx="' + i + '">Remover cor</button>';
+            }
+            html += '  </div>';
+            html += '  <div>';
+            html += '    <label class="field-label">Filamento / Cor</label>';
+            html += '    <select class="select-ctrl" data-comp-field="filamentoId">';
+            for (var f = 0; f < state.filamentos.length; f++) {
+              var opt = state.filamentos[f];
+              var sel = opt.id === item.filamentoId ? ' selected' : '';
+              html += '      <option value="' + esc(opt.id) + '"' + sel + '>' + esc(opt.nome) + ' (' + fmtBRL(opt.precoKg) + '/kg)</option>';
+            }
+            html += '    </select>';
+            html += '  </div>';
+            html += '  <div class="grid-2">';
+            html += '    <div>';
+            html += '      <label class="field-label">Peso na Peça (g)</label>';
+            html += '      <input type="number" min="0" step="0.1" class="input-ctrl" data-comp-field="gramasPeca" value="' + item.gramasPeca + '">';
+            html += '    </div>';
+            html += '    <div>';
+            html += '      <label class="field-label">Purga / Torre (g)</label>';
+            html += '      <input type="number" min="0" step="0.1" class="input-ctrl" data-comp-field="gramasPurga" value="' + item.gramasPurga + '">';
+            html += '    </div>';
+            html += '  </div>';
+            html += '  <div class="comp-row-sub">';
+            html += '    <span>Estoque da cor: <strong>' + fmtNum(saldoFil, 0) + 'g</strong></span>';
+            html += '    <span>Custo cor (+perda): <strong>' + fmtBRL(subItem) + '</strong></span>';
+            html += '  </div>';
+            html += '</div>';
+          }
+
+          html += '<button type="button" class="add-color-big-btn" data-action="wizard-add-color">+ Adicionar Mais Uma Cor</button>';
+
+          html += '<div style="display:flex;gap:8px;margin-top:4px;">';
+          html += '  <button type="button" class="btn-secondary" data-action="wizard-goto" data-step="1">← Etapa 1</button>';
+          html += '  <button type="button" class="btn-primary write-protected" style="flex:1;" data-action="wizard-next-to-3">Salvar e Ir para Custos &amp; Margem →</button>';
+          html += '</div>';
+          html += '</div></div>';
+        } else {
+          var margemPct = Number((state.params.margemDesejada * 100).toFixed(1));
+          html += '<div class="wizard-summary-dark">';
+          html += '  <div style="display:flex;justify-content:space-between;align-items:center;">';
+          html += '    <div>';
+          html += '      <div style="font-size:11px;color:#99F6E4;font-weight:700;">RESUMO DE GASTOS UNITÁRIOS</div>';
+          html += '      <div style="font-size:15px;font-weight:800;">' + esc(d.descricao || d.codigo) + '</div>';
+          html += '    </div>';
+          html += '    <div style="text-align:right;">';
+          html += '      <div style="font-size:10px;color:#CBD5E1;">Custo Unitário</div>';
+          html += '      <div id="wizCustoTotalVal" style="font-size:18px;font-weight:800;color:#5EEAD4;">' + fmtBRL(c.custoUnitario) + '</div>';
+          html += '    </div>';
+          html += '  </div>';
+
+          html += '  <div class="grid-2">';
+          html += '    <div class="summary-cell"><span style="font-size:10px;color:#CBD5E1;display:block;">Filamentos + Perda</span><strong style="font-size:13px;">' + fmtBRL(c.custoFilamento) + '</strong></div>';
+          html += '    <div class="summary-cell"><span style="font-size:10px;color:#CBD5E1;display:block;">Energia (' + d.tempoMin + ' min)</span><strong style="font-size:13px;">' + fmtBRL(c.custoEnergia) + '</strong></div>';
+          html += '    <div class="summary-cell"><span style="font-size:10px;color:#CBD5E1;display:block;">Desgaste Máquina</span><strong style="font-size:13px;">' + fmtBRL(c.custoDesgaste) + '</strong></div>';
+          html += '    <div class="summary-cell"><span style="font-size:10px;color:#CBD5E1;display:block;">Embalagem</span><strong style="font-size:13px;">' + fmtBRL(c.custoEmbalagem) + '</strong></div>';
+          html += '  </div>';
+
+          html += '  <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #334155;padding-top:10px;">';
+          html += '    <div>';
+          html += '      <div style="font-size:11px;color:#CBD5E1;">Preço Sugerido (<span id="wizPrecoSugeridoVal">' + fmtBRL(c.precoSugerido) + '</span>)</div>';
+          html += '      <div style="font-size:11px;color:#CBD5E1;margin-top:2px;">Lucro Líquido Unit.: <strong id="wizLucroUnitVal" style="color:' + (c.lucroUnitario >= 0 ? '#34D399' : '#FDA4AF') + ';">' + fmtBRL(c.lucroUnitario) + ' (' + fmtNum(c.margemRealPct, 1) + '%)</strong></div>';
+          html += '    </div>';
+          html += '    <button type="button" class="btn-primary" style="height:36px;padding:0 12px;font-size:12px;" data-action="wizard-apply-suggested">Aplicar Sugerido</button>';
+          html += '  </div>';
+          html += '</div>';
+
+          html += '<div class="card"><div class="card-header-dark"><h2>3. Margem, Preço e Estoque Inicial</h2></div><div class="card-body section-stack">';
+          html += '  <div class="grid-2">';
+          html += '    <div>';
+          html += '      <label class="field-label" for="wizMargemInput">Margem Alvo (%)</label>';
+          html += '      <input id="wizMargemInput" type="number" min="0" max="500" step="0.5" class="input-ctrl" value="' + margemPct + '">';
+          html += '    </div>';
+          html += '    <div>';
+          html += '      <label class="field-label" for="wizPrecoInput">Preço de Venda (R$)</label>';
+          html += '      <input id="wizPrecoInput" type="number" min="0" step="0.01" class="input-ctrl" value="' + d.precoVenda + '">';
+          html += '    </div>';
+          html += '  </div>';
+          html += '  <div class="grid-3">';
+          html += '    <div>';
+          html += '      <label class="field-label" for="wizProdInput">Produzidos</label>';
+          html += '      <input id="wizProdInput" type="number" min="0" step="1" class="input-ctrl" value="' + d.qtdProduzida + '">';
+          html += '    </div>';
+          html += '    <div>';
+          html += '      <label class="field-label" for="wizVendInput">Vendidos</label>';
+          html += '      <input id="wizVendInput" type="number" min="0" step="1" class="input-ctrl" value="' + d.qtdVendida + '">';
+          html += '    </div>';
+          html += '    <div>';
+          html += '      <label class="field-label">Estoque</label>';
+          html += '      <div id="wizEstoqueCalcVal" class="input-ctrl input-readonly" style="display:flex;align-items:center;justify-content:center;">' + c.estoqueAtual + ' un</div>';
+          html += '    </div>';
+          html += '  </div>';
+
+          html += '  <div style="display:flex;gap:8px;margin-top:4px;">';
+          html += '    <button type="button" class="btn-secondary" data-action="wizard-goto" data-step="2">← Etapa 2</button>';
+          html += '    <button type="button" class="btn-primary write-protected" style="flex:1;" data-action="wizard-finish-save">Salvar Projeto no Catálogo</button>';
+          html += '  </div>';
+          html += '</div></div>';
+        }
+
+        sec.innerHTML = html;
+      }
+
+      function renderCatalogo() {
+        var sec = document.getElementById('tab-catalogo');
+        var q = ui.search.trim().toLowerCase();
+        var lowCount = 0;
+
+        for (var i = 0; i < state.projetos.length; i++) {
+          if (calcProjeto(state.projetos[i]).estoqueAtual <= 3) lowCount++;
+        }
+
+        var filtered = state.projetos.filter(function (p) {
+          var c = calcProjeto(p);
+          if (ui.onlyLowStock && c.estoqueAtual > 3) return false;
+          if (!q) return true;
+          var matchText = String(p.codigo || '').toLowerCase().indexOf(q) !== -1 ||
+            String(p.descricao || '').toLowerCase().indexOf(q) !== -1;
+          if (matchText) return true;
+          for (var j = 0; j < p.composicao.length; j++) {
+            var fil = getFilamento(p.composicao[j].filamentoId);
+            if (String(fil.nome || '').toLowerCase().indexOf(q) !== -1) return true;
+          }
+          return false;
+        });
+
+        var html = '';
+        html += '<div class="search-bar-row">';
+        html += '  <div class="search-wrap">';
+        html += '    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>';
+        html += '    <input id="catalogSearchInput" type="text" class="input-ctrl" placeholder="Buscar código, descrição ou filamento..." value="' + esc(ui.search) + '">';
+        html += '  </div>';
+        html += '  <button type="button" class="filter-btn ' + (ui.onlyLowStock ? 'active' : '') + '" data-action="toggle-low-stock">';
+        html += '    <span>Estoque ≤ 3</span>';
+        html += '    <span class="badge-count">' + lowCount + '</span>';
+        html += '  </button>';
+        html += '</div>';
+
+        if (!filtered.length) {
+          html += '<div class="card"><div class="card-body" style="text-align:center;padding:30px 16px;">';
+          html += '  <p style="font-size:14px;font-weight:700;color:var(--text-muted);">Nenhum projeto encontrado.</p>';
+          html += '  <button type="button" class="btn-primary write-protected" style="margin-top:12px;" data-action="open-wizard-new">+ Criar Novo Projeto</button>';
+          html += '</div></div>';
+        } else {
+          for (var k = 0; k < filtered.length; k++) {
+            var proj = filtered[k];
+            var calc = calcProjeto(proj);
+            var isLow = calc.estoqueAtual <= 3;
+
+            html += '<article class="project-card ' + (isLow ? 'low-stock' : '') + '">';
+            html += '  <div class="proj-top">';
+            html += '    <div>';
+            html += '      <div class="proj-meta">';
+            html += '        <span class="code-tag">' + esc(proj.codigo) + '</span>';
+            html += '        <span>' + proj.tempoMin + ' min</span>';
+            html += '        <span>•</span>';
+            html += '        <span>' + fmtNum(calc.gramasTotal, 0) + 'g total</span>';
+            html += '      </div>';
+            html += '      <h3 class="proj-title">' + esc(proj.descricao) + '</h3>';
+            html += '    </div>';
+            html += '    <div class="stock-box">';
+            html += '      <span class="stock-pill ' + (isLow ? 'low' : '') + '">Estoque: ' + calc.estoqueAtual + ' un</span>';
+            html += '      <span class="stock-sub">Prod ' + calc.qtdProd + ' • Vend ' + calc.qtdVend + (calc.refugosPeca > 0 ? ' • Ref ' + calc.refugosPeca : '') + '</span>';
+            html += '    </div>';
+            html += '  </div>';
+
+            html += '  <div class="tags-wrap">';
+            for (var cIdx = 0; cIdx < proj.composicao.length; cIdx++) {
+              var comp = proj.composicao[cIdx];
+              var fObj = getFilamento(comp.filamentoId);
+              html += '    <span class="color-chip">';
+              html += '      <span class="color-dot" style="background:' + esc(fObj.corHex) + ';"></span>';
+              html += '      <span>' + esc(fObj.nome) + '</span>';
+              html += '      <strong>' + fmtNum(comp.gramasPeca, 0) + 'g</strong>';
+              if ((Number(comp.gramasPurga) || 0) > 0) {
+                html += '      <span style="color:#B45309;">(+' + fmtNum(comp.gramasPurga, 0) + 'g purga)</span>';
+              }
+              html += '    </span>';
+            }
+            html += '  </div>';
+
+            html += '  <div class="finance-strip">';
+            html += '    <div><span class="fin-label">Custo Unit.</span><span class="fin-val">' + fmtBRL(calc.custoUnitario) + '</span></div>';
+            html += '    <div><span class="fin-label">Venda Unit.</span><span class="fin-val brand">' + fmtBRL(calc.precoPraticado) + '</span></div>';
+            html += '    <div><span class="fin-label">Lucro Unit.</span><span class="fin-val ' + (calc.lucroUnitario >= 0 ? 'profit' : 'loss') + '">' + fmtBRL(calc.lucroUnitario) + '</span></div>';
+            html += '  </div>';
+
+            html += '  <div class="actions-row">';
+            html += '    <button type="button" class="act-btn act-prod write-protected" data-action="open-mov" data-mode="produzir" data-id="' + esc(proj.id) + '">+ Prod</button>';
+            html += '    <button type="button" class="act-btn act-sell write-protected" data-action="open-mov" data-mode="vender" data-id="' + esc(proj.id) + '">Vender</button>';
+            html += '    <button type="button" class="act-btn act-scrap write-protected" data-action="quick-scrap" data-id="' + esc(proj.id) + '">Refugo</button>';
+            html += '    <button type="button" class="act-btn act-edit write-protected" data-action="edit-project" data-id="' + esc(proj.id) + '">Editar</button>';
+            html += '    <button type="button" class="act-btn act-del write-protected" data-action="delete-project" data-id="' + esc(proj.id) + '">Excluir</button>';
+            html += '  </div>';
+            html += '</article>';
+          }
+        }
+
+        sec.innerHTML = html;
+      }
+
+      function ensureScrapFormDefaults() {
+        if (!ui.scrapForm.projetoId && state.projetos[0]) {
+          ui.scrapForm.projetoId = state.projetos[0].id;
+        }
+        if (!ui.scrapForm.composicao || !ui.scrapForm.composicao.length) {
+          var firstFil = state.filamentos[0] ? state.filamentos[0].id : 'fil-1';
+          ui.scrapForm.composicao = [{ filamentoId: firstFil, gramasPeca: 15, gramasPurga: 5 }];
+        }
+      }
+
+      function loadFailureFromProject(projId) {
+        var proj = null;
+        for (var i = 0; i < state.projetos.length; i++) {
+          if (state.projetos[i].id === projId) {
+            proj = state.projetos[i];
+            break;
+          }
+        }
+        if (!proj) return;
+        ui.scrapForm.projetoId = proj.id;
+        ui.scrapForm.tempoMin = Math.max(1, Math.round((Number(proj.tempoMin) || 30) * 0.5));
+        ui.scrapForm.composicao = proj.composicao.map(function (c) {
+          return {
+            filamentoId: c.filamentoId,
+            gramasPeca: Math.max(0, Number((c.gramasPeca * 0.5).toFixed(1))),
+            gramasPurga: Math.max(0, Number(c.gramasPurga) || 0)
+          };
+        });
+      }
+
+      function previewScrapCost() {
+        ensureScrapFormDefaults();
+        if (ui.scrapForm.mode === 'estoque') {
+          var proj = null;
+          for (var i = 0; i < state.projetos.length; i++) {
+            if (state.projetos[i].id === ui.scrapForm.projetoId) {
+              proj = state.projetos[i];
+              break;
+            }
+          }
+          var qtd = Math.max(1, Math.floor(Number(ui.scrapForm.qtdPecas) || 1));
+          if (!proj) return { custo: 0, estoqueDisp: 0 };
+          var c = calcProjeto(proj);
+          return { custo: c.custoUnitario * qtd, estoqueDisp: c.estoqueAtual };
+        } else {
+          var compCalc = calcComposicaoCosts(ui.scrapForm.composicao);
+          var tMin = Math.max(0, Number(ui.scrapForm.tempoMin) || 0);
+          var energia = (tMin / 60) * ((Number(state.params.potenciaWatts) || 0) / 1000) * (Number(state.params.tarifaKwh) || 0);
+          var desgaste = tMin * (Number(state.params.custoMinutoManutencao) || 0);
+          return { custo: compCalc.custoFilamento + energia + desgaste, estoqueDisp: 0 };
+        }
+      }
+
+      function renderRefugos() {
+        ensureScrapFormDefaults();
+        var sec = document.getElementById('tab-refugos');
+        var resumo = calcResumoGeral();
+        var prev = previewScrapCost();
+
+        var html = '';
+        html += '<div class="grid-2">';
+        html += '  <div class="kpi-card danger-border"><span class="kpi-title">Prejuízo Refugos &amp; Testes</span><div class="kpi-value" style="color:var(--danger);">' + fmtBRL(resumo.totalRefugos) + '</div><span class="kpi-sub">Abatido do lucro líquido real</span></div>';
+        html += '  <div class="kpi-card"><span class="kpi-title">Lançamentos</span><div class="kpi-value">' + state.refugos.length + '</div><span class="kpi-sub">Peças e falhas registradas</span></div>';
+        html += '</div>';
+
+        html += '<div class="card"><div class="card-header-dark"><h2>Registrar Refugo ou Falha / Teste</h2></div><div class="card-body section-stack">';
+        html += '  <div class="type-selector">';
+        html += '    <button type="button" class="type-option ' + (ui.scrapForm.mode === 'estoque' ? 'active' : '') + '" data-action="scrap-mode" data-mode="estoque">';
+        html += '      <div style="font-size:12px;font-weight:800;">Peça Pronta (Estoque)</div>';
+        html += '      <div style="font-size:11px;color:var(--text-muted);">Baixa unidades do estoque</div>';
+        html += '    </button>';
+        html += '    <button type="button" class="type-option ' + (ui.scrapForm.mode === 'falha' ? 'active' : '') + '" data-action="scrap-mode" data-mode="falha">';
+        html += '      <div style="font-size:12px;font-weight:800;">Falha / Teste Impressão</div>';
+        html += '      <div style="font-size:11px;color:var(--text-muted);">Desconta filamento + tempo</div>';
+        html += '    </button>';
+        html += '  </div>';
+
+        html += '  <div>';
+        html += '    <label class="field-label" for="scrapProjSelect">' + (ui.scrapForm.mode === 'estoque' ? 'Projeto com Peça em Estoque' : 'Puxar Base de Projeto (opcional)') + '</label>';
+        html += '    <select id="scrapProjSelect" class="select-ctrl" data-action="scrap-proj-change">';
+        if (!state.projetos.length) {
+          html += '      <option value="">Nenhum projeto cadastrado</option>';
+        }
+        for (var i = 0; i < state.projetos.length; i++) {
+          var pr = state.projetos[i];
+          var cp = calcProjeto(pr);
+          var sel = pr.id === ui.scrapForm.projetoId ? ' selected' : '';
+          html += '      <option value="' + esc(pr.id) + '"' + sel + '>' + esc(pr.codigo) + ' - ' + esc(pr.descricao) + (ui.scrapForm.mode === 'estoque' ? ' (Estoque: ' + cp.estoqueAtual + ' un)' : '') + '</option>';
+        }
+        html += '    </select>';
+        html += '  </div>';
+
+        if (ui.scrapForm.mode === 'estoque') {
+          html += '  <div>';
+          html += '    <label class="field-label" for="scrapQtdInput">Quantidade de Peças Refugadas (Disponível: ' + prev.estoqueDisp + ' un)</label>';
+          html += '    <input id="scrapQtdInput" type="number" min="1" step="1" class="input-ctrl" value="' + ui.scrapForm.qtdPecas + '">';
+          html += '  </div>';
+        } else {
+          html += '  <div>';
+          html += '    <label class="field-label" for="scrapTempoInput">Tempo Perdido na Impressão / Teste (min)</label>';
+          html += '    <input id="scrapTempoInput" type="number" min="0" step="1" class="input-ctrl" value="' + ui.scrapForm.tempoMin + '">';
+          html += '  </div>';
+          html += '  <div class="section-stack" style="gap:8px;">';
+          for (var cIdx = 0; cIdx < ui.scrapForm.composicao.length; cIdx++) {
+            var item = ui.scrapForm.composicao[cIdx];
+            html += '    <div class="comp-row" data-scrap-comp-row="' + cIdx + '">';
+            html += '      <div class="comp-row-top">';
+            html += '        <span class="cor-badge">Material ' + (cIdx + 1) + '</span>';
+            if (ui.scrapForm.composicao.length > 1) {
+              html += '        <button type="button" style="color:var(--danger);font-size:12px;font-weight:700;" data-action="scrap-remove-color" data-idx="' + cIdx + '">Remover</button>';
+            }
+            html += '      </div>';
+            html += '      <select class="select-ctrl" data-scrap-field="filamentoId">';
+            for (var f = 0; f < state.filamentos.length; f++) {
+              var opt = state.filamentos[f];
+              html += '        <option value="' + esc(opt.id) + '"' + (opt.id === item.filamentoId ? ' selected' : '') + '>' + esc(opt.nome) + '</option>';
+            }
+            html += '      </select>';
+            html += '      <div class="grid-2">';
+            html += '        <div><label class="field-label">Gramas Perdidas (g)</label><input type="number" min="0" step="0.1" class="input-ctrl" data-scrap-field="gramasPeca" value="' + item.gramasPeca + '"></div>';
+            html += '        <div><label class="field-label">Purga / Torre (g)</label><input type="number" min="0" step="0.1" class="input-ctrl" data-scrap-field="gramasPurga" value="' + item.gramasPurga + '"></div>';
+            html += '      </div>';
+            html += '    </div>';
+          }
+          html += '    <button type="button" class="btn-secondary" style="width:100%;" data-action="scrap-add-color">+ Adicionar Cor / Material ao Teste</button>';
+          html += '  </div>';
+        }
+
+        html += '  <div>';
+        html += '    <label class="field-label" for="scrapMotivoInput">Motivo / Observação</label>';
+        html += '    <input id="scrapMotivoInput" type="text" class="input-ctrl" placeholder="Ex.: Descolou da mesa, calibração de fluxo..." value="' + esc(ui.scrapForm.motivo) + '">';
+        html += '  </div>';
+
+        html += '  <div class="scrap-preview-bar">';
+        html += '    <div><div style="font-size:11px;font-weight:700;color:#9F1239;">PREJUÍZO ESTIMADO</div><div id="scrapPreviewVal" style="font-size:17px;font-weight:800;color:var(--danger);">' + fmtBRL(prev.custo) + '</div></div>';
+        html += '    <button type="button" class="btn-danger write-protected" data-action="save-scrap">Registrar Refugo</button>';
+        html += '  </div>';
+        html += '</div></div>';
+
+        html += '<div class="card"><div class="card-header-dark"><h2>Histórico de Refugos &amp; Testes</h2></div><div class="card-body">';
+        if (!state.refugos.length) {
+          html += '<p style="font-size:13px;color:var(--text-muted);text-align:center;padding:12px;">Nenhum refugo ou teste registrado.</p>';
+        } else {
+          for (var r = 0; r < state.refugos.length; r++) {
+            var itemRef = state.refugos[r];
+            html += '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #F1F5F9;">';
+            html += '  <div>';
+            html += '    <div style="font-size:13px;font-weight:700;">' + esc(itemRef.titulo) + '</div>';
+            html += '    <div style="font-size:11px;color:var(--text-muted);">' + esc(itemRef.dataStr || '') + (itemRef.motivo ? ' • ' + esc(itemRef.motivo) : '') + '</div>';
+            html += '  </div>';
+            html += '  <div style="text-align:right;flex-shrink:0;">';
+            html += '    <div style="font-size:13px;font-weight:800;color:var(--danger);">-' + fmtBRL(itemRef.custoPrejuizo) + '</div>';
+            html += '    <button type="button" class="write-protected" style="font-size:11px;color:var(--text-muted);text-decoration:underline;margin-top:2px;" data-action="delete-scrap" data-id="' + esc(itemRef.id) + '">Estornar</button>';
+            html += '  </div>';
+            html += '</div>';
+          }
+        }
+        html += '</div></div>';
+
+        sec.innerHTML = html;
+      }
+
+      function renderManutencao() {
+        var sec = document.getElementById('tab-manutencao');
+        var resumo = calcResumoGeral();
+        var pat = calcPatrimonio();
+        var reservaDesgaste = pat.minutosTotais * (Number(state.params.custoMinutoManutencao) || 0);
+        var saldoReserva = reservaDesgaste - resumo.totalManutencao;
+
+        var html = '';
+        html += '<div class="grid-2">';
+        html += '  <div class="kpi-card danger-border"><span class="kpi-title">Gastos em Consertos</span><div class="kpi-value" style="color:var(--danger);">' + fmtBRL(resumo.totalManutencao) + '</div><span class="kpi-sub">Abatido do lucro líquido real</span></div>';
+        html += '  <div class="kpi-card"><span class="kpi-title">Reserva por Desgaste</span><div class="kpi-value">' + fmtBRL(reservaDesgaste) + '</div><span class="kpi-sub">Saldo reserva: <strong style="color:' + (saldoReserva >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + fmtBRL(saldoReserva) + '</strong></span></div>';
+        html += '</div>';
+
+        html += '<div class="card"><div class="card-header-dark"><h2>Registrar Manutenção / Conserto</h2></div><div class="card-body section-stack">';
+        html += '  <div class="grid-2">';
+        html += '    <div><label class="field-label" for="maintDataInput">Data</label><input id="maintDataInput" type="date" class="input-ctrl" value="' + esc(ui.maintForm.data) + '"></div>';
+        html += '    <div><label class="field-label" for="maintCatSelect">Tipo</label><select id="maintCatSelect" class="select-ctrl">';
+        var cats = ['Peça de Reposição', 'Conserto / Técnico', 'Manutenção Preventiva', 'Bico / Hotend / Mesa', 'Upgrade'];
+        for (var i = 0; i < cats.length; i++) {
+          html += '      <option value="' + esc(cats[i]) + '"' + (ui.maintForm.categoria === cats[i] ? ' selected' : '') + '>' + esc(cats[i]) + '</option>';
+        }
+        html += '    </select></div>';
+        html += '  </div>';
+        html += '  <div><label class="field-label" for="maintDescInput">Descrição do Gasto</label><input id="maintDescInput" type="text" class="input-ctrl" placeholder="Ex.: Troca de bico 0.4mm, correia GT2, rolamento..." value="' + esc(ui.maintForm.descricao) + '"></div>';
+        html += '  <div class="grid-2">';
+        html += '    <div><label class="field-label" for="maintValorInput">Valor (R$)</label><input id="maintValorInput" type="number" min="0" step="0.01" class="input-ctrl" placeholder="0,00" value="' + esc(ui.maintForm.valor) + '"></div>';
+        html += '    <div><label class="field-label" for="maintObsInput">Observação</label><input id="maintObsInput" type="text" class="input-ctrl" placeholder="Opcional" value="' + esc(ui.maintForm.obs) + '"></div>';
+        html += '  </div>';
+        html += '  <button type="button" class="btn-primary write-protected" data-action="save-maint">Salvar Gasto de Manutenção</button>';
+        html += '</div></div>';
+
+        html += '<div class="card"><div class="card-header-dark"><h2>Histórico de Manutenções &amp; Consertos</h2></div><div class="card-body">';
+        if (!state.manutencoes.length) {
+          html += '<p style="font-size:13px;color:var(--text-muted);text-align:center;padding:12px;">Nenhum gasto de manutenção registrado.</p>';
+        } else {
+          for (var m = 0; m < state.manutencoes.length; m++) {
+            var itemM = state.manutencoes[m];
+            html += '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #F1F5F9;">';
+            html += '  <div>';
+            html += '    <div style="font-size:13px;font-weight:700;">' + esc(itemM.descricao) + '</div>';
+            html += '    <div style="font-size:11px;color:var(--text-muted);">' + esc(itemM.data) + ' • ' + esc(itemM.categoria) + (itemM.obs ? ' • ' + esc(itemM.obs) : '') + '</div>';
+            html += '  </div>';
+            html += '  <div style="text-align:right;flex-shrink:0;">';
+            html += '    <div style="font-size:13px;font-weight:800;color:var(--danger);">-' + fmtBRL(itemM.valor) + '</div>';
+            html += '    <button type="button" class="write-protected" style="font-size:11px;color:var(--text-muted);text-decoration:underline;margin-top:2px;" data-action="delete-maint" data-id="' + esc(itemM.id) + '">Excluir</button>';
+            html += '  </div>';
+            html += '</div>';
+          }
+        }
+        html += '</div></div>';
+
+        sec.innerHTML = html;
+      }
+
+      function openFilHistoryModal(filId) {
+        var fil = getFilamento(filId);
+        if (!fil) return;
+        var hist = Array.isArray(fil.historicoCompras) ? fil.historicoCompras : [];
+        document.getElementById('filHistModalTitle').textContent = 'Histórico • ' + fil.nome;
+
+        var rowsHtml = '';
+        if (!hist.length) {
+          rowsHtml = '<p style="font-size:13px;color:var(--text-muted);text-align:center;padding:12px;">Nenhum registro encontrado.</p>';
+        } else {
+          for (var i = hist.length - 1; i >= 0; i--) {
+            var h = hist[i];
+            var isCurrent = i === hist.length - 1;
+            rowsHtml += '<div class="history-item">';
+            rowsHtml += '  <div>';
+            rowsHtml += '    <div style="display:flex;align-items:center;gap:6px;">';
+            rowsHtml += '      <strong style="font-size:13px;">' + fmtBRL(h.precoKg) + '/kg</strong>';
+            if (isCurrent) rowsHtml += '      <span class="history-active-tag">VALOR ATIVO</span>';
+            rowsHtml += '    </div>';
+            rowsHtml += '    <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Data: <strong>' + esc(h.dataStr) + '</strong>' + ((Number(h.gramasAdicionadas) || 0) > 0 ? ' • +' + fmtNum(h.gramasAdicionadas, 0) + 'g' : '') + '</div>';
+            rowsHtml += '  </div>';
+            rowsHtml += '  <div style="text-align:right;font-size:11px;color:var(--text-muted);">';
+            rowsHtml += '    <span>' + fmtBRL((Number(h.precoKg) || 0) / 1000 * (1 + Math.max(0, Number(state.params.fatorPerdaFilamento) || 0))) + '/g</span>';
+            rowsHtml += '  </div>';
+            rowsHtml += '</div>';
+          }
+        }
+
+        document.getElementById('filHistModalBody').innerHTML =
+          '<div class="comp-row-sub"><span>Valor atual em uso: <strong>' + fmtBRL(fil.precoKg) + '/kg</strong></span><span>Registros: <strong>' + hist.length + '</strong></span></div>' +
+          rowsHtml;
+
+        document.getElementById('modalFilHistory').classList.add('open');
+      }
+
+      function renderMatriz() {
+        var sec = document.getElementById('tab-matriz');
+        var p = state.params;
+        var consumoPorFil = calcConsumoFilamentos();
+        var pat = calcPatrimonio();
+        var resumo = calcResumoGeral();
+        var reservaDesgaste = pat.minutosTotais * (Number(p.custoMinutoManutencao) || 0);
+        var hasUrl = Boolean(buildCloudEndpoint());
+
+        var html = '';
+
+        html += '<div id="cloudSectionCard" class="card"><div class="card-header-dark"><h2>Sincronização Automática (5s)</h2><button type="button" class="btn-primary" style="height:34px;padding:0 12px;font-size:11px;" data-action="toggle-cloud-editor">' + (ui.cloudEditorOpen ? 'Fechar Banco' : 'Configurar Banco') + '</button></div><div class="card-body section-stack">';
+        html += '  <div class="comp-row-sub">';
+        html += '    <span>Status: <strong>' + (hasUrl ? 'Restrito (' + esc(cloudCfg.room || 'principal') + ')' : 'Somente neste aparelho') + '</strong></span>';
+        html += '    <span>Atualização automática a cada 5s</span>';
+        html += '  </div>';
+
+        if (ui.cloudEditorOpen) {
+          html += '  <div class="grid-2">';
+          html += '    <div><label class="field-label" for="cloudUrlInput">Endereço do Banco (Firebase URL)</label><input id="cloudUrlInput" type="url" class="input-ctrl" placeholder="https://seu-projeto.firebaseio.com" value="' + esc(cloudCfg.url) + '"></div>';
+          html += '    <div><label class="field-label" for="cloudRoomInput">Código da Sala</label><input id="cloudRoomInput" type="text" class="input-ctrl" placeholder="Ex.: Batistela" value="' + esc(cloudCfg.room) + '"></div>';
+          html += '  </div>';
+          html += '  <div><label class="field-label" for="cloudSecretInput">Senha / Chave Secreta (salva só neste aparelho)</label><input id="cloudSecretInput" type="password" class="input-ctrl" placeholder="Digite sua senha secreta" value="' + esc(cloudCfg.secret) + '"></div>';
+          html += '  <button type="button" class="btn-primary" style="width:100%;" data-action="save-cloud-cfg">Salvar Banco e Senha</button>';
+        }
+        html += '</div></div>';
+
+        html += '<div class="card"><div class="card-header-dark"><h2>Parâmetros da Impressora, Energia &amp; Margem</h2><button type="button" class="btn-primary write-protected" style="height:34px;padding:0 12px;font-size:11px;" data-action="save-matrix">Salvar Matriz</button></div><div class="card-body section-stack">';
+        html += '  <div class="grid-2">';
+        html += '    <div><label class="field-label" for="mPotencia">Potência Média (Watts)</label><input id="mPotencia" type="number" min="0" step="1" class="input-ctrl" data-param="potenciaWatts" value="' + p.potenciaWatts + '"></div>';
+        html += '    <div><label class="field-label" for="mTarifa">Tarifa Energia (R$/kWh)</label><input id="mTarifa" type="number" min="0" step="0.01" class="input-ctrl" data-param="tarifaKwh" value="' + p.tarifaKwh + '"></div>';
+        html += '    <div><label class="field-label" for="mPerda">Perda Armazenamento (%)</label><input id="mPerda" type="number" min="0" max="200" step="1" class="input-ctrl" data-param-pct="fatorPerdaFilamento" value="' + (Number(p.fatorPerdaFilamento || 0) * 100) + '"></div>';
+        html += '    <div><label class="field-label" for="mMargem">Margem Desejada (%)</label><input id="mMargem" type="number" min="0" max="500" step="1" class="input-ctrl" data-param-pct="margemDesejada" value="' + (Number(p.margemDesejada || 0) * 100) + '"></div>';
+        html += '    <div><label class="field-label" for="mValorImp">Valor da Impressora (R$)</label><input id="mValorImp" type="number" min="0" step="1" class="input-ctrl" data-param="valorImpressora" value="' + p.valorImpressora + '"></div>';
+        html += '    <div><label class="field-label" for="mVidaUtil">Vida Útil Estimada (horas)</label><input id="mVidaUtil" type="number" min="1" step="50" class="input-ctrl" data-param="vidaUtilHoras" value="' + p.vidaUtilHoras + '"></div>';
+        html += '  </div>';
+        html += '  <div><label class="field-label" for="mCustoMin">Taxa Desgaste / Manutenção (R$/min)</label><input id="mCustoMin" type="number" min="0" step="0.001" class="input-ctrl" data-param="custoMinutoManutencao" value="' + p.custoMinutoManutencao + '"></div>';
+        html += '  <div class="comp-row-sub">';
+        html += '    <span>Reserva Desgaste: <strong>' + fmtBRL(reservaDesgaste) + '</strong></span>';
+        html += '    <span>Consertos Reais: <strong style="color:var(--danger);">' + fmtBRL(resumo.totalManutencao) + '</strong></span>';
+        html += '  </div>';
+        html += '</div></div>';
+
+        html += '<div class="card"><div class="card-header-dark"><h2>Estoque de Filamentos (' + fmtNum(pat.filamentosGramasEstoque, 0) + 'g • ' + fmtBRL(pat.filamentosValorEstoque) + ')</h2></div><div class="card-body section-stack">';
+
+        for (var i = 0; i < state.filamentos.length; i++) {
+          var fil = state.filamentos[i];
+          var comprado = Math.max(0, Number(fil.compradoGramas) || 0);
+          var usado = Math.max(0, Number(consumoPorFil[fil.id]) || 0);
+          var saldoG = Math.max(0, comprado - usado);
+          var valorSaldo = saldoG * getCustoGramaReal(fil);
+          var isLowFil = saldoG <= 200;
+          var histLen = Array.isArray(fil.historicoCompras) ? fil.historicoCompras.length : 0;
+          var isAddingPurchase = ui.openPurchaseFilId === fil.id;
+
+          html += '<div class="fil-card" data-fil-id="' + esc(fil.id) + '">';
+          html += '  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">';
+          html += '    <div style="display:flex;align-items:center;gap:8px;">';
+          html += '      <span class="color-dot" style="width:16px;height:16px;background:' + esc(fil.corHex) + ';"></span>';
+          html += '      <strong style="font-size:14px;">' + esc(fil.nome) + '</strong>';
+          if (isLowFil) html += '      <span class="fil-badge-low">BAIXO</span>';
+          html += '    </div>';
+          html += '    <div style="text-align:right;">';
+          html += '      <div style="font-size:14px;font-weight:800;color:' + (isLowFil ? 'var(--danger)' : 'var(--brand)') + ';">' + fmtNum(saldoG, 0) + 'g</div>';
+          html += '      <div style="font-size:11px;color:var(--text-muted);">' + fmtBRL(valorSaldo) + ' • <strong>' + fmtBRL(fil.precoKg) + '/kg</strong></div>';
+          html += '    </div>';
+          html += '  </div>';
+
+          html += '  <div class="grid-3">';
+          html += '    <div><label class="field-label">Nome</label><input type="text" class="input-ctrl" data-fil-field="nome" value="' + esc(fil.nome) + '"></div>';
+          html += '    <div><label class="field-label">Preço Ativo (R$/kg)</label><input type="number" min="0" step="0.5" class="input-ctrl" data-fil-field="precoKg" value="' + fil.precoKg + '"></div>';
+          html += '    <div><label class="field-label">Comprado (g)</label><input type="number" min="0" step="50" class="input-ctrl" data-fil-field="compradoGramas" value="' + comprado + '"></div>';
+          html += '  </div>';
+
+          html += '  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">';
+          html += '    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">';
+          html += '      <button type="button" class="act-btn act-sell write-protected" style="height:32px;padding:0 10px;" data-action="toggle-fil-purchase" data-id="' + esc(fil.id) + '">' + (isAddingPurchase ? 'Fechar Compra' : '+ Nova Compra / Valor') + '</button>';
+          html += '      <button type="button" class="act-btn act-prod" style="height:32px;padding:0 10px;" data-action="open-fil-history" data-id="' + esc(fil.id) + '">Histórico (' + histLen + ')</button>';
+          html += '    </div>';
+          html += '    <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-muted);">';
+          html += '      <span>Cor: <input type="color" data-fil-field="corHex" value="' + esc(fil.corHex) + '" style="vertical-align:middle;width:26px;height:22px;border:none;background:none;"></span>';
+          html += '      <button type="button" class="act-btn act-sell write-protected" style="height:30px;padding:0 8px;" data-action="repor-fil" data-id="' + esc(fil.id) + '" data-g="1000">+1kg</button>';
+          if (state.filamentos.length > 1) {
+            html += '      <button type="button" class="act-btn act-del write-protected" style="height:30px;padding:0 8px;" data-action="del-fil" data-id="' + esc(fil.id) + '">Excluir</button>';
+          }
+          html += '    </div>';
+          html += '  </div>';
+
+          if (isAddingPurchase) {
+            html += '  <div class="fil-purchase-box">';
+            html += '    <div style="font-size:12px;font-weight:800;color:var(--brand);">Registrar nova compra / valor deste mesmo filamento</div>';
+            html += '    <div class="grid-2">';
+            html += '      <div><label class="field-label" for="newBuyPrice_' + esc(fil.id) + '">Novo Valor Pago (R$/kg)</label><input id="newBuyPrice_' + esc(fil.id) + '" type="number" min="0" step="0.5" class="input-ctrl" value="' + fil.precoKg + '"></div>';
+            html += '      <div><label class="field-label" for="newBuyGrams_' + esc(fil.id) + '">Gramas a Somar (g)</label><input id="newBuyGrams_' + esc(fil.id) + '" type="number" min="0" step="50" class="input-ctrl" value="1000"></div>';
+            html += '    </div>';
+            html += '    <button type="button" class="btn-primary write-protected" style="height:38px;font-size:12px;" data-action="save-fil-purchase" data-id="' + esc(fil.id) + '">Salvar Novo Valor e Registrar no Histórico</button>';
+            html += '  </div>';
+          }
+
+          html += '</div>';
+        }
+
+        html += '<div style="border-top:1px solid var(--border);padding-top:12px;" class="section-stack">';
+        html += '  <div style="font-size:13px;font-weight:800;">Adicionar Novo Filamento / Cor</div>';
+        html += '  <div class="grid-2">';
+        html += '    <div><label class="field-label" for="newFilNome">Nome da Cor / Material</label><input id="newFilNome" type="text" class="input-ctrl" placeholder="Ex.: PLA Laranja Silk"></div>';
+        html += '    <div><label class="field-label" for="newFilPreco">Preço do Rolo (R$/kg)</label><input id="newFilPreco" type="number" min="0" step="0.5" class="input-ctrl" value="115"></div>';
+        html += '  </div>';
+        html += '  <div class="grid-2">';
+        html += '    <div><label class="field-label" for="newFilGramas">Quantidade Inicial (g)</label><input id="newFilGramas" type="number" min="0" step="50" class="input-ctrl" value="1000"></div>';
+        html += '    <div><label class="field-label" for="newFilCor">Cor Visual</label><input id="newFilCor" type="color" class="input-ctrl" value="#F97316" style="padding:4px;"></div>';
+        html += '  </div>';
+        html += '  <button type="button" class="btn-primary write-protected" data-action="add-fil">+ Adicionar Filamento</button>';
+        html += '</div>';
+
+        html += '</div></div>';
+        sec.innerHTML = html;
+      }
+
+      function renderResumo() {
+        var sec = document.getElementById('tab-resumo');
+        var r = calcResumoGeral();
+        var pat = calcPatrimonio();
+
+        var html = '';
+
+        html += '<div class="card"><div class="card-header-dark"><h2>Patrimônio Total Atual</h2><span style="font-size:11px;color:#99F6E4;">' + fmtNum(pat.minutosTotais / 60, 1) + 'h impressas</span></div><div class="card-body section-stack">';
+        html += '  <div style="background:var(--brand-soft);border:1px solid #99F6E4;border-radius:var(--radius-md);padding:12px;display:flex;justify-content:space-between;align-items:center;">';
+        html += '    <div><div style="font-size:11px;font-weight:700;color:var(--brand);">PATRIMÔNIO CONSOLIDADO</div><div style="font-size:11px;color:var(--text-muted);">Impressora residual + Filamentos + Estoque</div></div>';
+        html += '    <div style="font-size:21px;font-weight:800;color:var(--brand);">' + fmtBRL(pat.patrimonioTotal) + '</div>';
+        html += '  </div>';
+        html += '  <div class="grid-3">';
+        html += '    <div class="kpi-card" style="padding:10px;"><span class="kpi-title">Impressora</span><div style="font-size:15px;font-weight:800;margin-top:3px;">' + fmtBRL(pat.impressoraResidual) + '</div><span class="kpi-sub">Compra: ' + fmtBRL(pat.valorImpressoraOriginal) + '</span></div>';
+        html += '    <div class="kpi-card" style="padding:10px;"><span class="kpi-title">Filamentos</span><div style="font-size:15px;font-weight:800;margin-top:3px;">' + fmtBRL(pat.filamentosValorEstoque) + '</div><span class="kpi-sub">' + fmtNum(pat.filamentosGramasEstoque, 0) + 'g livres</span></div>';
+        html += '    <div class="kpi-card" style="padding:10px;"><span class="kpi-title">Peças Prontas</span><div style="font-size:15px;font-weight:800;margin-top:3px;">' + fmtBRL(pat.produtosCustoEstoque) + '</div><span class="kpi-sub">' + pat.pecasEmEstoque + ' un (Venda: ' + fmtBRL(pat.produtosVendaEstoque) + ')</span></div>';
+        html += '  </div>';
+        html += '</div></div>';
+
+        html += '<div class="grid-2">';
+        html += '  <div class="kpi-card"><span class="kpi-title">Faturamento Bruto</span><div class="kpi-value">' + fmtBRL(r.faturamentoBruto) + '</div><span class="kpi-sub">' + r.totalPecasVendidas + ' peças vendidas</span></div>';
+        html += '  <div class="kpi-card brand-border"><span class="kpi-title">Lucro Líquido Real</span><div class="kpi-value" style="color:' + (r.lucroLiquidoReal >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + fmtBRL(r.lucroLiquidoReal) + '</div><span class="kpi-sub">Após CPV, refugos e consertos</span></div>';
+        html += '  <div class="kpi-card danger-border"><span class="kpi-title">Refugos &amp; Testes</span><div class="kpi-value" style="color:var(--danger);">-' + fmtBRL(r.totalRefugos) + '</div><span class="kpi-sub">Prejuízo de perdas</span></div>';
+        html += '  <div class="kpi-card danger-border"><span class="kpi-title">Manutenção / Consertos</span><div class="kpi-value" style="color:var(--danger);">-' + fmtBRL(r.totalManutencao) + '</div><span class="kpi-sub">CPV: ' + fmtBRL(r.cpv) + '</span></div>';
+        html += '</div>';
+
+        html += '<div class="card"><div class="card-header-dark"><h2>Custo vs. Preço de Venda por Projeto</h2></div><div class="card-body">';
+        if (!state.projetos.length) {
+          html += '<p style="font-size:13px;color:var(--text-muted);">Cadastre projetos para visualizar o comparativo.</p>';
+        } else {
+          var maxVal = 1;
+          for (var i = 0; i < state.projetos.length; i++) {
+            var ci = calcProjeto(state.projetos[i]);
+            if (ci.precoPraticado > maxVal) maxVal = ci.precoPraticado;
+            if (ci.custoUnitario > maxVal) maxVal = ci.custoUnitario;
+          }
+          for (var j = 0; j < state.projetos.length; j++) {
+            var prj = state.projetos[j];
+            var cj = calcProjeto(prj);
+            var wCost = Math.min(100, (cj.custoUnitario / maxVal) * 100);
+            var wPrice = Math.min(100, (cj.precoPraticado / maxVal) * 100);
+            html += '<div class="chart-bar-item">';
+            html += '  <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;"><span>' + esc(prj.codigo) + ' • ' + esc(prj.descricao) + '</span><span>Venda: ' + fmtBRL(cj.precoPraticado) + '</span></div>';
+            html += '  <div class="bar-track"><div class="bar-fill-cost" style="width:' + wCost + '%;"></div></div>';
+            html += '  <div class="bar-track"><div class="bar-fill-price" style="width:' + wPrice + '%;"></div></div>';
+            html += '  <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:3px;"><span>Custo: ' + fmtBRL(cj.custoUnitario) + '</span><span>Lucro: ' + fmtBRL(cj.lucroUnitario) + '</span></div>';
+            html += '</div>';
+          }
+        }
+        html += '</div></div>';
+
+        html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">';
+        html += '  <button type="button" class="btn-primary" data-action="open-backup">Backup / Restaurar JSON</button>';
+        html += '  <button type="button" class="btn-secondary" data-action="export-csv">Exportar CSV (Excel)</button>';
+        html += '</div>';
+
+        sec.innerHTML = html;
+      }
+
+      function refreshSaleModalPreview() {
+        var proj = null;
+        for (var i = 0; i < state.projetos.length; i++) {
+          if (state.projetos[i].id === ui.saleModal.projId) {
+            proj = state.projetos[i];
+            break;
+          }
+        }
+        if (!proj) return;
+        var calc = calcProjeto(proj);
+        var qtdInput = document.getElementById('movQtdInput');
+        var discInput = document.getElementById('saleDiscValInput');
+        var qtd = Math.max(1, Math.floor(Number(qtdInput && qtdInput.value) || 1));
+        var dVal = Math.max(0, Number(discInput && discInput.value) || 0);
+        ui.saleModal.discVal = dVal;
+
+        var sim = calcVendaComDesconto(calc, qtd, ui.saleModal.discType, dVal);
+        var elSub = document.getElementById('saleSubtotalVal');
+        var elDisc = document.getElementById('saleDiscVal');
+        var elTotal = document.getElementById('saleTotalVal');
+        var elLucro = document.getElementById('saleLucroVal');
+
+        if (elSub) elSub.textContent = fmtBRL(sim.subtotal);
+        if (elDisc) elDisc.textContent = '-' + fmtBRL(sim.descontoReais);
+        if (elTotal) elTotal.textContent = fmtBRL(sim.totalFinal);
+        if (elLucro) {
+          elLucro.textContent = fmtBRL(sim.lucroVenda);
+          elLucro.style.color = sim.lucroVenda >= 0 ? 'var(--success)' : 'var(--danger)';
+        }
+      }
+
+      function renderSaleModalContent(proj, calc) {
+        var t = ui.saleModal.discType;
+        var v = ui.saleModal.discVal;
+        var sim = calcVendaComDesconto(calc, 1, t, v);
+        var discLabel = t === 'percent' ? 'Desconto (%)' : 'Desconto (R$)';
+        var discMax = t === 'percent' ? '100' : String((calc.precoPraticado * 1).toFixed(2));
+        var discStep = t === 'percent' ? '0.5' : '0.01';
+
+        return (
+          '<div style="font-size:13px;font-weight:700;">' + esc(proj.descricao) + '</div>' +
+          '<div style="font-size:12px;color:var(--text-muted);">Estoque atual: <strong>' + calc.estoqueAtual + ' un</strong> • Preço unit.: <strong>' + fmtBRL(calc.precoPraticado) + '</strong></div>' +
+          '<div><label class="field-label" for="movQtdInput">Quantidade (unidades)</label><input id="movQtdInput" type="number" min="1" step="1" class="input-ctrl" value="1"></div>' +
+          '<div>' +
+          '  <label class="field-label">Tipo de Desconto</label>' +
+          '  <div class="discount-type-grid">' +
+          '    <button type="button" class="discount-type-btn ' + (t === 'none' ? 'active' : '') + '" data-action="sale-disc-type" data-dtype="none">Sem Desconto</button>' +
+          '    <button type="button" class="discount-type-btn ' + (t === 'value' ? 'active' : '') + '" data-action="sale-disc-type" data-dtype="value">Valor (R$)</button>' +
+          '    <button type="button" class="discount-type-btn ' + (t === 'percent' ? 'active' : '') + '" data-action="sale-disc-type" data-dtype="percent">Porcentagem (%)</button>' +
+          '  </div>' +
+          '</div>' +
+          (t !== 'none'
+            ? '<div><label class="field-label" for="saleDiscValInput">' + discLabel + '</label><input id="saleDiscValInput" type="number" min="0" max="' + discMax + '" step="' + discStep + '" class="input-ctrl" placeholder="0" value="' + (v > 0 ? v : '') + '"></div>'
+            : '') +
+          '<div class="sale-preview-box">' +
+          '  <div class="sale-preview-row"><span style="color:var(--text-muted);">Subtotal</span><strong id="saleSubtotalVal">' + fmtBRL(sim.subtotal) + '</strong></div>' +
+          '  <div class="sale-preview-row"><span style="color:var(--text-muted);">Desconto</span><strong id="saleDiscVal" style="color:var(--danger);">-' + fmtBRL(sim.descontoReais) + '</strong></div>' +
+          '  <div class="sale-preview-row" style="border-top:1px solid var(--border);padding-top:5px;margin-top:2px;"><span style="font-weight:700;">Total a Receber</span><strong id="saleTotalVal" style="font-size:15px;color:var(--brand);">' + fmtBRL(sim.totalFinal) + '</strong></div>' +
+          '  <div class="sale-preview-row"><span style="color:var(--text-muted);">Lucro Estimado</span><strong id="saleLucroVal" style="color:' + (sim.lucroVenda >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + fmtBRL(sim.lucroVenda) + '</strong></div>' +
+          '</div>' +
+          '<button type="button" class="btn-primary write-protected" data-action="confirm-mov" data-id="' + esc(proj.id) + '" data-mode="vender">Confirmar Venda</button>'
+        );
+      }
+
+      function openMovModal(projId, mode) {
+        if (!guardWriteAction(false)) return;
+        var proj = null;
+        for (var i = 0; i < state.projetos.length; i++) {
+          if (state.projetos[i].id === projId) {
+            proj = state.projetos[i];
+            break;
+          }
+        }
+        if (!proj) return;
+        var calc = calcProjeto(proj);
+        document.getElementById('movModalTitle').textContent = (mode === 'produzir' ? 'Registrar Produção' : 'Registrar Venda') + ' • ' + proj.codigo;
+
+        var body = document.getElementById('movModalBody');
+        if (mode === 'vender') {
+          ui.saleModal.projId = proj.id;
+          ui.saleModal.discType = 'none';
+          ui.saleModal.discVal = 0;
+          body.innerHTML = renderSaleModalContent(proj, calc);
+        } else {
+          ui.saleModal.projId = null;
+          body.innerHTML =
+            '<div style="font-size:13px;font-weight:700;">' + esc(proj.descricao) + '</div>' +
+            '<div style="font-size:12px;color:var(--text-muted);">Estoque atual: <strong>' + calc.estoqueAtual + ' un</strong> • Preço unit.: <strong>' + fmtBRL(calc.precoPraticado) + '</strong></div>' +
+            '<div><label class="field-label" for="movQtdInput">Quantidade (unidades)</label><input id="movQtdInput" type="number" min="1" step="1" class="input-ctrl" value="1"></div>' +
+            '<button type="button" class="btn-primary write-protected" data-action="confirm-mov" data-id="' + esc(proj.id) + '" data-mode="produzir">Confirmar Produção</button>';
+        }
+
+        document.getElementById('modalMov').classList.add('open');
+        applyWriteLockUI();
+        setTimeout(function () {
+          var inp = document.getElementById('movQtdInput');
+          if (inp) inp.focus();
+        }, 80);
+      }
+
+      function openBackupModal() {
+        var jsonText = JSON.stringify(state, null, 2);
+        var body = document.getElementById('backupModalBody');
+        body.innerHTML =
+          '<p style="font-size:12px;color:var(--text-muted);">Copie o código abaixo para guardar ou enviar para a outra pessoa, ou cole um JSON válido para restaurar os dados neste aparelho.</p>' +
+          '<div style="display:flex;gap:8px;">' +
+          '  <button type="button" class="btn-primary" style="flex:1;" data-action="copy-json">Copiar JSON</button>' +
+          '  <button type="button" class="btn-danger write-protected" data-action="restore-json">Restaurar Colado</button>' +
+          '</div>' +
+          '<textarea id="backupJsonTextarea" class="input-ctrl" style="height:240px;padding:10px;font-size:12px !important;font-family:monospace;">' + esc(jsonText) + '</textarea>';
+        document.getElementById('modalBackup').classList.add('open');
+        applyWriteLockUI();
+      }
+
+      function exportCSV() {
+        var lines = ['Codigo;Descricao;Tempo_Min;Custo_Unit;Preco_Venda;Lucro_Unit;Produzidos;Vendidos;Estoque'];
+        for (var i = 0; i < state.projetos.length; i++) {
+          var p = state.projetos[i];
+          var c = calcProjeto(p);
+          lines.push([
+            p.codigo,
+            '"' + String(p.descricao || '').replace(/"/g, '""') + '"',
+            p.tempoMin,
+            c.custoUnitario.toFixed(2).replace('.', ','),
+            c.precoPraticado.toFixed(2).replace('.', ','),
+            c.lucroUnitario.toFixed(2).replace('.', ','),
+            c.qtdProd,
+            c.qtdVend,
+            c.estoqueAtual
+          ].join(';'));
+        }
+        var csv = lines.join('\n');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(csv).catch(function () {});
+        }
+        openBackupModal();
+        var ta = document.getElementById('backupJsonTextarea');
+        if (ta) ta.value = csv;
+        showToast('CSV gerado (e copiado se permitido)!');
+      }
+
+      function renderAll() {
+        var tabs = ['catalogo', 'refugos', 'manutencao', 'matriz', 'resumo'];
+        var subtitles = {
+          catalogo: 'Catálogo & Estoque',
+          refugos: 'Refugos & Testes',
+          manutencao: 'Manutenção & Consertos',
+          matriz: 'Matriz de Custos & Nuvem',
+          resumo: 'Resumo & Patrimônio'
+        };
+
+        for (var i = 0; i < tabs.length; i++) {
+          var t = tabs[i];
+          var el = document.getElementById('tab-' + t);
+          if (!el) continue;
+          if (!ui.wizard.open && ui.activeTab === t) {
+            el.classList.remove('hidden');
+          } else {
+            el.classList.add('hidden');
+          }
+        }
+
+        var fab = document.getElementById('fabNewProject');
+        if (fab) {
+          if (!ui.wizard.open && ui.activeTab === 'catalogo') {
+            fab.classList.remove('hidden');
+          } else {
+            fab.classList.add('hidden');
+          }
+        }
+
+        var navItems = document.querySelectorAll('.nav-item, .desktop-nav-btn');
+        for (var n = 0; n < navItems.length; n++) {
+          var itemTab = navItems[n].getAttribute('data-tab');
+          if (!ui.wizard.open && itemTab === ui.activeTab) {
+            navItems[n].classList.add('active');
+          } else {
+            navItems[n].classList.remove('active');
+          }
+        }
+
+        var subEl = document.getElementById('headerSubtitle');
+        if (subEl) {
+          subEl.textContent = ui.wizard.open ? 'Assistente de Projeto' : (subtitles[ui.activeTab] || 'Gestor 3D Pro');
+        }
+
+        renderWizard();
+
+        if (!ui.wizard.open) {
+          if (ui.activeTab === 'catalogo') renderCatalogo();
+          else if (ui.activeTab === 'refugos') renderRefugos();
+          else if (ui.activeTab === 'manutencao') renderManutencao();
+          else if (ui.activeTab === 'matriz') renderMatriz();
+          else if (ui.activeTab === 'resumo') renderResumo();
+        }
+
+        updateStatusPill();
+      }
+
+      document.addEventListener('input', function (ev) {
+        var target = ev.target;
+        if (!target) return;
+
+        if (target.id === 'catalogSearchInput') {
+          ui.search = target.value;
+          var cards = document.querySelectorAll('#tab-catalogo .project-card');
+          var q = ui.search.trim().toLowerCase();
+          for (var i = 0; i < cards.length; i++) {
+            var txt = cards[i].textContent.toLowerCase();
+            cards[i].style.display = (!q || txt.indexOf(q) !== -1) ? '' : 'none';
+          }
+          return;
+        }
+
+        if (target.id === 'movQtdInput' || target.id === 'saleDiscValInput') {
+          refreshSaleModalPreview();
+          return;
+        }
+
+        if (ui.wizard.open && ui.wizard.step === 3) {
+          refreshWizardStep3Preview();
+        }
+
+        if (ui.activeTab === 'refugos') {
+          var row = target.closest('[data-scrap-comp-row]');
+          if (row) {
+            var rIdx = parseInt(row.getAttribute('data-scrap-comp-row'), 10);
+            var field = target.getAttribute('data-scrap-field');
+            if (ui.scrapForm.composicao[rIdx] && field) {
+              ui.scrapForm.composicao[rIdx][field] = field === 'filamentoId' ? target.value : Math.max(0, Number(target.value) || 0);
+            }
+          }
+          if (target.id === 'scrapTempoInput') {
+            ui.scrapForm.tempoMin = Math.max(0, Number(target.value) || 0);
+          }
+          if (target.id === 'scrapQtdInput') {
+            ui.scrapForm.qtdPecas = Math.max(1, Math.floor(Number(target.value) || 1));
+          }
+          if (target.id === 'scrapMotivoInput') {
+            ui.scrapForm.motivo = target.value;
+          }
+          var prev = previewScrapCost();
+          var prevEl = document.getElementById('scrapPreviewVal');
+          if (prevEl) prevEl.textContent = fmtBRL(prev.custo);
+        }
+      });
+
+      document.addEventListener('change', function (ev) {
+        var target = ev.target;
+        if (!target) return;
+
+        if (ui.wizard.open && ui.wizard.step === 2) {
+          var row = target.closest('[data-comp-row]');
+          if (row && target.getAttribute('data-comp-field') === 'filamentoId') {
+            syncDraftFromDOM();
+            renderWizard();
+          }
+        }
+
+        if (ui.activeTab === 'refugos') {
+          if (target.id === 'scrapProjSelect') {
+            ui.scrapForm.projetoId = target.value;
+            if (ui.scrapForm.mode === 'falha') {
+              loadFailureFromProject(target.value);
+            }
+            renderRefugos();
+          } else if (target.closest('[data-scrap-comp-row]')) {
+            var sRow = target.closest('[data-scrap-comp-row]');
+            var idx = parseInt(sRow.getAttribute('data-scrap-comp-row'), 10);
+            var fld = target.getAttribute('data-scrap-field');
+            if (ui.scrapForm.composicao[idx] && fld) {
+              ui.scrapForm.composicao[idx][fld] = fld === 'filamentoId' ? target.value : Math.max(0, Number(target.value) || 0);
+            }
+            var pv = previewScrapCost();
+            var pvEl = document.getElementById('scrapPreviewVal');
+            if (pvEl) pvEl.textContent = fmtBRL(pv.custo);
+          }
+        }
+      });
+
+      document.addEventListener('click', function (ev) {
+        var btn = ev.target.closest('[data-action]');
+        if (!btn) return;
+        var action = btn.getAttribute('data-action');
+
+        if (action === 'retry-cloud-sync') {
+          syncWithCloud(true);
+          return;
+        }
+
+        if (action === 'go-cloud-settings') {
+          ui.wizard.open = false;
+          ui.wizard.draft = null;
+          ui.wizard.editingId = null;
+          ui.activeTab = 'matriz';
+          ui.cloudEditorOpen = true;
+          renderAll();
+          setTimeout(function () {
+            var inp = document.getElementById('cloudUrlInput');
+            if (inp) inp.focus();
+          }, 80);
+          return;
+        }
+
+        if (action === 'toggle-cloud-editor') {
+          ui.cloudEditorOpen = !ui.cloudEditorOpen;
+          renderMatriz();
+          if (ui.cloudEditorOpen) {
+            setTimeout(function () {
+              var inp = document.getElementById('cloudUrlInput');
+              if (inp) inp.focus();
+            }, 60);
+          }
+          return;
+        }
+
+        if (action === 'save-cloud-cfg') {
+          var uEl = document.getElementById('cloudUrlInput');
+          var rEl = document.getElementById('cloudRoomInput');
+          var sEl = document.getElementById('cloudSecretInput');
+          cloudCfg.url = uEl ? uEl.value.trim() : '';
+          cloudCfg.room = (rEl && rEl.value.trim()) ? rEl.value.trim() : 'principal';
+          cloudCfg.secret = sEl ? sEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '') : '';
+          saveCloudCfg();
+          if (!cloudCfg.url || !cloudCfg.secret) {
+            cloudStatus = 'idle';
+            updateStatusPill();
+            showToast('Informe a URL do banco e a senha para sincronizar.');
+            return;
+          }
+          syncWithCloud(true);
+          return;
+        }
+
+        if (action === 'set-tab') {
+          ui.wizard.open = false;
+          ui.wizard.draft = null;
+          ui.wizard.editingId = null;
+          ui.activeTab = btn.getAttribute('data-tab') || 'catalogo';
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+
+        if (action === 'open-wizard-new') {
+          openWizard(null);
+          return;
+        }
+
+        if (action === 'edit-project') {
+          openWizard(btn.getAttribute('data-id'));
+          return;
+        }
+
+        if (action === 'wizard-cancel') {
+          closeWizard();
+          return;
+        }
+
+        if (action === 'wizard-goto') {
+          syncDraftFromDOM();
+          var targetStep = parseInt(btn.getAttribute('data-step'), 10) || 1;
+          ui.wizard.step = targetStep;
+          renderWizard();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+
+        if (action === 'wizard-save-step1') {
+          saveDraftToState(false);
+          return;
+        }
+
+        if (action === 'wizard-next-to-2') {
+          if (saveDraftToState(false)) {
+            ui.wizard.step = 2;
+            renderWizard();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+          return;
+        }
+
+        if (action === 'wizard-add-color') {
+          syncDraftFromDOM();
+          if (ui.wizard.draft) {
+            var nextFil = state.filamentos[ui.wizard.draft.composicao.length % state.filamentos.length];
+            ui.wizard.draft.composicao.push({
+              filamentoId: nextFil ? nextFil.id : 'fil-1',
+              gramasPeca: 15,
+              gramasPurga: 5
+            });
+          }
+          renderWizard();
+          return;
+        }
+
+        if (action === 'wizard-remove-color') {
+          syncDraftFromDOM();
+          var rmIdx = parseInt(btn.getAttribute('data-idx'), 10);
+          if (ui.wizard.draft && ui.wizard.draft.composicao.length > 1 && !isNaN(rmIdx)) {
+            ui.wizard.draft.composicao.splice(rmIdx, 1);
+          }
+          renderWizard();
+          return;
+        }
+
+        if (action === 'wizard-next-to-3') {
+          if (saveDraftToState(false)) {
+            ui.wizard.step = 3;
+            renderWizard();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+          return;
+        }
+
+        if (action === 'wizard-apply-suggested') {
+          syncDraftFromDOM();
+          if (ui.wizard.draft) {
+            var cSug = calcProjeto(ui.wizard.draft);
+            ui.wizard.draft.precoVenda = Number(cSug.precoSugerido.toFixed(2));
+          }
+          renderWizard();
+          showToast('Preço sugerido aplicado!');
+          return;
+        }
+
+        if (action === 'wizard-finish-save') {
+          saveDraftToState(true);
+          return;
+        }
+
+        if (action === 'toggle-low-stock') {
+          ui.onlyLowStock = !ui.onlyLowStock;
+          renderCatalogo();
+          return;
+        }
+
+        if (action === 'open-mov') {
+          openMovModal(btn.getAttribute('data-id'), btn.getAttribute('data-mode'));
+          return;
+        }
+
+        if (action === 'sale-disc-type') {
+          var qtdEl = document.getElementById('movQtdInput');
+          var curQtd = Math.max(1, Math.floor(Number(qtdEl && qtdEl.value) || 1));
+          ui.saleModal.discType = btn.getAttribute('data-dtype') || 'none';
+          if (ui.saleModal.discType === 'none') ui.saleModal.discVal = 0;
+
+          var sProj = null;
+          for (var sp = 0; sp < state.projetos.length; sp++) {
+            if (state.projetos[sp].id === ui.saleModal.projId) {
+              sProj = state.projetos[sp];
+              break;
+            }
+          }
+          if (sProj) {
+            document.getElementById('movModalBody').innerHTML = renderSaleModalContent(sProj, calcProjeto(sProj));
+            var newQtdEl = document.getElementById('movQtdInput');
+            if (newQtdEl) newQtdEl.value = String(curQtd);
+            refreshSaleModalPreview();
+            var dInp = document.getElementById('saleDiscValInput');
+            if (dInp) dInp.focus();
+          }
+          return;
+        }
+
+        if (action === 'close-mov') {
+          ui.saleModal.projId = null;
+          document.getElementById('modalMov').classList.remove('open');
+          return;
+        }
+
+        if (action === 'confirm-mov') {
+          if (!guardWriteAction(false)) return;
+          var mId = btn.getAttribute('data-id');
+          var mMode = btn.getAttribute('data-mode');
+          var qtdInput = document.getElementById('movQtdInput');
+          var qtd = Math.max(1, Math.floor(Number(qtdInput && qtdInput.value) || 1));
+
+          for (var i = 0; i < state.projetos.length; i++) {
+            if (state.projetos[i].id === mId) {
+              var prj = state.projetos[i];
+              var cNow = calcProjeto(prj);
+              if (mMode === 'produzir') {
+                prj.qtdProduzida = (Number(prj.qtdProduzida) || 0) + qtd;
+                persistState();
+                showToast('+' + qtd + ' un produzida(s) em ' + prj.codigo);
+              } else {
+                if (qtd > cNow.estoqueAtual) {
+                  showToast('Estoque insuficiente (' + cNow.estoqueAtual + ' un)');
+                  return;
+                }
+                var dValInput = document.getElementById('saleDiscValInput');
+                var dValNum = Math.max(0, Number(dValInput && dValInput.value) || 0);
+                var simVenda = calcVendaComDesconto(cNow, qtd, ui.saleModal.discType, dValNum);
+
+                prj.qtdVendida = (Number(prj.qtdVendida) || 0) + qtd;
+                prj.faturamentoVendas = cNow.faturamentoTotal + simVenda.totalFinal;
+                persistState();
+                showToast(
+                  qtd + ' un vendida(s) de ' + prj.codigo +
+                  (simVenda.descontoReais > 0 ? ' (desc. ' + fmtBRL(simVenda.descontoReais) + ')' : '')
+                );
+              }
+              break;
+            }
+          }
+          ui.saleModal.projId = null;
+          document.getElementById('modalMov').classList.remove('open');
+          renderAll();
+          return;
+        }
+
+        if (action === 'quick-scrap') {
+          if (!guardWriteAction(false)) return;
+          ui.scrapForm.mode = 'estoque';
+          ui.scrapForm.projetoId = btn.getAttribute('data-id') || '';
+          ui.scrapForm.qtdPecas = 1;
+          ui.activeTab = 'refugos';
+          renderAll();
+          return;
+        }
+
+        if (action === 'delete-project') {
+          if (!guardWriteAction(false)) return;
+          var delId = btn.getAttribute('data-id');
+          askConfirm('Excluir projeto?', 'Esta ação remove o projeto do catálogo e sincroniza nos aparelhos. Deseja continuar?', function () {
+            if (!guardWriteAction(false)) return;
+            state.projetos = state.projetos.filter(function (p) { return p.id !== delId; });
+            state.updatedAt = Date.now();
+            saveLocalOnly();
+            renderAll();
+            showToast('Projeto excluído.');
+            if (buildCloudEndpoint()) {
+              clearTimeout(cloudPushTimer);
+              cloudPushTimer = null;
+              pushToCloud(true);
+            }
+          });
+          return;
+        }
+
+        if (action === 'scrap-mode') {
+          ui.scrapForm.mode = btn.getAttribute('data-mode') || 'estoque';
+          if (ui.scrapForm.mode === 'falha' && ui.scrapForm.projetoId) {
+            loadFailureFromProject(ui.scrapForm.projetoId);
+          }
+          renderRefugos();
+          return;
+        }
+
+        if (action === 'scrap-add-color') {
+          var f0 = state.filamentos[0] ? state.filamentos[0].id : 'fil-1';
+          ui.scrapForm.composicao.push({ filamentoId: f0, gramasPeca: 10, gramasPurga: 0 });
+          renderRefugos();
+          return;
+        }
+
+        if (action === 'scrap-remove-color') {
+          var sIdx = parseInt(btn.getAttribute('data-idx'), 10);
+          if (ui.scrapForm.composicao.length > 1 && !isNaN(sIdx)) {
+            ui.scrapForm.composicao.splice(sIdx, 1);
+          }
+          renderRefugos();
+          return;
+        }
+
+        if (action === 'save-scrap') {
+          if (!guardWriteAction(false)) return;
+          var motivoEl = document.getElementById('scrapMotivoInput');
+          var motivoTxt = motivoEl ? motivoEl.value.trim() : ui.scrapForm.motivo;
+
+          if (ui.scrapForm.mode === 'estoque') {
+            var qInput = document.getElementById('scrapQtdInput');
+            var qtdRef = Math.max(1, Math.floor(Number(qInput && qInput.value) || 1));
+            var targetProj = null;
+            for (var pIdx = 0; pIdx < state.projetos.length; pIdx++) {
+              if (state.projetos[pIdx].id === ui.scrapForm.projetoId) {
+                targetProj = state.projetos[pIdx];
+                break;
+              }
+            }
+            if (!targetProj) return;
+            var cTarget = calcProjeto(targetProj);
+            if (qtdRef > cTarget.estoqueAtual) {
+              showToast('Estoque disponível: ' + cTarget.estoqueAtual + ' un');
+              return;
+            }
+            state.refugos.unshift({
+              id: 'ref-' + Date.now(),
+              tipo: 'estoque',
+              projetoId: targetProj.id,
+              qtdPecas: qtdRef,
+              custoPrejuizo: qtdRef * cTarget.custoUnitario,
+              titulo: 'Refugo ' + qtdRef + 'x ' + targetProj.codigo + ' - ' + targetProj.descricao,
+              motivo: motivoTxt,
+              dataStr: new Date().toLocaleDateString('pt-BR')
+            });
+          } else {
+            var tInput = document.getElementById('scrapTempoInput');
+            var tMinSave = Math.max(0, Number(tInput && tInput.value) || 0);
+            var compCalcSave = calcComposicaoCosts(ui.scrapForm.composicao);
+            var enSave = (tMinSave / 60) * ((Number(state.params.potenciaWatts) || 0) / 1000) * (Number(state.params.tarifaKwh) || 0);
+            var desSave = tMinSave * (Number(state.params.custoMinutoManutencao) || 0);
+            var totalFalha = compCalcSave.custoFilamento + enSave + desSave;
+
+            state.refugos.unshift({
+              id: 'ref-' + Date.now(),
+              tipo: 'falha',
+              projetoId: ui.scrapForm.projetoId || '',
+              tempoMin: tMinSave,
+              composicao: ui.scrapForm.composicao.map(function (x) {
+                return {
+                  filamentoId: x.filamentoId,
+                  gramasPeca: Math.max(0, Number(x.gramasPeca) || 0),
+                  gramasPurga: Math.max(0, Number(x.gramasPurga) || 0)
+                };
+              }),
+              custoPrejuizo: totalFalha,
+              titulo: 'Falha / Teste (' + fmtNum(compCalcSave.gramasTotal, 0) + 'g • ' + tMinSave + ' min)',
+              motivo: motivoTxt,
+              dataStr: new Date().toLocaleDateString('pt-BR')
+            });
+          }
+
+          ui.scrapForm.motivo = '';
+          persistState();
+          renderRefugos();
+          showToast('Refugo registrado!');
+          return;
+        }
+
+        if (action === 'delete-scrap') {
+          if (!guardWriteAction(false)) return;
+          var refId = btn.getAttribute('data-id');
+          state.refugos = state.refugos.filter(function (item) { return item.id !== refId; });
+          persistState();
+          renderRefugos();
+          showToast('Lançamento estornado.');
+          return;
+        }
+
+        if (action === 'save-maint') {
+          if (!guardWriteAction(false)) return;
+          var dEl = document.getElementById('maintDataInput');
+          var cEl = document.getElementById('maintCatSelect');
+          var descEl = document.getElementById('maintDescInput');
+          var valEl = document.getElementById('maintValorInput');
+          var obsEl = document.getElementById('maintObsInput');
+
+          var valNum = Math.max(0, Number(valEl && valEl.value) || 0);
+          var descTxt = descEl ? descEl.value.trim() : '';
+          if (!descTxt || valNum <= 0) {
+            showToast('Informe a descrição e o valor do gasto.');
+            return;
+          }
+
+          state.manutencoes.unshift({
+            id: 'mnt-' + Date.now(),
+            data: (dEl && dEl.value) || new Date().toISOString().slice(0, 10),
+            categoria: (cEl && cEl.value) || 'Conserto',
+            descricao: descTxt,
+            valor: valNum,
+            obs: obsEl ? obsEl.value.trim() : ''
+          });
+
+          ui.maintForm.descricao = '';
+          ui.maintForm.valor = '';
+          ui.maintForm.obs = '';
+          persistState();
+          renderManutencao();
+          showToast('Gasto de manutenção salvo!');
+          return;
+        }
+
+        if (action === 'delete-maint') {
+          if (!guardWriteAction(false)) return;
+          var mntId = btn.getAttribute('data-id');
+          state.manutencoes = state.manutencoes.filter(function (m) { return m.id !== mntId; });
+          persistState();
+          renderManutencao();
+          showToast('Gasto excluído.');
+          return;
+        }
+
+        if (action === 'save-matrix') {
+          if (!guardWriteAction(false)) return;
+          var pInputs = document.querySelectorAll('#tab-matriz [data-param]');
+          for (var pi = 0; pi < pInputs.length; pi++) {
+            var pKey = pInputs[pi].getAttribute('data-param');
+            state.params[pKey] = Math.max(0, Number(pInputs[pi].value) || 0);
+          }
+          var pctInputs = document.querySelectorAll('#tab-matriz [data-param-pct]');
+          for (var pc = 0; pc < pctInputs.length; pc++) {
+            var pcKey = pctInputs[pc].getAttribute('data-param-pct');
+            state.params[pcKey] = Math.max(0, (Number(pctInputs[pc].value) || 0) / 100);
+          }
+
+          var fCards = document.querySelectorAll('#tab-matriz .fil-card[data-fil-id]');
+          for (var fc = 0; fc < fCards.length; fc++) {
+            var fId = fCards[fc].getAttribute('data-fil-id');
+            var filObj = null;
+            for (var fi = 0; fi < state.filamentos.length; fi++) {
+              if (state.filamentos[fi].id === fId) {
+                filObj = state.filamentos[fi];
+                break;
+              }
+            }
+            if (!filObj) continue;
+            var nInp = fCards[fc].querySelector('[data-fil-field="nome"]');
+            var prInp = fCards[fc].querySelector('[data-fil-field="precoKg"]');
+            var cpInp = fCards[fc].querySelector('[data-fil-field="compradoGramas"]');
+            var hexInp = fCards[fc].querySelector('[data-fil-field="corHex"]');
+            if (nInp && nInp.value.trim()) filObj.nome = nInp.value.trim();
+            if (prInp) filObj.precoKg = Math.max(0, Number(prInp.value) || 0);
+            if (cpInp) filObj.compradoGramas = Math.max(0, Number(cpInp.value) || 0);
+            if (hexInp) filObj.corHex = hexInp.value;
+          }
+
+          persistState();
+          renderMatriz();
+          showToast('Matriz e estoque de filamentos salvos!');
+          return;
+        }
+
+        if (action === 'toggle-fil-purchase') {
+          if (!guardWriteAction(false)) return;
+          var tfId = btn.getAttribute('data-id');
+          ui.openPurchaseFilId = ui.openPurchaseFilId === tfId ? null : tfId;
+          renderMatriz();
+          return;
+        }
+
+        if (action === 'save-fil-purchase') {
+          if (!guardWriteAction(false)) return;
+          var spId = btn.getAttribute('data-id');
+          var prInput = document.getElementById('newBuyPrice_' + spId);
+          var grInput = document.getElementById('newBuyGrams_' + spId);
+          var novoPreco = Math.max(0, Number(prInput && prInput.value) || 0);
+          var gramasSoma = Math.max(0, Number(grInput && grInput.value) || 0);
+
+          for (var spi = 0; spi < state.filamentos.length; spi++) {
+            if (state.filamentos[spi].id === spId) {
+              var targetFil = state.filamentos[spi];
+              targetFil.precoKg = novoPreco;
+              targetFil.compradoGramas = (Number(targetFil.compradoGramas) || 0) + gramasSoma;
+              if (!Array.isArray(targetFil.historicoCompras)) {
+                targetFil.historicoCompras = [];
+              }
+              targetFil.historicoCompras.push({
+                id: 'hc-' + Date.now(),
+                dataStr: formatNowDateTime(),
+                precoKg: novoPreco,
+                gramasAdicionadas: gramasSoma
+              });
+              break;
+            }
+          }
+
+          ui.openPurchaseFilId = null;
+          persistState();
+          renderMatriz();
+          showToast('Novo valor (' + fmtBRL(novoPreco) + '/kg) salvo no histórico!');
+          return;
+        }
+
+        if (action === 'open-fil-history') {
+          openFilHistoryModal(btn.getAttribute('data-id'));
+          return;
+        }
+
+        if (action === 'close-fil-history') {
+          document.getElementById('modalFilHistory').classList.remove('open');
+          return;
+        }
+
+        if (action === 'repor-fil') {
+          if (!guardWriteAction(false)) return;
+          var rfId = btn.getAttribute('data-id');
+          var addG = Math.max(0, Number(btn.getAttribute('data-g')) || 0);
+          for (var rfi = 0; rfi < state.filamentos.length; rfi++) {
+            if (state.filamentos[rfi].id === rfId) {
+              var rFil = state.filamentos[rfi];
+              rFil.compradoGramas = (Number(rFil.compradoGramas) || 0) + addG;
+              if (!Array.isArray(rFil.historicoCompras)) rFil.historicoCompras = [];
+              rFil.historicoCompras.push({
+                id: 'hc-' + Date.now(),
+                dataStr: formatNowDateTime(),
+                precoKg: Number(rFil.precoKg) || 0,
+                gramasAdicionadas: addG
+              });
+              break;
+            }
+          }
+          persistState();
+          renderMatriz();
+          showToast('+' + addG + 'g adicionados e registrados no histórico!');
+          return;
+        }
+
+        if (action === 'del-fil') {
+          if (!guardWriteAction(false)) return;
+          var dfId = btn.getAttribute('data-id');
+          if (state.filamentos.length <= 1) return;
+          state.filamentos = state.filamentos.filter(function (f) { return f.id !== dfId; });
+          persistState();
+          renderMatriz();
+          showToast('Filamento removido.');
+          return;
+        }
+
+        if (action === 'add-fil') {
+          if (!guardWriteAction(false)) return;
+          var nfNome = document.getElementById('newFilNome');
+          var nfPreco = document.getElementById('newFilPreco');
+          var nfGramas = document.getElementById('newFilGramas');
+          var nfCor = document.getElementById('newFilCor');
+          var nomeVal = nfNome ? nfNome.value.trim() : '';
+          if (!nomeVal) {
+            showToast('Digite o nome do novo filamento.');
+            return;
+          }
+          var precoInit = Math.max(0, Number(nfPreco && nfPreco.value) || 0);
+          var gramasInit = Math.max(0, Number(nfGramas && nfGramas.value) || 0);
+          state.filamentos.push({
+            id: 'fil-' + Date.now(),
+            nome: nomeVal,
+            precoKg: precoInit,
+            compradoGramas: gramasInit,
+            corHex: (nfCor && nfCor.value) || '#0F766E',
+            historicoCompras: [{
+              id: 'hc-' + Date.now(),
+              dataStr: formatNowDateTime(),
+              precoKg: precoInit,
+              gramasAdicionadas: gramasInit
+            }]
+          });
+          persistState();
+          renderMatriz();
+          showToast('Filamento "' + nomeVal + '" adicionado!');
+          return;
+        }
+
+        if (action === 'open-backup') {
+          openBackupModal();
+          return;
+        }
+
+        if (action === 'close-backup') {
+          document.getElementById('modalBackup').classList.remove('open');
+          return;
+        }
+
+        if (action === 'copy-json') {
+          var txt = JSON.stringify(state, null, 2);
+          var taCopy = document.getElementById('backupJsonTextarea');
+          if (taCopy) taCopy.value = txt;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).then(function () {
+              showToast('Backup JSON copiado!');
+            }).catch(function () {
+              if (taCopy) {
+                taCopy.select();
+                document.execCommand('copy');
+              }
+              showToast('Backup JSON copiado!');
+            });
+          } else if (taCopy) {
+            taCopy.select();
+            document.execCommand('copy');
+            showToast('Backup JSON copiado!');
+          }
+          return;
+        }
+
+        if (action === 'restore-json') {
+          if (!guardWriteAction(false)) return;
+          var taRest = document.getElementById('backupJsonTextarea');
+          if (!taRest || !taRest.value.trim()) {
+            showToast('Cole um JSON válido primeiro.');
+            return;
+          }
+          try {
+            var parsed = JSON.parse(taRest.value);
+            state = normalizeState(parsed);
+            persistState();
+            document.getElementById('modalBackup').classList.remove('open');
+            renderAll();
+            showToast('Backup restaurado com sucesso!');
+          } catch (err) {
+            showToast('JSON inválido. Verifique o texto colado.');
+          }
+          return;
+        }
+
+        if (action === 'export-csv') {
+          exportCSV();
+          return;
+        }
+
+        if (action === 'cancel-confirm') {
+          closeConfirm();
+          return;
+        }
+
+        if (action === 'accept-confirm') {
+          var fn = pendingConfirmAction;
+          closeConfirm();
+          if (typeof fn === 'function') fn();
+          return;
+        }
+      });
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible' && buildCloudEndpoint()) {
+          syncWithCloud(false);
+        }
+      });
+
+      window.addEventListener('online', function () {
+        updateStatusPill();
+        if (buildCloudEndpoint()) {
+          syncWithCloud(false);
+        }
+      });
+
+      window.addEventListener('offline', function () {
+        if (buildCloudEndpoint()) {
+          cloudStatus = 'error';
+        }
+        updateStatusPill();
+      });
+
+      renderAll();
+      startAutoCloudSync();
+      if (buildCloudEndpoint()) {
+        syncWithCloud(false);
+      }
+    })();
+  </script>
+</body>
+</html>

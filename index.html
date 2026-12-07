@@ -638,7 +638,7 @@
     .act-edit { background: var(--bg-dark-2); color: #FFFFFF; }
     .act-del { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-border); }
 
-    /* ==================== BOTÕES ==================== */
+    /* ==================== BOTÕES & DESCONTO ==================== */
     .fab-btn {
       position: fixed;
       right: 16px;
@@ -697,6 +697,48 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
+    }
+
+    .discount-type-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .discount-type-btn {
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .discount-type-btn.active {
+      background: var(--brand-soft);
+      border-color: var(--brand);
+      color: var(--brand);
+    }
+
+    .sale-preview-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+    }
+
+    .sale-preview-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
 
     /* ==================== KPIs & BARRAS ==================== */
@@ -1119,7 +1161,8 @@
             ],
             precoVenda: 28.00,
             qtdProduzida: 10,
-            qtdVendida: 7
+            qtdVendida: 7,
+            faturamentoVendas: null
           },
           {
             id: 'proj-2',
@@ -1133,7 +1176,8 @@
             ],
             precoVenda: 69.90,
             qtdProduzida: 4,
-            qtdVendida: 2
+            qtdVendida: 2,
+            faturamentoVendas: null
           }
         ],
         refugos: [],
@@ -1165,6 +1209,9 @@
           };
         });
         out.projetos = out.projetos.map(function (p, idx) {
+          var fatParsed = p.faturamentoVendas != null && isFinite(Number(p.faturamentoVendas))
+            ? Math.max(0, Number(p.faturamentoVendas))
+            : null;
           return {
             id: String(p.id || ('proj-' + (idx + 1))),
             codigo: String(p.codigo || ('3D-' + String(idx + 1).padStart(3, '0'))),
@@ -1182,7 +1229,8 @@
               : [{ filamentoId: out.filamentos[0].id, gramasPeca: 10, gramasPurga: 0 }],
             precoVenda: Math.max(0, Number(p.precoVenda) || 0),
             qtdProduzida: Math.max(0, Math.floor(Number(p.qtdProduzida) || 0)),
-            qtdVendida: Math.max(0, Math.floor(Number(p.qtdVendida) || 0))
+            qtdVendida: Math.max(0, Math.floor(Number(p.qtdVendida) || 0)),
+            faturamentoVendas: fatParsed
           };
         });
         return out;
@@ -1230,6 +1278,11 @@
         activeTab: 'catalogo',
         search: '',
         onlyLowStock: false,
+        saleModal: {
+          projId: null,
+          discType: 'none',
+          discVal: 0
+        },
         wizard: {
           open: false,
           step: 1,
@@ -1379,6 +1432,9 @@
         var qtdProd = Math.max(0, Math.floor(Number(proj.qtdProduzida) || 0));
         var qtdVend = Math.max(0, Math.floor(Number(proj.qtdVendida) || 0));
         var estoqueAtual = Math.max(0, qtdProd - qtdVend - refugosPeca);
+        var faturamentoTotal = proj.faturamentoVendas != null && isFinite(Number(proj.faturamentoVendas))
+          ? Math.max(0, Number(proj.faturamentoVendas))
+          : qtdVend * precoPraticado;
 
         return {
           gramasTotal: compCalc.gramasTotal,
@@ -1393,8 +1449,36 @@
           margemRealPct: margemRealPct,
           qtdProd: qtdProd,
           qtdVend: qtdVend,
+          faturamentoTotal: faturamentoTotal,
           refugosPeca: refugosPeca,
           estoqueAtual: estoqueAtual
+        };
+      }
+
+      function calcVendaComDesconto(calcProj, qtd, discType, discVal) {
+        var q = Math.max(1, Math.floor(Number(qtd) || 1));
+        var subtotal = calcProj.precoPraticado * q;
+        var valNum = Math.max(0, Number(discVal) || 0);
+        var descontoReais = 0;
+
+        if (discType === 'percent') {
+          var pct = Math.min(100, valNum);
+          descontoReais = subtotal * (pct / 100);
+        } else if (discType === 'value') {
+          descontoReais = Math.min(subtotal, valNum);
+        }
+
+        var totalFinal = Math.max(0, subtotal - descontoReais);
+        var custoTotal = calcProj.custoUnitario * q;
+        var lucroVenda = totalFinal - custoTotal;
+
+        return {
+          qtd: q,
+          subtotal: subtotal,
+          descontoReais: descontoReais,
+          totalFinal: totalFinal,
+          custoTotal: custoTotal,
+          lucroVenda: lucroVenda
         };
       }
 
@@ -1501,7 +1585,7 @@
 
         for (var i = 0; i < state.projetos.length; i++) {
           var c = calcProjeto(state.projetos[i]);
-          faturamentoBruto += c.qtdVend * c.precoPraticado;
+          faturamentoBruto += c.faturamentoTotal;
           cpv += c.qtdVend * c.custoUnitario;
           totalPecasVendidas += c.qtdVend;
           estoqueTotalPecas += c.estoqueAtual;
@@ -1579,7 +1663,8 @@
               }),
               precoVenda: Number(existing.precoVenda) || 0,
               qtdProduzida: Math.max(0, Math.floor(Number(existing.qtdProduzida) || 0)),
-              qtdVendida: Math.max(0, Math.floor(Number(existing.qtdVendida) || 0))
+              qtdVendida: Math.max(0, Math.floor(Number(existing.qtdVendida) || 0)),
+              faturamentoVendas: existing.faturamentoVendas != null ? Number(existing.faturamentoVendas) : null
             }
           : {
               id: 'proj-' + Date.now(),
@@ -1590,7 +1675,8 @@
               composicao: [{ filamentoId: defaultFilId, gramasPeca: 25, gramasPurga: 5 }],
               precoVenda: 0,
               qtdProduzida: 0,
-              qtdVendida: 0
+              qtdVendida: 0,
+              faturamentoVendas: null
             };
 
         renderAll();
@@ -1661,6 +1747,10 @@
 
         var cCalc = calcProjeto(d);
         var finalPreco = d.precoVenda > 0 ? d.precoVenda : Number(cCalc.precoSugerido.toFixed(2));
+        var vendFinal = Math.max(0, Math.floor(Number(d.qtdVendida) || 0));
+        var fatFinal = d.faturamentoVendas != null && isFinite(Number(d.faturamentoVendas))
+          ? Math.max(0, Number(d.faturamentoVendas))
+          : vendFinal * finalPreco;
 
         var record = {
           id: d.id,
@@ -1677,11 +1767,13 @@
           }),
           precoVenda: Math.max(0, finalPreco),
           qtdProduzida: Math.max(0, Math.floor(Number(d.qtdProduzida) || 0)),
-          qtdVendida: Math.max(0, Math.floor(Number(d.qtdVendida) || 0))
+          qtdVendida: vendFinal,
+          faturamentoVendas: fatFinal
         };
 
         d.descricao = record.descricao;
         d.precoVenda = record.precoVenda;
+        d.faturamentoVendas = record.faturamentoVendas;
         ui.wizard.editingId = record.id;
 
         var found = false;
@@ -2379,6 +2471,70 @@
       }
 
       /* ==================== MODAIS MOVIMENTAÇÃO & BACKUP ==================== */
+      function refreshSaleModalPreview() {
+        var proj = null;
+        for (var i = 0; i < state.projetos.length; i++) {
+          if (state.projetos[i].id === ui.saleModal.projId) {
+            proj = state.projetos[i];
+            break;
+          }
+        }
+        if (!proj) return;
+        var calc = calcProjeto(proj);
+        var qtdInput = document.getElementById('movQtdInput');
+        var discInput = document.getElementById('saleDiscValInput');
+        var qtd = Math.max(1, Math.floor(Number(qtdInput && qtdInput.value) || 1));
+        var dVal = Math.max(0, Number(discInput && discInput.value) || 0);
+        ui.saleModal.discVal = dVal;
+
+        var sim = calcVendaComDesconto(calc, qtd, ui.saleModal.discType, dVal);
+        var elSub = document.getElementById('saleSubtotalVal');
+        var elDisc = document.getElementById('saleDiscVal');
+        var elTotal = document.getElementById('saleTotalVal');
+        var elLucro = document.getElementById('saleLucroVal');
+
+        if (elSub) elSub.textContent = fmtBRL(sim.subtotal);
+        if (elDisc) elDisc.textContent = '-' + fmtBRL(sim.descontoReais);
+        if (elTotal) elTotal.textContent = fmtBRL(sim.totalFinal);
+        if (elLucro) {
+          elLucro.textContent = fmtBRL(sim.lucroVenda);
+          elLucro.style.color = sim.lucroVenda >= 0 ? 'var(--success)' : 'var(--danger)';
+        }
+      }
+
+      function renderSaleModalContent(proj, calc) {
+        var t = ui.saleModal.discType;
+        var v = ui.saleModal.discVal;
+        var sim = calcVendaComDesconto(calc, 1, t, v);
+        var discLabel = t === 'percent' ? 'Desconto (%)' : 'Desconto (R$)';
+        var discMax = t === 'percent' ? '100' : String((calc.precoPraticado * 1).toFixed(2));
+        var discStep = t === 'percent' ? '0.5' : '0.01';
+
+        return (
+          '<div style="font-size:13px;font-weight:700;">' + esc(proj.descricao) + '</div>' +
+          '<div style="font-size:12px;color:var(--text-muted);">Estoque atual: <strong>' + calc.estoqueAtual + ' un</strong> • Preço unit.: <strong>' + fmtBRL(calc.precoPraticado) + '</strong></div>' +
+          '<div><label class="field-label" for="movQtdInput">Quantidade (unidades)</label><input id="movQtdInput" type="number" min="1" step="1" class="input-ctrl" value="1"></div>' +
+          '<div>' +
+          '  <label class="field-label">Tipo de Desconto</label>' +
+          '  <div class="discount-type-grid">' +
+          '    <button type="button" class="discount-type-btn ' + (t === 'none' ? 'active' : '') + '" data-action="sale-disc-type" data-dtype="none">Sem Desconto</button>' +
+          '    <button type="button" class="discount-type-btn ' + (t === 'value' ? 'active' : '') + '" data-action="sale-disc-type" data-dtype="value">Valor (R$)</button>' +
+          '    <button type="button" class="discount-type-btn ' + (t === 'percent' ? 'active' : '') + '" data-action="sale-disc-type" data-dtype="percent">Porcentagem (%)</button>' +
+          '  </div>' +
+          '</div>' +
+          (t !== 'none'
+            ? '<div><label class="field-label" for="saleDiscValInput">' + discLabel + '</label><input id="saleDiscValInput" type="number" min="0" max="' + discMax + '" step="' + discStep + '" class="input-ctrl" placeholder="0" value="' + (v > 0 ? v : '') + '"></div>'
+            : '') +
+          '<div class="sale-preview-box">' +
+          '  <div class="sale-preview-row"><span style="color:var(--text-muted);">Subtotal</span><strong id="saleSubtotalVal">' + fmtBRL(sim.subtotal) + '</strong></div>' +
+          '  <div class="sale-preview-row"><span style="color:var(--text-muted);">Desconto</span><strong id="saleDiscVal" style="color:var(--danger);">-' + fmtBRL(sim.descontoReais) + '</strong></div>' +
+          '  <div class="sale-preview-row" style="border-top:1px solid var(--border);padding-top:5px;margin-top:2px;"><span style="font-weight:700;">Total a Receber</span><strong id="saleTotalVal" style="font-size:15px;color:var(--brand);">' + fmtBRL(sim.totalFinal) + '</strong></div>' +
+          '  <div class="sale-preview-row"><span style="color:var(--text-muted);">Lucro Estimado</span><strong id="saleLucroVal" style="color:' + (sim.lucroVenda >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + fmtBRL(sim.lucroVenda) + '</strong></div>' +
+          '</div>' +
+          '<button type="button" class="btn-primary" data-action="confirm-mov" data-id="' + esc(proj.id) + '" data-mode="vender">Confirmar Venda</button>'
+        );
+      }
+
       function openMovModal(projId, mode) {
         var proj = null;
         for (var i = 0; i < state.projetos.length; i++) {
@@ -2392,11 +2548,19 @@
         document.getElementById('movModalTitle').textContent = (mode === 'produzir' ? 'Registrar Produção' : 'Registrar Venda') + ' • ' + proj.codigo;
 
         var body = document.getElementById('movModalBody');
-        body.innerHTML =
-          '<div style="font-size:13px;font-weight:700;">' + esc(proj.descricao) + '</div>' +
-          '<div style="font-size:12px;color:var(--text-muted);">Estoque atual: <strong>' + calc.estoqueAtual + ' un</strong> • Preço unit.: <strong>' + fmtBRL(calc.precoPraticado) + '</strong></div>' +
-          '<div><label class="field-label" for="movQtdInput">Quantidade (unidades)</label><input id="movQtdInput" type="number" min="1" step="1" class="input-ctrl" value="1"></div>' +
-          '<button type="button" class="btn-primary" data-action="confirm-mov" data-id="' + esc(proj.id) + '" data-mode="' + esc(mode) + '">Confirmar ' + (mode === 'produzir' ? 'Produção' : 'Venda') + '</button>';
+        if (mode === 'vender') {
+          ui.saleModal.projId = proj.id;
+          ui.saleModal.discType = 'none';
+          ui.saleModal.discVal = 0;
+          body.innerHTML = renderSaleModalContent(proj, calc);
+        } else {
+          ui.saleModal.projId = null;
+          body.innerHTML =
+            '<div style="font-size:13px;font-weight:700;">' + esc(proj.descricao) + '</div>' +
+            '<div style="font-size:12px;color:var(--text-muted);">Estoque atual: <strong>' + calc.estoqueAtual + ' un</strong> • Preço unit.: <strong>' + fmtBRL(calc.precoPraticado) + '</strong></div>' +
+            '<div><label class="field-label" for="movQtdInput">Quantidade (unidades)</label><input id="movQtdInput" type="number" min="1" step="1" class="input-ctrl" value="1"></div>' +
+            '<button type="button" class="btn-primary" data-action="confirm-mov" data-id="' + esc(proj.id) + '" data-mode="produzir">Confirmar Produção</button>';
+        }
 
         document.getElementById('modalMov').classList.add('open');
         setTimeout(function () {
@@ -2517,6 +2681,11 @@
             var txt = cards[i].textContent.toLowerCase();
             cards[i].style.display = (!q || txt.indexOf(q) !== -1) ? '' : 'none';
           }
+          return;
+        }
+
+        if (target.id === 'movQtdInput' || target.id === 'saleDiscValInput') {
+          refreshSaleModalPreview();
           return;
         }
 
@@ -2692,7 +2861,32 @@
           return;
         }
 
+        if (action === 'sale-disc-type') {
+          var qtdEl = document.getElementById('movQtdInput');
+          var curQtd = Math.max(1, Math.floor(Number(qtdEl && qtdEl.value) || 1));
+          ui.saleModal.discType = btn.getAttribute('data-dtype') || 'none';
+          if (ui.saleModal.discType === 'none') ui.saleModal.discVal = 0;
+
+          var sProj = null;
+          for (var sp = 0; sp < state.projetos.length; sp++) {
+            if (state.projetos[sp].id === ui.saleModal.projId) {
+              sProj = state.projetos[sp];
+              break;
+            }
+          }
+          if (sProj) {
+            document.getElementById('movModalBody').innerHTML = renderSaleModalContent(sProj, calcProjeto(sProj));
+            var newQtdEl = document.getElementById('movQtdInput');
+            if (newQtdEl) newQtdEl.value = String(curQtd);
+            refreshSaleModalPreview();
+            var dInp = document.getElementById('saleDiscValInput');
+            if (dInp) dInp.focus();
+          }
+          return;
+        }
+
         if (action === 'close-mov') {
+          ui.saleModal.projId = null;
           document.getElementById('modalMov').classList.remove('open');
           return;
         }
@@ -2716,13 +2910,22 @@
                   showToast('Estoque insuficiente (' + cNow.estoqueAtual + ' un)');
                   return;
                 }
+                var dValInput = document.getElementById('saleDiscValInput');
+                var dValNum = Math.max(0, Number(dValInput && dValInput.value) || 0);
+                var simVenda = calcVendaComDesconto(cNow, qtd, ui.saleModal.discType, dValNum);
+
                 prj.qtdVendida = (Number(prj.qtdVendida) || 0) + qtd;
+                prj.faturamentoVendas = cNow.faturamentoTotal + simVenda.totalFinal;
                 persistState();
-                showToast(qtd + ' un vendida(s) de ' + prj.codigo);
+                showToast(
+                  qtd + ' un vendida(s) de ' + prj.codigo +
+                  (simVenda.descontoReais > 0 ? ' (desc. ' + fmtBRL(simVenda.descontoReais) + ')' : '')
+                );
               }
               break;
             }
           }
+          ui.saleModal.projId = null;
           document.getElementById('modalMov').classList.remove('open');
           renderAll();
           return;

@@ -778,7 +778,7 @@
 
           if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
             var swCode = [
-              "const CACHE_NAME = 'gestor3d-pwa-v4';",
+              "const CACHE_NAME = 'gestor3d-pwa-v5';",
               "self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(['./']))); });",
               "self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });",
               "self.addEventListener('fetch', (e) => { if (e.request.method !== 'GET' || e.request.url.indexOf('firebaseio.com') !== -1 || e.request.url.indexOf('firebasedatabase.app') !== -1) return; e.respondWith(fetch(e.request).then((res) => { const copy = res.clone(); caches.open(CACHE_NAME).then((c) => c.put(e.request, copy)).catch(() => {}); return res; }).catch(() => caches.match(e.request))); });"
@@ -837,7 +837,7 @@
       }
 
       var DEFAULT_STATE = {
-        updatedAt: Date.now(),
+        updatedAt: 1,
         params: {
           potenciaWatts: 220,
           tarifaKwh: 0.92,
@@ -893,17 +893,38 @@
         return JSON.parse(JSON.stringify(DEFAULT_STATE));
       }
 
+      /* IMPORTANTE: O Firebase Realtime Database remove chaves cujo valor é array vazio ([]).
+         Portanto, se `raw` é um objeto já salvo (tem `updatedAt` ou `params`),
+         `raw.projetos` ausente significa lista vazia `[]` — NUNCA repor os 2 exemplos! */
       function normalizeState(raw) {
         var base = cloneDefault();
         if (!raw || typeof raw !== 'object') return base;
+
+        var rawProjetos = Array.isArray(raw.projetos)
+          ? raw.projetos
+          : (raw.projetos && typeof raw.projetos === 'object' ? Object.values(raw.projetos) : []);
+
+        var rawFilamentos = Array.isArray(raw.filamentos)
+          ? raw.filamentos
+          : (raw.filamentos && typeof raw.filamentos === 'object' ? Object.values(raw.filamentos) : []);
+
+        var rawRefugos = Array.isArray(raw.refugos)
+          ? raw.refugos
+          : (raw.refugos && typeof raw.refugos === 'object' ? Object.values(raw.refugos) : []);
+
+        var rawManutencoes = Array.isArray(raw.manutencoes)
+          ? raw.manutencoes
+          : (raw.manutencoes && typeof raw.manutencoes === 'object' ? Object.values(raw.manutencoes) : []);
+
         var out = {
           updatedAt: Number(raw.updatedAt) || Date.now(),
           params: Object.assign({}, base.params, raw.params || {}),
-          filamentos: Array.isArray(raw.filamentos) && raw.filamentos.length ? raw.filamentos : base.filamentos,
-          projetos: Array.isArray(raw.projetos) ? raw.projetos : base.projetos,
-          refugos: Array.isArray(raw.refugos) ? raw.refugos : [],
-          manutencoes: Array.isArray(raw.manutencoes) ? raw.manutencoes : []
+          filamentos: rawFilamentos.length ? rawFilamentos : base.filamentos,
+          projetos: rawProjetos,
+          refugos: rawRefugos,
+          manutencoes: rawManutencoes
         };
+
         out.filamentos = out.filamentos.map(function (f, idx) {
           return {
             id: String(f.id || ('fil-' + (idx + 1))),
@@ -913,18 +934,22 @@
             compradoGramas: Math.max(0, Number(f.compradoGramas != null ? f.compradoGramas : 1000) || 0)
           };
         });
+
         out.projetos = out.projetos.map(function (p, idx) {
           var fatParsed = p.faturamentoVendas != null && isFinite(Number(p.faturamentoVendas))
             ? Math.max(0, Number(p.faturamentoVendas))
             : null;
+          var compArr = Array.isArray(p.composicao)
+            ? p.composicao
+            : (p.composicao && typeof p.composicao === 'object' ? Object.values(p.composicao) : []);
           return {
             id: String(p.id || ('proj-' + (idx + 1))),
             codigo: String(p.codigo || ('3D-' + String(idx + 1).padStart(3, '0'))),
             descricao: String(p.descricao || 'Projeto sem nome'),
             tempoMin: Math.max(0, Number(p.tempoMin) || 0),
             embalagem: Math.max(0, Number(p.embalagem) || 0),
-            composicao: Array.isArray(p.composicao) && p.composicao.length
-              ? p.composicao.map(function (c) {
+            composicao: compArr.length
+              ? compArr.map(function (c) {
                   return {
                     filamentoId: String(c.filamentoId || out.filamentos[0].id),
                     gramasPeca: Math.max(0, Number(c.gramasPeca) || 0),
@@ -938,6 +963,7 @@
             faturamentoVendas: fatParsed
           };
         });
+
         return out;
       }
 
@@ -1056,10 +1082,14 @@
         cloudStatus = 'syncing';
         updateStatusPill();
 
+        var payload = Object.assign({}, state, {
+          projetosCount: state.projetos.length
+        });
+
         return fetch(endpoint, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(state)
+          body: JSON.stringify(payload)
         }).then(function (res) {
           if (!res.ok) throw new Error('HTTP ' + res.status);
           cloudStatus = 'synced';
@@ -1079,7 +1109,7 @@
       function syncWithCloud(manual) {
         var endpoint = buildCloudEndpoint();
         if (!endpoint) {
-          if (manual) showToast('Configure a URL do Firebase na aba Matriz.');
+          if (manual) showToast('Configure o endereço do banco na aba Matriz.');
           return Promise.resolve(false);
         }
 
@@ -1158,7 +1188,7 @@
           cloudPushTimer = setTimeout(function () {
             cloudPushTimer = null;
             pushToCloud(true);
-          }, 300);
+          }, 250);
         }
       }
 
@@ -2022,6 +2052,9 @@
         html += '  <div>';
         html += '    <label class="field-label" for="scrapProjSelect">' + (ui.scrapForm.mode === 'estoque' ? 'Projeto com Peça em Estoque' : 'Puxar Base de Projeto (opcional)') + '</label>';
         html += '    <select id="scrapProjSelect" class="select-ctrl" data-action="scrap-proj-change">';
+        if (!state.projetos.length) {
+          html += '      <option value="">Nenhum projeto cadastrado</option>';
+        }
         for (var i = 0; i < state.projetos.length; i++) {
           var pr = state.projetos[i];
           var cp = calcProjeto(pr);

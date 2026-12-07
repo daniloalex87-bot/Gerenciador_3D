@@ -820,7 +820,7 @@
 
           if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
             var swCode = [
-              "const CACHE_NAME = 'gestor3d-pwa-v6';",
+              "const CACHE_NAME = 'gestor3d-pwa-v7';",
               "self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(['./']))); });",
               "self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });",
               "self.addEventListener('fetch', (e) => { if (e.request.method !== 'GET' || e.request.url.indexOf('firebaseio.com') !== -1 || e.request.url.indexOf('firebasedatabase.app') !== -1) return; e.respondWith(fetch(e.request, { cache: 'no-store' }).then((res) => { const copy = res.clone(); caches.open(CACHE_NAME).then((c) => c.put(e.request, copy)).catch(() => {}); return res; }).catch(() => caches.match(e.request))); });"
@@ -834,9 +834,9 @@
 
       setupPWA();
 
-      var STORAGE_KEY = 'gestor3d_pro_v6_state';
+      var STORAGE_KEY = 'gestor3d_pro_v7_state';
       var CLOUD_CFG_KEY = 'gestor3d_cloud_cfg_v1';
-      var WIN_PREFIX = '__GESTOR3D_V6__:';
+      var WIN_PREFIX = '__GESTOR3D_V7__:';
       var memoryFallback = null;
       var storageMode = 'Local';
       var cloudStatus = 'idle';
@@ -858,29 +858,35 @@
             var parsed = JSON.parse(raw);
             return {
               url: String(parsed.url || '').trim(),
-              room: String(parsed.room || 'principal').trim()
+              room: String(parsed.room || 'principal').trim(),
+              secret: String(parsed.secret || '').trim()
             };
           }
         } catch (e) {}
-        return { url: '', room: 'principal' };
+        return { url: '', room: 'principal', secret: '' };
       }
 
       var cloudCfg = loadCloudCfg();
 
       function saveCloudCfg() {
         try {
-          window.localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg));
+          window.localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify({
+            url: cloudCfg.url,
+            room: cloudCfg.room,
+            secret: cloudCfg.secret
+          }));
         } catch (e) {}
       }
 
       function buildCloudEndpoint() {
         var base = String(cloudCfg.url || '').trim().replace(/\/+$/, '');
-        if (!base) return '';
+        var secretKey = String(cloudCfg.secret || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+        if (!base || !secretKey) return '';
         if (base.indexOf('http://') !== 0 && base.indexOf('https://') !== 0) {
           base = 'https://' + base;
         }
         var cleanRoom = String(cloudCfg.room || 'principal').trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'principal';
-        return base + '/gestor3d/' + cleanRoom + '.json';
+        return base + '/gestor3d_privado/' + secretKey + '/' + cleanRoom + '.json';
       }
 
       var DEFAULT_STATE = {
@@ -1177,7 +1183,7 @@
       function syncWithCloud(manual) {
         var endpoint = buildCloudEndpoint();
         if (!endpoint) {
-          if (manual) showToast('Configure o endereço do banco na aba Matriz.');
+          if (manual) showToast('Informe a URL do banco e a senha na aba Matriz.');
           return Promise.resolve(false);
         }
 
@@ -1227,7 +1233,7 @@
           .catch(function () {
             cloudStatus = 'error';
             updateStatusPill();
-            if (manual) showToast('Falha ao conectar no Firebase. Verifique a URL e regras.');
+            if (manual) showToast('Falha ao conectar no Firebase. Verifique URL, senha e regras.');
             return false;
           })
           .finally(function () {
@@ -2307,16 +2313,17 @@
 
         html += '<div id="cloudSectionCard" class="card"><div class="card-header-dark"><h2>Sincronização Automática (5s)</h2><button type="button" class="btn-primary" style="height:34px;padding:0 12px;font-size:11px;" data-action="toggle-cloud-editor">' + (ui.cloudEditorOpen ? 'Fechar Banco' : 'Configurar Banco') + '</button></div><div class="card-body section-stack">';
         html += '  <div class="comp-row-sub">';
-        html += '    <span>Status: <strong>' + (hasUrl ? 'Ativo (' + esc(cloudCfg.room || 'principal') + ')' : 'Somente neste aparelho') + '</strong></span>';
+        html += '    <span>Status: <strong>' + (hasUrl ? 'Restrito (' + esc(cloudCfg.room || 'principal') + ')' : 'Somente neste aparelho') + '</strong></span>';
         html += '    <span>Atualização automática a cada 5s</span>';
         html += '  </div>';
 
         if (ui.cloudEditorOpen) {
           html += '  <div class="grid-2">';
           html += '    <div><label class="field-label" for="cloudUrlInput">Endereço do Banco (Firebase URL)</label><input id="cloudUrlInput" type="url" class="input-ctrl" placeholder="https://seu-projeto.firebaseio.com" value="' + esc(cloudCfg.url) + '"></div>';
-          html += '    <div><label class="field-label" for="cloudRoomInput">Código da Sala</label><input id="cloudRoomInput" type="text" class="input-ctrl" placeholder="Ex.: oficina-3d" value="' + esc(cloudCfg.room) + '"></div>';
+          html += '    <div><label class="field-label" for="cloudRoomInput">Código da Sala</label><input id="cloudRoomInput" type="text" class="input-ctrl" placeholder="Ex.: principal" value="' + esc(cloudCfg.room) + '"></div>';
           html += '  </div>';
-          html += '  <button type="button" class="btn-primary" style="width:100%;" data-action="save-cloud-cfg">Salvar Endereço do Banco</button>';
+          html += '  <div><label class="field-label" for="cloudSecretInput">Senha / Chave Secreta (salva só neste aparelho)</label><input id="cloudSecretInput" type="password" class="input-ctrl" placeholder="Digite sua senha secreta" value="' + esc(cloudCfg.secret) + '"></div>';
+          html += '  <button type="button" class="btn-primary" style="width:100%;" data-action="save-cloud-cfg">Salvar Banco e Senha</button>';
         }
         html += '</div></div>';
 
@@ -2786,13 +2793,15 @@
         if (action === 'save-cloud-cfg') {
           var uEl = document.getElementById('cloudUrlInput');
           var rEl = document.getElementById('cloudRoomInput');
+          var sEl = document.getElementById('cloudSecretInput');
           cloudCfg.url = uEl ? uEl.value.trim() : '';
           cloudCfg.room = (rEl && rEl.value.trim()) ? rEl.value.trim() : 'principal';
+          cloudCfg.secret = sEl ? sEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '') : '';
           saveCloudCfg();
-          if (!cloudCfg.url) {
+          if (!cloudCfg.url || !cloudCfg.secret) {
             cloudStatus = 'idle';
             updateStatusPill();
-            showToast('Endereço limpo. Modo local ativado.');
+            showToast('Informe a URL do banco e a senha para sincronizar.');
             return;
           }
           syncWithCloud(true);

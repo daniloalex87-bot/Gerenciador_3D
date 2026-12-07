@@ -1360,8 +1360,10 @@
         var custoEmbalagem = Math.max(0, Number(proj.embalagem) || 0);
         var custoUnitario = compCalc.custoFilamento + custoEnergia + custoDesgaste + custoEmbalagem;
 
-        var margem = Math.min(0.95, Math.max(0, Number(p.margemDesejada) || 0));
-        var precoSugerido = margem < 0.95 ? custoUnitario / (1 - margem) : custoUnitario * 1.5;
+        var margem = Math.max(0, Number(p.margemDesejada) || 0);
+        var precoSugerido = margem < 0.95
+          ? custoUnitario / (1 - margem)
+          : custoUnitario * (1 + margem);
         var precoPraticado = Math.max(0, Number(proj.precoVenda) || 0);
         var lucroUnitario = precoPraticado - custoUnitario;
         var margemRealPct = precoPraticado > 0 ? (lucroUnitario / precoPraticado) * 100 : 0;
@@ -1639,8 +1641,9 @@
 
         if (elMargem) {
           var mVal = Number(elMargem.value);
-          if (isFinite(mVal) && mVal >= 0 && mVal < 95) {
+          if (isFinite(mVal) && mVal >= 0 && mVal <= 500) {
             state.params.margemDesejada = mVal / 100;
+            persistState();
           }
         }
         if (elPreco) d.precoVenda = Math.max(0, Number(elPreco.value) || 0);
@@ -1884,7 +1887,7 @@
           html += '  <div class="grid-2">';
           html += '    <div>';
           html += '      <label class="field-label" for="wizMargemInput">Margem Alvo (%)</label>';
-          html += '      <input id="wizMargemInput" type="number" min="0" max="90" step="0.5" class="input-ctrl" value="' + margemPct + '">';
+          html += '      <input id="wizMargemInput" type="number" min="0" max="500" step="0.5" class="input-ctrl" value="' + margemPct + '">';
           html += '    </div>';
           html += '    <div>';
           html += '      <label class="field-label" for="wizPrecoInput">Preço de Venda (R$)</label>';
@@ -2245,7 +2248,7 @@
         html += '    <div><label class="field-label" for="mPotencia">Potência Média (Watts)</label><input id="mPotencia" type="number" min="0" step="1" class="input-ctrl" data-param="potenciaWatts" value="' + p.potenciaWatts + '"></div>';
         html += '    <div><label class="field-label" for="mTarifa">Tarifa Energia (R$/kWh)</label><input id="mTarifa" type="number" min="0" step="0.01" class="input-ctrl" data-param="tarifaKwh" value="' + p.tarifaKwh + '"></div>';
         html += '    <div><label class="field-label" for="mPerda">Perda Armazenamento (%)</label><input id="mPerda" type="number" min="0" max="200" step="1" class="input-ctrl" data-param-pct="fatorPerdaFilamento" value="' + (Number(p.fatorPerdaFilamento || 0) * 100) + '"></div>';
-        html += '    <div><label class="field-label" for="mMargem">Margem Desejada (%)</label><input id="mMargem" type="number" min="0" max="90" step="1" class="input-ctrl" data-param-pct="margemDesejada" value="' + (Number(p.margemDesejada || 0) * 100) + '"></div>';
+        html += '    <div><label class="field-label" for="mMargem">Margem Desejada (%)</label><input id="mMargem" type="number" min="0" max="500" step="1" class="input-ctrl" data-param-pct="margemDesejada" value="' + (Number(p.margemDesejada || 0) * 100) + '"></div>';
         html += '    <div><label class="field-label" for="mValorImp">Valor da Impressora (R$)</label><input id="mValorImp" type="number" min="0" step="1" class="input-ctrl" data-param="valorImpressora" value="' + p.valorImpressora + '"></div>';
         html += '    <div><label class="field-label" for="mVidaUtil">Vida Útil Estimada (horas)</label><input id="mVidaUtil" type="number" min="1" step="50" class="input-ctrl" data-param="vidaUtilHoras" value="' + p.vidaUtilHoras + '"></div>';
         html += '  </div>';

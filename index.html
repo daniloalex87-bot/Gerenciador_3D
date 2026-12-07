@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#0F766E">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Gestor 3D Pro">
   <title>Gestor 3D Pro • Precificação, Estoque, Refugos &amp; Patrimônio</title>
   <style>
     :root {
@@ -1123,6 +1125,53 @@
   <script>
     (function () {
       'use strict';
+
+      /* ==================== PWA (MANIFEST + SERVICE WORKER) ==================== */
+      function setupPWA() {
+        try {
+          var iconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0F766E"/><path d="M96 34L32 68l64 34 64-34-64-34zm-64 86l64 34 64-34M32 94l64 34 64-34" fill="none" stroke="#CCFBF1" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+          var iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+
+          var appleTouch = document.createElement('link');
+          appleTouch.rel = 'apple-touch-icon';
+          appleTouch.href = iconDataUrl;
+          document.head.appendChild(appleTouch);
+
+          var manifestObj = {
+            name: 'Gestor 3D Pro',
+            short_name: 'Gestor 3D',
+            start_url: '.',
+            display: 'standalone',
+            background_color: '#0F172A',
+            theme_color: '#0F766E',
+            icons: [
+              { src: iconDataUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+              { src: iconDataUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+            ]
+          };
+
+          var manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+          var manifestUrl = URL.createObjectURL(manifestBlob);
+          var manifestLink = document.createElement('link');
+          manifestLink.rel = 'manifest';
+          manifestLink.href = manifestUrl;
+          document.head.appendChild(manifestLink);
+
+          if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+            var swCode = [
+              "const CACHE_NAME = 'gestor3d-pwa-v1';",
+              "self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(['./']))); });",
+              "self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });",
+              "self.addEventListener('fetch', (e) => { if (e.request.method !== 'GET') return; e.respondWith(fetch(e.request).then((res) => { const copy = res.clone(); caches.open(CACHE_NAME).then((c) => c.put(e.request, copy)).catch(() => {}); return res; }).catch(() => caches.match(e.request))); });"
+            ].join('\n');
+            var swBlob = new Blob([swCode], { type: 'application/javascript' });
+            var swUrl = URL.createObjectURL(swBlob);
+            navigator.serviceWorker.register(swUrl).catch(function () {});
+          }
+        } catch (e) {}
+      }
+
+      setupPWA();
 
       var STORAGE_KEY = 'gestor3d_pro_v4_state';
       var WIN_PREFIX = '__GESTOR3D_V4__:';

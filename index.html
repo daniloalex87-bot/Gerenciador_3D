@@ -629,7 +629,7 @@
       </nav>
 
       <div class="header-right">
-        <button type="button" id="saveStatusPill" class="status-pill" data-action="sync-now" title="Toque para sincronizar agora">
+        <button type="button" id="saveStatusPill" class="status-pill" data-action="go-cloud-settings" title="Configurar banco de dados na nuvem">
           <span class="status-dot"></span>
           <span id="saveStatusText">Local</span>
         </button>
@@ -778,7 +778,7 @@
 
           if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
             var swCode = [
-              "const CACHE_NAME = 'gestor3d-pwa-v3';",
+              "const CACHE_NAME = 'gestor3d-pwa-v4';",
               "self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(['./']))); });",
               "self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });",
               "self.addEventListener('fetch', (e) => { if (e.request.method !== 'GET' || e.request.url.indexOf('firebaseio.com') !== -1 || e.request.url.indexOf('firebasedatabase.app') !== -1) return; e.respondWith(fetch(e.request).then((res) => { const copy = res.clone(); caches.open(CACHE_NAME).then((c) => c.put(e.request, copy)).catch(() => {}); return res; }).catch(() => caches.match(e.request))); });"
@@ -983,6 +983,7 @@
         activeTab: 'catalogo',
         search: '',
         onlyLowStock: false,
+        cloudEditorOpen: false,
         saleModal: {
           projId: null,
           discType: 'none',
@@ -1082,7 +1083,7 @@
           return Promise.resolve(false);
         }
 
-        if (!manual && isCloudRequestRunning) {
+        if (isCloudRequestRunning) {
           return Promise.resolve(false);
         }
 
@@ -1139,7 +1140,7 @@
       function startAutoCloudSync() {
         clearInterval(cloudPollTimer);
         cloudPollTimer = setInterval(function () {
-          if (document.visibilityState === 'visible' && buildCloudEndpoint()) {
+          if (document.visibilityState === 'visible' && buildCloudEndpoint() && !isCloudRequestRunning && !cloudPushTimer) {
             var activeTag = document.activeElement && document.activeElement.tagName;
             var isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
             if (!isTyping && !ui.wizard.open) {
@@ -1155,8 +1156,9 @@
         if (buildCloudEndpoint()) {
           clearTimeout(cloudPushTimer);
           cloudPushTimer = setTimeout(function () {
+            cloudPushTimer = null;
             pushToCloud(true);
-          }, 350);
+          }, 300);
         }
       }
 
@@ -1879,7 +1881,7 @@
         if (!filtered.length) {
           html += '<div class="card"><div class="card-body" style="text-align:center;padding:30px 16px;">';
           html += '  <p style="font-size:14px;font-weight:700;color:var(--text-muted);">Nenhum projeto encontrado.</p>';
-          html += '  <button type="button" class="btn-primary" style="margin-top:12px;" data-action="open-wizard-new">+ Criar Primeiro Projeto</button>';
+          html += '  <button type="button" class="btn-primary" style="margin-top:12px;" data-action="open-wizard-new">+ Criar Novo Projeto</button>';
           html += '</div></div>';
         } else {
           for (var k = 0; k < filtered.length; k++) {
@@ -2162,20 +2164,24 @@
         var pat = calcPatrimonio();
         var resumo = calcResumoGeral();
         var reservaDesgaste = pat.minutosTotais * (Number(p.custoMinutoManutencao) || 0);
+        var hasUrl = Boolean(buildCloudEndpoint());
 
         var html = '';
 
-        /* CARTÃO DE SINCRONIZAÇÃO NA NUVEM (FIREBASE) */
-        html += '<div class="card"><div class="card-header-dark"><h2>Sincronização na Nuvem (Firebase)</h2><button type="button" class="btn-primary" style="height:34px;padding:0 12px;font-size:11px;" data-action="save-cloud-cfg">Conectar &amp; Sincronizar</button></div><div class="card-body section-stack">';
-        html += '  <p style="font-size:12px;color:var(--text-muted);">Cole a mesma <strong>URL do Realtime Database</strong> e o mesmo <strong>Código da Sala</strong> nos dois aparelhos. Os dados sincronizam automaticamente a cada 5 segundos.</p>';
-        html += '  <div class="grid-2">';
-        html += '    <div><label class="field-label" for="cloudUrlInput">URL do Firebase Realtime Database</label><input id="cloudUrlInput" type="url" class="input-ctrl" placeholder="https://seu-projeto.firebaseio.com" value="' + esc(cloudCfg.url) + '"></div>';
-        html += '    <div><label class="field-label" for="cloudRoomInput">Código da Sala (Chave)</label><input id="cloudRoomInput" type="text" class="input-ctrl" placeholder="Ex.: oficina-danilo" value="' + esc(cloudCfg.room) + '"></div>';
+        /* BLOCO COMPACTO DE SINCRONIZAÇÃO AUTOMÁTICA (COM UM ÚNICO BOTÃO PARA CONFIGURAR BANCO) */
+        html += '<div id="cloudSectionCard" class="card"><div class="card-header-dark"><h2>Sincronização Automática (5s)</h2><button type="button" class="btn-primary" style="height:34px;padding:0 12px;font-size:11px;" data-action="toggle-cloud-editor">' + (ui.cloudEditorOpen ? 'Fechar Banco' : 'Configurar Banco') + '</button></div><div class="card-body section-stack">';
+        html += '  <div class="comp-row-sub">';
+        html += '    <span>Status: <strong>' + (hasUrl ? 'Ativo (' + esc(cloudCfg.room || 'principal') + ')' : 'Somente neste aparelho') + '</strong></span>';
+        html += '    <span>Atualização automática a cada 5s</span>';
         html += '  </div>';
-        html += '  <div style="display:flex;gap:8px;flex-wrap:wrap;">';
-        html += '    <button type="button" class="btn-secondary" style="flex:1;" data-action="sync-now">Puxar / Sincronizar Agora</button>';
-        html += '    <button type="button" class="btn-primary" style="flex:1;" data-action="force-push-cloud">Enviar Este Aparelho → Nuvem</button>';
-        html += '  </div>';
+
+        if (ui.cloudEditorOpen) {
+          html += '  <div class="grid-2">';
+          html += '    <div><label class="field-label" for="cloudUrlInput">Endereço do Banco (Firebase URL)</label><input id="cloudUrlInput" type="url" class="input-ctrl" placeholder="https://seu-projeto.firebaseio.com" value="' + esc(cloudCfg.url) + '"></div>';
+          html += '    <div><label class="field-label" for="cloudRoomInput">Código da Sala</label><input id="cloudRoomInput" type="text" class="input-ctrl" placeholder="Ex.: oficina-3d" value="' + esc(cloudCfg.room) + '"></div>';
+          html += '  </div>';
+          html += '  <button type="button" class="btn-primary" style="width:100%;" data-action="save-cloud-cfg">Salvar Endereço do Banco</button>';
+        }
         html += '</div></div>';
 
         /* PARÂMETROS */
@@ -2600,8 +2606,29 @@
         if (!btn) return;
         var action = btn.getAttribute('data-action');
 
-        if (action === 'sync-now') {
-          syncWithCloud(true);
+        if (action === 'go-cloud-settings') {
+          ui.wizard.open = false;
+          ui.wizard.draft = null;
+          ui.wizard.editingId = null;
+          ui.activeTab = 'matriz';
+          ui.cloudEditorOpen = true;
+          renderAll();
+          setTimeout(function () {
+            var inp = document.getElementById('cloudUrlInput');
+            if (inp) inp.focus();
+          }, 80);
+          return;
+        }
+
+        if (action === 'toggle-cloud-editor') {
+          ui.cloudEditorOpen = !ui.cloudEditorOpen;
+          renderMatriz();
+          if (ui.cloudEditorOpen) {
+            setTimeout(function () {
+              var inp = document.getElementById('cloudUrlInput');
+              if (inp) inp.focus();
+            }, 60);
+          }
           return;
         }
 
@@ -2614,26 +2641,10 @@
           if (!cloudCfg.url) {
             cloudStatus = 'idle';
             updateStatusPill();
-            showToast('URL limpa. Modo local ativado.');
+            showToast('Endereço limpo. Modo local ativado.');
             return;
           }
           syncWithCloud(true);
-          return;
-        }
-
-        if (action === 'force-push-cloud') {
-          var uEl2 = document.getElementById('cloudUrlInput');
-          var rEl2 = document.getElementById('cloudRoomInput');
-          if (uEl2) cloudCfg.url = uEl2.value.trim();
-          if (rEl2 && rEl2.value.trim()) cloudCfg.room = rEl2.value.trim();
-          saveCloudCfg();
-          if (!buildCloudEndpoint()) {
-            showToast('Informe a URL do Firebase primeiro.');
-            return;
-          }
-          state.updatedAt = Date.now();
-          saveLocalOnly();
-          pushToCloud(false);
           return;
         }
 
@@ -2824,11 +2835,17 @@
 
         if (action === 'delete-project') {
           var delId = btn.getAttribute('data-id');
-          askConfirm('Excluir projeto?', 'Esta ação remove o projeto do catálogo. Deseja continuar?', function () {
+          askConfirm('Excluir projeto?', 'Esta ação remove o projeto do catálogo e sincroniza nos aparelhos. Deseja continuar?', function () {
             state.projetos = state.projetos.filter(function (p) { return p.id !== delId; });
-            persistState();
+            state.updatedAt = Date.now();
+            saveLocalOnly();
             renderAll();
             showToast('Projeto excluído.');
+            if (buildCloudEndpoint()) {
+              clearTimeout(cloudPushTimer);
+              cloudPushTimer = null;
+              pushToCloud(true);
+            }
           });
           return;
         }

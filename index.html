@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -411,6 +411,24 @@
       gap: 6px;
     }
 
+    .btn-plus-test {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--brand);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .btn-plus-test:hover {
+      background: var(--brand-hover);
+    }
+
     /* Catálogo */
     .search-bar-row {
       display: flex;
@@ -772,7 +790,7 @@
       padding: 8px 10px;
     }
 
-    /* Refugos, Filamentos e Vendas */
+    /* Refugos, Testes de Temperatura, Filamentos e Vendas */
     .type-selector, .discount-type-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -808,6 +826,16 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
+    }
+
+    .temp-test-box {
+      background: var(--brand-soft);
+      border: 1px solid #99F6E4;
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
       gap: 10px;
     }
 
@@ -1752,6 +1780,12 @@
         },
         scrapForm: {
           mode: 'estoque',
+          tempTestScreen: false,
+          tempFilId: '',
+          tempCelsius: 210,
+          tempGramas: 12,
+          tempMinutos: 20,
+          tempObs: '',
           projetoId: '',
           qtdPecas: 1,
           tempoMin: 30,
@@ -2015,6 +2049,23 @@
         return { custoFilamento: custoFilamento, gramasTotal: gramasTotal };
       }
 
+      function calcTempTestCost(filId, gramas, minutos) {
+        var fil = getFilamento(filId);
+        var g = Math.max(0, Number(gramas) || 0);
+        var tMin = Math.max(0, Number(minutos) || 0);
+        var custoFil = g * getCustoGramaReal(fil);
+        var custoEnergia = (tMin / 60) * ((Number(state.params.potenciaWatts) || 0) / 1000) * (Number(state.params.tarifaKwh) || 0);
+        var custoDesgaste = tMin * (Number(state.params.custoMinutoManutencao) || 0);
+        return {
+          gramas: g,
+          minutos: tMin,
+          custoFil: custoFil,
+          custoEnergia: custoEnergia,
+          custoDesgaste: custoDesgaste,
+          total: custoFil + custoEnergia + custoDesgaste
+        };
+      }
+
       function getVendasProjeto(projId) {
         var list = [];
         for (var i = 0; i < state.vendas.length; i++) {
@@ -2169,6 +2220,10 @@
               if (!consumoPorFil[rc.filamentoId]) consumoPorFil[rc.filamentoId] = 0;
               consumoPorFil[rc.filamentoId] += gFail;
             }
+          } else if (ref.tipo === 'teste_temperatura' && ref.filamentoId) {
+            var gTemp = Math.max(0, Number(ref.gramas) || 0);
+            if (!consumoPorFil[ref.filamentoId]) consumoPorFil[ref.filamentoId] = 0;
+            consumoPorFil[ref.filamentoId] += gTemp;
           }
         }
 
@@ -2186,6 +2241,8 @@
         for (var r = 0; r < state.refugos.length; r++) {
           if (state.refugos[r].tipo === 'falha') {
             minutosTotais += Math.max(0, Number(state.refugos[r].tempoMin) || 0);
+          } else if (state.refugos[r].tipo === 'teste_temperatura') {
+            minutosTotais += Math.max(0, Number(state.refugos[r].minutos) || 0);
           }
         }
 
@@ -2949,6 +3006,9 @@
         if (!ui.scrapForm.projetoId && state.projetos[0]) {
           ui.scrapForm.projetoId = state.projetos[0].id;
         }
+        if (!ui.scrapForm.tempFilId && state.filamentos[0]) {
+          ui.scrapForm.tempFilId = state.filamentos[0].id;
+        }
         if (!Array.isArray(ui.scrapForm.composicao)) {
           ui.scrapForm.composicao = [];
         }
@@ -3001,15 +3061,75 @@
         ensureScrapFormDefaults();
         var sec = document.getElementById('tab-refugos');
         var resumo = calcResumoGeral();
-        var prev = previewScrapCost();
 
+        if (ui.scrapForm.tempTestScreen) {
+          var tCalc = calcTempTestCost(ui.scrapForm.tempFilId, ui.scrapForm.tempGramas, ui.scrapForm.tempMinutos);
+          var tHtml = '';
+          tHtml += '<div class="wizard-top-bar">';
+          tHtml += '  <div>';
+          tHtml += '    <div style="font-size:15px;font-weight:800;">Cadastrar Teste de Temperatura</div>';
+          tHtml += '    <div style="font-size:11px;color:#99F6E4;">Não entra no catálogo • Desconta filamento + tempo</div>';
+          tHtml += '  </div>';
+          tHtml += '  <button type="button" class="wizard-back-btn" data-action="close-temp-test-screen">← Voltar</button>';
+          tHtml += '</div>';
+
+          tHtml += '<div class="card brand-border"><div class="card-header-dark"><h2>Dados do Teste de Temperatura</h2></div><div class="card-body section-stack">';
+          tHtml += '  <div class="grid-2">';
+          tHtml += '    <div>';
+          tHtml += '      <label class="field-label" for="tempFilSelect">Filamento / Cor</label>';
+          tHtml += '      <select id="tempFilSelect" class="select-ctrl">';
+          for (var f = 0; f < state.filamentos.length; f++) {
+            var optF = state.filamentos[f];
+            tHtml += '        <option value="' + esc(optF.id) + '"' + (optF.id === ui.scrapForm.tempFilId ? ' selected' : '') + '>' + esc(optF.nome) + ' (' + fmtBRL(optF.precoKg) + '/kg)</option>';
+          }
+          tHtml += '      </select>';
+          tHtml += '    </div>';
+          tHtml += '    <div>';
+          tHtml += '      <label class="field-label" for="tempCelsiusInput">Temperatura Testada (°C)</label>';
+          tHtml += '      <input id="tempCelsiusInput" type="number" min="0" max="500" step="1" class="input-ctrl" value="' + ui.scrapForm.tempCelsius + '">';
+          tHtml += '    </div>';
+          tHtml += '  </div>';
+
+          tHtml += '  <div class="grid-2">';
+          tHtml += '    <div>';
+          tHtml += '      <label class="field-label" for="tempGramasInput">Filamento Gasto no Teste (g)</label>';
+          tHtml += '      <input id="tempGramasInput" type="number" min="0" step="0.1" class="input-ctrl" value="' + ui.scrapForm.tempGramas + '">';
+          tHtml += '    </div>';
+          tHtml += '    <div>';
+          tHtml += '      <label class="field-label" for="tempMinutosInput">Tempo de Impressão do Teste (min)</label>';
+          tHtml += '      <input id="tempMinutosInput" type="number" min="0" step="1" class="input-ctrl" value="' + ui.scrapForm.tempMinutos + '">';
+          tHtml += '    </div>';
+          tHtml += '  </div>';
+
+          tHtml += '  <div>';
+          tHtml += '    <label class="field-label" for="tempObsInput">Observação / Resultado do Teste</label>';
+          tHtml += '    <input id="tempObsInput" type="text" class="input-ctrl" placeholder="Ex.: Torre 195°C–220°C, melhor aderência em 210°C..." value="' + esc(ui.scrapForm.tempObs) + '">';
+          tHtml += '  </div>';
+
+          tHtml += '  <div class="temp-test-box">';
+          tHtml += '    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">';
+          tHtml += '      <div><div style="font-size:11px;font-weight:700;color:var(--brand);">CUSTO DO TESTE (FILAMENTO + TEMPO)</div><div id="tempPreviewTotal" style="font-size:18px;font-weight:800;color:var(--brand);">' + fmtBRL(tCalc.total) + '</div></div>';
+          tHtml += '      <div style="text-align:right;font-size:11px;color:var(--text-muted);">';
+          tHtml += '        <div>Filamento: <strong id="tempPreviewFil">' + fmtBRL(tCalc.custoFil) + '</strong></div>';
+          tHtml += '        <div>Energia + Desgaste: <strong id="tempPreviewMach">' + fmtBRL(tCalc.custoEnergia + tCalc.custoDesgaste) + '</strong></div>';
+          tHtml += '      </div>';
+          tHtml += '    </div>';
+          tHtml += '    <button type="button" class="btn-primary write-protected" data-action="save-temp-test">Salvar Teste de Temperatura</button>';
+          tHtml += '  </div>';
+          tHtml += '</div></div>';
+
+          sec.innerHTML = tHtml;
+          return;
+        }
+
+        var prev = previewScrapCost();
         var html = '';
         html += '<div class="grid-2">';
         html += '  <div class="kpi-card danger-border"><span class="kpi-title">Prejuízo Refugos &amp; Testes</span><div class="kpi-value" style="color:var(--danger);">' + fmtBRL(resumo.totalRefugos) + '</div><span class="kpi-sub">Abatido do lucro líquido real</span></div>';
-        html += '  <div class="kpi-card"><span class="kpi-title">Lançamentos</span><div class="kpi-value">' + state.refugos.length + '</div><span class="kpi-sub">Peças e falhas registradas</span></div>';
+        html += '  <div class="kpi-card"><span class="kpi-title">Lançamentos</span><div class="kpi-value">' + state.refugos.length + '</div><span class="kpi-sub">Peças, falhas e testes registrados</span></div>';
         html += '</div>';
 
-        html += '<div class="card"><div class="card-header-dark"><h2>Registrar Refugo ou Falha / Teste</h2></div><div class="card-body section-stack">';
+        html += '<div class="card"><div class="card-header-dark"><h2>Registrar Refugo ou Falha / Teste</h2><button type="button" class="btn-plus-test write-protected" data-action="open-temp-test-screen">+ Cadastrar Teste</button></div><div class="card-body section-stack">';
         html += '  <div class="type-selector">';
         html += '    <button type="button" class="type-option ' + (ui.scrapForm.mode === 'estoque' ? 'active' : '') + '" data-action="scrap-mode" data-mode="estoque">';
         html += '      <div style="font-size:12px;font-weight:800;">Peça Pronta (Estoque)</div>';
@@ -3817,7 +3937,11 @@
 
         var subEl = document.getElementById('headerSubtitle');
         if (subEl) {
-          subEl.textContent = ui.wizard.open ? 'Assistente de Projeto' : (subtitles[ui.activeTab] || 'Gestor 3D Pro');
+          subEl.textContent = ui.wizard.open
+            ? 'Assistente de Projeto'
+            : (ui.activeTab === 'refugos' && ui.scrapForm.tempTestScreen
+              ? 'Teste de Temperatura'
+              : (subtitles[ui.activeTab] || 'Gestor 3D Pro'));
         }
 
         renderWizard();
@@ -3862,6 +3986,29 @@
 
         if (ui.wizard.open && ui.wizard.step === 3) {
           refreshWizardStep3Preview();
+        }
+
+        if (ui.activeTab === 'refugos' && ui.scrapForm.tempTestScreen) {
+          var tFilEl = document.getElementById('tempFilSelect');
+          var tCelEl = document.getElementById('tempCelsiusInput');
+          var tGrEl = document.getElementById('tempGramasInput');
+          var tMinEl = document.getElementById('tempMinutosInput');
+          var tObsEl = document.getElementById('tempObsInput');
+
+          if (tFilEl) ui.scrapForm.tempFilId = tFilEl.value;
+          if (tCelEl) ui.scrapForm.tempCelsius = Math.max(0, Number(tCelEl.value) || 0);
+          if (tGrEl) ui.scrapForm.tempGramas = Math.max(0, Number(tGrEl.value) || 0);
+          if (tMinEl) ui.scrapForm.tempMinutos = Math.max(0, Number(tMinEl.value) || 0);
+          if (tObsEl) ui.scrapForm.tempObs = tObsEl.value;
+
+          var tc = calcTempTestCost(ui.scrapForm.tempFilId, ui.scrapForm.tempGramas, ui.scrapForm.tempMinutos);
+          var pTot = document.getElementById('tempPreviewTotal');
+          var pFil = document.getElementById('tempPreviewFil');
+          var pMach = document.getElementById('tempPreviewMach');
+          if (pTot) pTot.textContent = fmtBRL(tc.total);
+          if (pFil) pFil.textContent = fmtBRL(tc.custoFil);
+          if (pMach) pMach.textContent = fmtBRL(tc.custoEnergia + tc.custoDesgaste);
+          return;
         }
 
         if (ui.activeTab === 'refugos') {
@@ -3918,6 +4065,20 @@
           }
         }
 
+        if (ui.activeTab === 'refugos' && ui.scrapForm.tempTestScreen) {
+          if (target.id === 'tempFilSelect') {
+            ui.scrapForm.tempFilId = target.value;
+            var tc = calcTempTestCost(ui.scrapForm.tempFilId, ui.scrapForm.tempGramas, ui.scrapForm.tempMinutos);
+            var pTot = document.getElementById('tempPreviewTotal');
+            var pFil = document.getElementById('tempPreviewFil');
+            var pMach = document.getElementById('tempPreviewMach');
+            if (pTot) pTot.textContent = fmtBRL(tc.total);
+            if (pFil) pFil.textContent = fmtBRL(tc.custoFil);
+            if (pMach) pMach.textContent = fmtBRL(tc.custoEnergia + tc.custoDesgaste);
+          }
+          return;
+        }
+
         if (ui.activeTab === 'refugos') {
           if (target.id === 'scrapProjSelect') {
             ui.scrapForm.projetoId = target.value;
@@ -3959,6 +4120,68 @@
         var btn = ev.target.closest('[data-action]');
         if (!btn) return;
         var action = btn.getAttribute('data-action');
+
+        if (action === 'open-temp-test-screen') {
+          if (!guardWriteAction(false)) return;
+          ensureScrapFormDefaults();
+          ui.scrapForm.tempTestScreen = true;
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+
+        if (action === 'close-temp-test-screen') {
+          ui.scrapForm.tempTestScreen = false;
+          renderAll();
+          return;
+        }
+
+        if (action === 'save-temp-test') {
+          if (!guardWriteAction(false)) return;
+          var tFilEl = document.getElementById('tempFilSelect');
+          var tCelEl = document.getElementById('tempCelsiusInput');
+          var tGrEl = document.getElementById('tempGramasInput');
+          var tMinEl = document.getElementById('tempMinutosInput');
+          var tObsEl = document.getElementById('tempObsInput');
+
+          var fId = (tFilEl && tFilEl.value) || ui.scrapForm.tempFilId || (state.filamentos[0] ? state.filamentos[0].id : 'fil-1');
+          var celsius = Math.max(0, Number(tCelEl && tCelEl.value) || 0);
+          var gramas = Math.max(0, Number(tGrEl && tGrEl.value) || 0);
+          var minutos = Math.max(0, Number(tMinEl && tMinEl.value) || 0);
+          var obsTxt = tObsEl ? tObsEl.value.trim() : '';
+
+          if (gramas <= 0 && minutos <= 0) {
+            showToast('Informe as gramas gastas ou o tempo do teste.');
+            return;
+          }
+
+          var filObj = getFilamento(fId);
+          var calcT = calcTempTestCost(fId, gramas, minutos);
+
+          state.refugos.unshift({
+            id: 'ref-' + Date.now(),
+            tipo: 'teste_temperatura',
+            filamentoId: fId,
+            temperaturaC: celsius,
+            gramas: gramas,
+            minutos: minutos,
+            custoPrejuizo: calcT.total,
+            titulo: 'Teste Temp. ' + celsius + '°C • ' + filObj.nome + ' (' + fmtNum(gramas, 1) + 'g • ' + minutos + ' min)',
+            motivo: obsTxt,
+            dataISO: todayISO(),
+            dataStr: new Date().toLocaleDateString('pt-BR')
+          });
+
+          ui.scrapForm.tempGramas = 12;
+          ui.scrapForm.tempMinutos = 20;
+          ui.scrapForm.tempObs = '';
+          ui.scrapForm.tempTestScreen = false;
+
+          persistState();
+          renderAll();
+          showToast('Teste de temperatura registrado!');
+          return;
+        }
 
         if (action === 'reset-period-prev-month') {
           var pm = getPreviousMonthYear();
@@ -4042,6 +4265,7 @@
           ui.wizard.open = false;
           ui.wizard.draft = null;
           ui.wizard.editingId = null;
+          ui.scrapForm.tempTestScreen = false;
           ui.activeTab = 'matriz';
           ui.cloudEditorOpen = true;
           renderAll();
@@ -4086,6 +4310,7 @@
           ui.wizard.open = false;
           ui.wizard.draft = null;
           ui.wizard.editingId = null;
+          ui.scrapForm.tempTestScreen = false;
           ui.activeTab = btn.getAttribute('data-tab') || 'catalogo';
           renderAll();
           window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -4424,6 +4649,7 @@
 
         if (action === 'quick-scrap') {
           if (!guardWriteAction(false)) return;
+          ui.scrapForm.tempTestScreen = false;
           ui.scrapForm.mode = 'estoque';
           ui.scrapForm.projetoId = btn.getAttribute('data-id') || '';
           ui.scrapForm.qtdPecas = 1;
@@ -4479,170 +4705,177 @@
 
         if (action === 'save-scrap') {
           if (!guardWriteAction(false)) return;
+          ensureScrapFormDefaults();
           var motivoEl = document.getElementById('scrapMotivoInput');
-          var motivoTxt = motivoEl ? motivoEl.value.trim() : ui.scrapForm.motivo;
-          var dataRefIso = todayISO();
-          var dataRefBr = new Date().toLocaleDateString('pt-BR');
+          var motivo = motivoEl ? motivoEl.value.trim() : ui.scrapForm.motivo.trim();
 
           if (ui.scrapForm.mode === 'estoque') {
-            var qInput = document.getElementById('scrapQtdInput');
-            var qtdRef = Math.max(1, Math.floor(Number(qInput && qInput.value) || 1));
+            var selProjEl = document.getElementById('scrapProjSelect');
+            var pId = selProjEl ? selProjEl.value : ui.scrapForm.projetoId;
+            var qEl = document.getElementById('scrapQtdInput');
+            var qtdRef = Math.max(1, Math.floor(Number(qEl && qEl.value) || 1));
+
             var targetProj = null;
-            for (var pIdx = 0; pIdx < state.projetos.length; pIdx++) {
-              if (state.projetos[pIdx].id === ui.scrapForm.projetoId) {
-                targetProj = state.projetos[pIdx];
+            for (var i = 0; i < state.projetos.length; i++) {
+              if (state.projetos[i].id === pId) {
+                targetProj = state.projetos[i];
                 break;
               }
             }
-            if (!targetProj) return;
-            var cTarget = calcProjeto(targetProj);
-            if (qtdRef > cTarget.estoqueAtual) {
-              showToast('Estoque disponível: ' + cTarget.estoqueAtual + ' un');
+            if (!targetProj) {
+              showToast('Selecione um projeto.');
               return;
             }
+            var cProj = calcProjeto(targetProj);
+            if (qtdRef > cProj.estoqueAtual) {
+              showToast('Estoque insuficiente para refugar (' + cProj.estoqueAtual + ' un).');
+              return;
+            }
+
             state.refugos.unshift({
               id: 'ref-' + Date.now(),
               tipo: 'estoque',
               projetoId: targetProj.id,
               qtdPecas: qtdRef,
-              custoPrejuizo: qtdRef * cTarget.custoUnitario,
-              titulo: 'Refugo ' + qtdRef + 'x ' + targetProj.codigo + ' - ' + targetProj.descricao,
-              motivo: motivoTxt,
-              dataISO: dataRefIso,
-              dataStr: dataRefBr
+              custoPrejuizo: cProj.custoUnitario * qtdRef,
+              titulo: 'Refugo ' + qtdRef + ' un • ' + targetProj.codigo + ' - ' + targetProj.descricao,
+              motivo: motivo,
+              dataISO: todayISO(),
+              dataStr: new Date().toLocaleDateString('pt-BR')
             });
           } else {
-            var tInput = document.getElementById('scrapTempoInput');
-            var tMinSave = Math.max(0, Number(tInput && tInput.value) || 0);
-            var compCalcSave = calcComposicaoCosts(ui.scrapForm.composicao);
-            var enSave = (tMinSave / 60) * ((Number(state.params.potenciaWatts) || 0) / 1000) * (Number(state.params.tarifaKwh) || 0);
-            var desSave = tMinSave * (Number(state.params.custoMinutoManutencao) || 0);
-            var totalFalha = compCalcSave.custoFilamento + enSave + desSave;
+            var tEl = document.getElementById('scrapTempoInput');
+            var tMin = Math.max(0, Number(tEl && tEl.value) || 0);
+            var compCopy = ui.scrapForm.composicao.map(function (c) {
+              return {
+                filamentoId: c.filamentoId,
+                gramasPeca: Math.max(0, Number(c.gramasPeca) || 0),
+                gramasPurga: Math.max(0, Number(c.gramasPurga) || 0)
+              };
+            });
+            var compCost = calcComposicaoCosts(compCopy);
+            var energiaCost = (tMin / 60) * ((Number(state.params.potenciaWatts) || 0) / 1000) * (Number(state.params.tarifaKwh) || 0);
+            var desgasteCost = tMin * (Number(state.params.custoMinutoManutencao) || 0);
+            var prejuizoFalha = compCost.custoFilamento + energiaCost + desgasteCost;
 
             state.refugos.unshift({
               id: 'ref-' + Date.now(),
               tipo: 'falha',
-              projetoId: ui.scrapForm.projetoId || '',
-              tempoMin: tMinSave,
-              composicao: ui.scrapForm.composicao.map(function (x) {
-                return {
-                  filamentoId: x.filamentoId,
-                  gramasPeca: Math.max(0, Number(x.gramasPeca) || 0),
-                  gramasPurga: Math.max(0, Number(x.gramasPurga) || 0)
-                };
-              }),
-              custoPrejuizo: totalFalha,
-              titulo: 'Falha / Teste (' + fmtNum(compCalcSave.gramasTotal, 0) + 'g • ' + tMinSave + ' min)',
-              motivo: motivoTxt,
-              dataISO: dataRefIso,
-              dataStr: dataRefBr
+              tempoMin: tMin,
+              composicao: compCopy,
+              custoPrejuizo: prejuizoFalha,
+              titulo: 'Falha/Teste (' + fmtNum(compCost.gramasTotal, 0) + 'g • ' + tMin + ' min)',
+              motivo: motivo,
+              dataISO: todayISO(),
+              dataStr: new Date().toLocaleDateString('pt-BR')
             });
-            ui.scrapForm.composicao = [];
           }
 
           ui.scrapForm.motivo = '';
           persistState();
           renderRefugos();
-          showToast('Refugo registrado!');
+          showToast('Refugo registrado e abatido do lucro!');
           return;
         }
 
         if (action === 'delete-scrap') {
           if (!guardWriteAction(false)) return;
           var refId = btn.getAttribute('data-id');
-          askConfirm('Estornar refugo?', 'Deseja realmente estornar este lançamento de refugo/teste?', function () {
-            if (!guardWriteAction(false)) return;
-            state.refugos = state.refugos.filter(function (item) { return item.id !== refId; });
-            persistState();
-            renderRefugos();
-            showToast('Lançamento estornado.');
-          });
+          state.refugos = state.refugos.filter(function (r) { return r.id !== refId; });
+          persistState();
+          renderRefugos();
+          showToast('Lançamento de refugo estornado.');
           return;
         }
 
         if (action === 'save-maint') {
           if (!guardWriteAction(false)) return;
-          var dEl = document.getElementById('maintDataInput');
-          var cEl = document.getElementById('maintCatSelect');
-          var descEl = document.getElementById('maintDescInput');
-          var valEl = document.getElementById('maintValorInput');
-          var obsEl = document.getElementById('maintObsInput');
+          var mDataEl = document.getElementById('maintDataInput');
+          var mCatEl = document.getElementById('maintCatSelect');
+          var mDescEl = document.getElementById('maintDescInput');
+          var mValEl = document.getElementById('maintValorInput');
+          var mObsEl = document.getElementById('maintObsInput');
 
-          var valNum = Math.max(0, Number(valEl && valEl.value) || 0);
-          var descTxt = descEl ? descEl.value.trim() : '';
-          if (!descTxt || valNum <= 0) {
-            showToast('Informe a descrição e o valor do gasto.');
+          var mData = (mDataEl && mDataEl.value) || ui.maintForm.data || todayISO();
+          var mCat = mCatEl ? mCatEl.value : ui.maintForm.categoria;
+          var mDesc = mDescEl ? mDescEl.value.trim() : '';
+          var mVal = Math.max(0, Number(mValEl && mValEl.value) || 0);
+          var mObs = mObsEl ? mObsEl.value.trim() : '';
+
+          if (!mDesc) {
+            showToast('Informe a descrição do gasto.');
+            return;
+          }
+          if (mVal <= 0) {
+            showToast('Informe o valor do gasto.');
             return;
           }
 
           state.manutencoes.unshift({
             id: 'mnt-' + Date.now(),
-            data: (dEl && dEl.value) || todayISO(),
-            categoria: (cEl && cEl.value) || 'Conserto',
-            descricao: descTxt,
-            valor: valNum,
-            obs: obsEl ? obsEl.value.trim() : ''
+            data: mData,
+            categoria: mCat,
+            descricao: mDesc,
+            valor: mVal,
+            obs: mObs
           });
 
+          ui.maintForm.data = mData;
+          ui.maintForm.categoria = mCat;
           ui.maintForm.descricao = '';
           ui.maintForm.valor = '';
           ui.maintForm.obs = '';
+
           persistState();
           renderManutencao();
-          showToast('Gasto de manutenção salvo!');
+          showToast('Manutenção registrada!');
           return;
         }
 
         if (action === 'delete-maint') {
           if (!guardWriteAction(false)) return;
           var mntId = btn.getAttribute('data-id');
-          askConfirm('Excluir manutenção?', 'Deseja realmente excluir este gasto de manutenção?', function () {
-            if (!guardWriteAction(false)) return;
-            state.manutencoes = state.manutencoes.filter(function (m) { return m.id !== mntId; });
-            persistState();
-            renderManutencao();
-            showToast('Gasto excluído.');
-          });
+          state.manutencoes = state.manutencoes.filter(function (m) { return m.id !== mntId; });
+          persistState();
+          renderManutencao();
+          showToast('Gasto de manutenção excluído.');
           return;
         }
 
         if (action === 'save-matrix') {
           if (!guardWriteAction(false)) return;
-          var pInputs = document.querySelectorAll('#tab-matriz [data-param]');
+          var pInputs = document.querySelectorAll('[data-param]');
           for (var pi = 0; pi < pInputs.length; pi++) {
             var pKey = pInputs[pi].getAttribute('data-param');
             state.params[pKey] = Math.max(0, Number(pInputs[pi].value) || 0);
           }
-          var pctInputs = document.querySelectorAll('#tab-matriz [data-param-pct]');
-          for (var pc = 0; pc < pctInputs.length; pc++) {
-            var pcKey = pctInputs[pc].getAttribute('data-param-pct');
-            state.params[pcKey] = Math.max(0, (Number(pctInputs[pc].value) || 0) / 100);
+          var pctInputs = document.querySelectorAll('[data-param-pct]');
+          for (var pci = 0; pci < pctInputs.length; pci++) {
+            var pcKey = pctInputs[pci].getAttribute('data-param-pct');
+            state.params[pcKey] = Math.max(0, (Number(pctInputs[pci].value) || 0) / 100);
           }
 
-          var fCards = document.querySelectorAll('#tab-matriz .fil-card[data-fil-id]');
-          for (var fc = 0; fc < fCards.length; fc++) {
-            var fId = fCards[fc].getAttribute('data-fil-id');
-            var filObj = null;
-            for (var fi = 0; fi < state.filamentos.length; fi++) {
-              if (state.filamentos[fi].id === fId) {
-                filObj = state.filamentos[fi];
+          var filCards = document.querySelectorAll('.fil-card[data-fil-id]');
+          for (var fc = 0; fc < filCards.length; fc++) {
+            var fId = filCards[fc].getAttribute('data-fil-id');
+            var fNome = filCards[fc].querySelector('[data-fil-field="nome"]');
+            var fPreco = filCards[fc].querySelector('[data-fil-field="precoKg"]');
+            var fComp = filCards[fc].querySelector('[data-fil-field="compradoGramas"]');
+            var fCor = filCards[fc].querySelector('[data-fil-field="corHex"]');
+            for (var sf = 0; sf < state.filamentos.length; sf++) {
+              if (state.filamentos[sf].id === fId) {
+                if (fNome && fNome.value.trim()) state.filamentos[sf].nome = fNome.value.trim();
+                if (fPreco) state.filamentos[sf].precoKg = Math.max(0, Number(fPreco.value) || 0);
+                if (fComp) state.filamentos[sf].compradoGramas = Math.max(0, Number(fComp.value) || 0);
+                if (fCor && fCor.value) state.filamentos[sf].corHex = fCor.value;
                 break;
               }
             }
-            if (!filObj) continue;
-            var nInp = fCards[fc].querySelector('[data-fil-field="nome"]');
-            var prInp = fCards[fc].querySelector('[data-fil-field="precoKg"]');
-            var cpInp = fCards[fc].querySelector('[data-fil-field="compradoGramas"]');
-            var hexInp = fCards[fc].querySelector('[data-fil-field="corHex"]');
-            if (nInp && nInp.value.trim()) filObj.nome = nInp.value.trim();
-            if (prInp) filObj.precoKg = Math.max(0, Number(prInp.value) || 0);
-            if (cpInp) filObj.compradoGramas = Math.max(0, Number(cpInp.value) || 0);
-            if (hexInp) filObj.corHex = hexInp.value;
           }
 
           persistState();
           renderMatriz();
-          showToast('Matriz e estoque de filamentos salvos!');
+          showToast('Matriz e filamentos salvos!');
           return;
         }
 
@@ -4651,30 +4884,34 @@
           var tfId = btn.getAttribute('data-id');
           ui.openPurchaseFilId = ui.openPurchaseFilId === tfId ? null : tfId;
           renderMatriz();
+          if (ui.openPurchaseFilId) {
+            setTimeout(function () {
+              var prInp = document.getElementById('newBuyPrice_' + tfId);
+              if (prInp) prInp.focus();
+            }, 60);
+          }
           return;
         }
 
         if (action === 'save-fil-purchase') {
           if (!guardWriteAction(false)) return;
           var spId = btn.getAttribute('data-id');
-          var prInput = document.getElementById('newBuyPrice_' + spId);
-          var grInput = document.getElementById('newBuyGrams_' + spId);
-          var novoPreco = Math.max(0, Number(prInput && prInput.value) || 0);
-          var gramasSoma = Math.max(0, Number(grInput && grInput.value) || 0);
+          var prEl = document.getElementById('newBuyPrice_' + spId);
+          var grEl = document.getElementById('newBuyGrams_' + spId);
+          var novoPreco = Math.max(0, Number(prEl && prEl.value) || 0);
+          var gramasSomar = Math.max(0, Number(grEl && grEl.value) || 0);
 
-          for (var spi = 0; spi < state.filamentos.length; spi++) {
-            if (state.filamentos[spi].id === spId) {
-              var targetFil = state.filamentos[spi];
-              targetFil.precoKg = novoPreco;
-              targetFil.compradoGramas = (Number(targetFil.compradoGramas) || 0) + gramasSoma;
-              if (!Array.isArray(targetFil.historicoCompras)) {
-                targetFil.historicoCompras = [];
-              }
-              targetFil.historicoCompras.push({
+          for (var sfi = 0; sfi < state.filamentos.length; sfi++) {
+            if (state.filamentos[sfi].id === spId) {
+              var targetF = state.filamentos[sfi];
+              targetF.precoKg = novoPreco;
+              targetF.compradoGramas = (Number(targetF.compradoGramas) || 0) + gramasSomar;
+              if (!Array.isArray(targetF.historicoCompras)) targetF.historicoCompras = [];
+              targetF.historicoCompras.push({
                 id: 'hc-' + Date.now(),
                 dataStr: formatNowDateTime(),
                 precoKg: novoPreco,
-                gramasAdicionadas: gramasSoma
+                gramasAdicionadas: gramasSomar
               });
               break;
             }
@@ -4683,7 +4920,7 @@
           ui.openPurchaseFilId = null;
           persistState();
           renderMatriz();
-          showToast('Novo valor (' + fmtBRL(novoPreco) + '/kg) salvo no histórico!');
+          showToast('Novo valor salvo no histórico do filamento!');
           return;
         }
 
@@ -4699,17 +4936,16 @@
 
         if (action === 'repor-fil') {
           if (!guardWriteAction(false)) return;
-          var rfId = btn.getAttribute('data-id');
-          var addG = Math.max(0, Number(btn.getAttribute('data-g')) || 0);
-          for (var rfi = 0; rfi < state.filamentos.length; rfi++) {
-            if (state.filamentos[rfi].id === rfId) {
-              var rFil = state.filamentos[rfi];
-              rFil.compradoGramas = (Number(rFil.compradoGramas) || 0) + addG;
-              if (!Array.isArray(rFil.historicoCompras)) rFil.historicoCompras = [];
-              rFil.historicoCompras.push({
+          var repId = btn.getAttribute('data-id');
+          var addG = Number(btn.getAttribute('data-g')) || 1000;
+          for (var i = 0; i < state.filamentos.length; i++) {
+            if (state.filamentos[i].id === repId) {
+              state.filamentos[i].compradoGramas = (Number(state.filamentos[i].compradoGramas) || 0) + addG;
+              if (!Array.isArray(state.filamentos[i].historicoCompras)) state.filamentos[i].historicoCompras = [];
+              state.filamentos[i].historicoCompras.push({
                 id: 'hc-' + Date.now(),
                 dataStr: formatNowDateTime(),
-                precoKg: Number(rFil.precoKg) || 0,
+                precoKg: Number(state.filamentos[i].precoKg) || 0,
                 gramasAdicionadas: addG
               });
               break;
@@ -4717,7 +4953,7 @@
           }
           persistState();
           renderMatriz();
-          showToast('+' + addG + 'g adicionados e registrados no histórico!');
+          showToast('+' + addG + 'g adicionados ao estoque!');
           return;
         }
 
@@ -4725,45 +4961,45 @@
           if (!guardWriteAction(false)) return;
           var dfId = btn.getAttribute('data-id');
           if (state.filamentos.length <= 1) return;
-          askConfirm('Excluir filamento?', 'Deseja realmente remover este filamento?', function () {
-            if (!guardWriteAction(false)) return;
-            state.filamentos = state.filamentos.filter(function (f) { return f.id !== dfId; });
-            persistState();
-            renderMatriz();
-            showToast('Filamento removido.');
-          });
+          state.filamentos = state.filamentos.filter(function (f) { return f.id !== dfId; });
+          if (ui.openPurchaseFilId === dfId) ui.openPurchaseFilId = null;
+          persistState();
+          renderMatriz();
+          showToast('Filamento removido.');
           return;
         }
 
         if (action === 'add-fil') {
           if (!guardWriteAction(false)) return;
-          var nfNome = document.getElementById('newFilNome');
-          var nfPreco = document.getElementById('newFilPreco');
-          var nfGramas = document.getElementById('newFilGramas');
-          var nfCor = document.getElementById('newFilCor');
-          var nomeVal = nfNome ? nfNome.value.trim() : '';
-          if (!nomeVal) {
-            showToast('Digite o nome do novo filamento.');
+          var nEl = document.getElementById('newFilNome');
+          var prEl = document.getElementById('newFilPreco');
+          var grEl = document.getElementById('newFilGramas');
+          var cEl = document.getElementById('newFilCor');
+          var nome = nEl ? nEl.value.trim() : '';
+          if (!nome) {
+            showToast('Digite o nome do filamento.');
             return;
           }
-          var precoInit = Math.max(0, Number(nfPreco && nfPreco.value) || 0);
-          var gramasInit = Math.max(0, Number(nfGramas && nfGramas.value) || 0);
+          var precoInit = Math.max(0, Number(prEl && prEl.value) || 115);
+          var gramasInit = Math.max(0, Number(grEl && grEl.value) || 1000);
           state.filamentos.push({
             id: 'fil-' + Date.now(),
-            nome: nomeVal,
+            nome: nome,
+            corHex: (cEl && cEl.value) || '#0F766E',
             precoKg: precoInit,
             compradoGramas: gramasInit,
-            corHex: (nfCor && nfCor.value) || '#0F766E',
-            historicoCompras: [{
-              id: 'hc-' + Date.now(),
-              dataStr: formatNowDateTime(),
-              precoKg: precoInit,
-              gramasAdicionadas: gramasInit
-            }]
+            historicoCompras: [
+              {
+                id: 'hc-' + Date.now(),
+                dataStr: formatNowDateTime(),
+                precoKg: precoInit,
+                gramasAdicionadas: gramasInit
+              }
+            ]
           });
           persistState();
           renderMatriz();
-          showToast('Filamento "' + nomeVal + '" adicionado!');
+          showToast('Filamento "' + nome + '" adicionado!');
           return;
         }
 
@@ -4778,43 +5014,46 @@
         }
 
         if (action === 'copy-json') {
-          var txt = JSON.stringify(state, null, 2);
-          var taCopy = document.getElementById('backupJsonTextarea');
-          if (taCopy) taCopy.value = txt;
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(txt).then(function () {
-              showToast('Backup JSON copiado!');
-            }).catch(function () {
-              if (taCopy) {
-                taCopy.select();
+          var ta = document.getElementById('backupJsonTextarea');
+          if (ta) {
+            ta.select();
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(ta.value).then(function () {
+                showToast('Copiado para a área de transferência!');
+              }).catch(function () {
                 document.execCommand('copy');
-              }
-              showToast('Backup JSON copiado!');
-            });
-          } else if (taCopy) {
-            taCopy.select();
-            document.execCommand('copy');
-            showToast('Backup JSON copiado!');
+                showToast('Copiado!');
+              });
+            } else {
+              document.execCommand('copy');
+              showToast('Copiado!');
+            }
           }
           return;
         }
 
         if (action === 'restore-json') {
           if (!guardWriteAction(false)) return;
-          var taRest = document.getElementById('backupJsonTextarea');
-          if (!taRest || !taRest.value.trim()) {
+          var rta = document.getElementById('backupJsonTextarea');
+          if (!rta || !rta.value.trim()) {
             showToast('Cole um JSON válido primeiro.');
             return;
           }
           try {
-            var parsed = JSON.parse(taRest.value);
+            var parsed = JSON.parse(rta.value.trim());
             state = normalizeState(parsed);
-            persistState();
+            state.updatedAt = Date.now();
+            saveLocalOnly();
+            if (buildCloudEndpoint()) {
+              clearTimeout(cloudPushTimer);
+              cloudPushTimer = null;
+              pushToCloud(true);
+            }
             document.getElementById('modalBackup').classList.remove('open');
             renderAll();
-            showToast('Backup restaurado com sucesso!');
+            showToast('Dados restaurados com sucesso!');
           } catch (err) {
-            showToast('JSON inválido. Verifique o texto colado.');
+            showToast('JSON inválido. Verifique o conteúdo colado.');
           }
           return;
         }
@@ -4833,28 +5072,28 @@
           var fn = pendingConfirmAction;
           closeConfirm();
           if (typeof fn === 'function') fn();
-          return;
-        }
-      });
-
-      document.addEventListener('visibilitychange', function () {
-        if (document.visibilityState === 'visible' && buildCloudEndpoint()) {
-          syncWithCloud(false);
         }
       });
 
       window.addEventListener('online', function () {
         updateStatusPill();
         if (buildCloudEndpoint()) {
-          syncWithCloud(false);
+          syncWithCloud(true);
+        } else {
+          showToast('Conexão restabelecida.');
         }
       });
 
       window.addEventListener('offline', function () {
-        if (buildCloudEndpoint()) {
-          cloudStatus = 'error';
-        }
+        cloudStatus = 'error';
         updateStatusPill();
+        showToast('Sem internet: modo somente leitura ativo.');
+      });
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible' && buildCloudEndpoint()) {
+          syncWithCloud(false);
+        }
       });
 
       renderAll();

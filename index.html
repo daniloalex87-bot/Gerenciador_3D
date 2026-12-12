@@ -2,110 +2,503 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <title>Catálogo & Produção 3D</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Matriz — Catálogo, Produção 3D e Estoque</title>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 860px; margin: 24px auto; padding: 0 16px; background: #f5f6f8; color: #222; }
-    .card { background: #fff; border-radius: 8px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
-    h2 { margin-top: 0; font-size: 1.15rem; }
-    label { display: block; margin-top: 8px; font-size: 0.9rem; font-weight: bold; }
-    input, select, button { margin-top: 4px; padding: 8px; border-radius: 6px; border: 1px solid #ccc; }
-    button { background: #1f6feb; color: #fff; border: none; cursor: pointer; font-weight: bold; }
-    button.secondary { background: #6c757d; }
-    .row { display: flex; gap: 12px; flex-wrap: wrap; }
-    .row > div { flex: 1; min-width: 180px; }
-    .modal-box { border: 2px solid #1f6feb; background: #f0f6ff; padding: 14px; border-radius: 8px; margin-top: 12px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.9rem; }
-    th, td { border-bottom: 1px solid #e5e7eb; padding: 8px; text-align: left; }
+    /* ============================================================
+       5 OPÇÕES FIXAS + 6ª OPÇÃO VARIÁVEL (COR PERSONALIZADA)
+       SEM ALTERAR POSIÇÃO DE BOTÕES OU ESTRUTURA
+       ============================================================ */
+    :root,
+    #matriz[data-tema="profissional"] {
+      --bg-pagina: #eef2f6;
+      --bg-matriz: #f4f6f9;
+      --bg-card: #ffffff;
+      --bg-input: #ffffff;
+      --bg-destaque-box: #eff6ff;
+      --borda-destaque-box: #2563eb;
+      --texto-principal: #1e293b;
+      --texto-suave: #64748b;
+      --borda: #cbd5e1;
+      --destaque: #1d4ed8;
+      --destaque-hover: #1e40af;
+      --texto-destaque: #ffffff;
+      --neutro-btn: #64748b;
+      --neutro-btn-hover: #475569;
+    }
+
+    #matriz[data-tema="neutra"] {
+      --bg-pagina: #e7e5e4;
+      --bg-matriz: #f5f5f4;
+      --bg-card: #fafaf9;
+      --bg-input: #ffffff;
+      --bg-destaque-box: #f5f5f4;
+      --borda-destaque-box: #78716c;
+      --texto-principal: #292524;
+      --texto-suave: #78716c;
+      --borda: #d6d3d1;
+      --destaque: #57534e;
+      --destaque-hover: #44403c;
+      --texto-destaque: #ffffff;
+      --neutro-btn: #78716c;
+      --neutro-btn-hover: #57534e;
+    }
+
+    #matriz[data-tema="chamativa"] {
+      --bg-pagina: #ffedd5;
+      --bg-matriz: #fff7ed;
+      --bg-card: #ffffff;
+      --bg-input: #fffaf5;
+      --bg-destaque-box: #ffedd5;
+      --borda-destaque-box: #ea580c;
+      --texto-principal: #1f130a;
+      --texto-suave: #7c2d12;
+      --borda: #fdba74;
+      --destaque: #ea580c;
+      --destaque-hover: #c2410c;
+      --texto-destaque: #ffffff;
+      --neutro-btn: #9a3412;
+      --neutro-btn-hover: #7c2d12;
+    }
+
+    #matriz[data-tema="escura"] {
+      --bg-pagina: #020617;
+      --bg-matriz: #0f172a;
+      --bg-card: #1e293b;
+      --bg-input: #0f172a;
+      --bg-destaque-box: #172554;
+      --borda-destaque-box: #38bdf8;
+      --texto-principal: #f1f5f9;
+      --texto-suave: #94a3b8;
+      --borda: #334155;
+      --destaque: #38bdf8;
+      --destaque-hover: #0ea5e9;
+      --texto-destaque: #082f49;
+      --neutro-btn: #475569;
+      --neutro-btn-hover: #64748b;
+    }
+
+    #matriz[data-tema="industrial"] {
+      --bg-pagina: #d1d5db;
+      --bg-matriz: #e5e7eb;
+      --bg-card: #f9fafb;
+      --bg-input: #ffffff;
+      --bg-destaque-box: #fef3c7;
+      --borda-destaque-box: #d97706;
+      --texto-principal: #111827;
+      --texto-suave: #4b5563;
+      --borda: #9ca3af;
+      --destaque: #d97706;
+      --destaque-hover: #b45309;
+      --texto-destaque: #111827;
+      --neutro-btn: #4b5563;
+      --neutro-btn-hover: #374151;
+    }
+
+    /* 6. COR PERSONALIZADA (VARIÁVEL DEFINIDA PELO USUÁRIO VIA JS) */
+    #matriz[data-tema="personalizada"] {
+      --bg-pagina: #eef2f6;
+      --bg-matriz: #f4f6f9;
+      --bg-card: #ffffff;
+      --bg-input: #ffffff;
+      --texto-principal: #1e293b;
+      --texto-suave: #64748b;
+      --borda: #cbd5e1;
+      --neutro-btn: #64748b;
+      --neutro-btn-hover: #475569;
+      /* --destaque, --destaque-hover, --texto-destaque, --bg-destaque-box e --borda-destaque-box são definidos via JS */
+    }
+
+    /* ============================================================
+       ESTRUTURA (POSICIONAMENTO FIXO E INDEPENDENTE DO TEMA)
+       ============================================================ */
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background-color: var(--bg-pagina, #eef2f6);
+      color: var(--texto-principal, #1e293b);
+    }
+
+    #matriz {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 20px;
+      border-radius: 10px;
+      background-color: var(--bg-matriz);
+      color: var(--texto-principal);
+      border: 1px solid var(--borda);
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .barra-topo-matriz {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--borda);
+    }
+
+    .barra-topo-matriz h1 {
+      margin: 0;
+      font-size: 1.3rem;
+    }
+
+    .menu-layout-wrap {
+      position: relative;
+    }
+
+    .btn-layout-trigger {
+      margin-top: 0;
+      padding: 8px 13px;
+      font-size: 0.88rem;
+    }
+
+    .menu-layout-opcoes {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      z-index: 20;
+      min-width: 230px;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--borda);
+      background-color: var(--bg-card);
+      color: var(--texto-principal);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+    }
+
+    .opcao-layout-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      margin-top: 4px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background-color: transparent;
+      color: var(--texto-principal);
+      font-weight: normal;
+      font-size: 0.88rem;
+    }
+
+    .opcao-layout-btn:first-child {
+      margin-top: 0;
+    }
+
+    .opcao-layout-btn:hover {
+      background-color: var(--bg-destaque-box);
+      color: var(--texto-principal);
+    }
+
+    .opcao-layout-btn.ativa {
+      background-color: var(--destaque);
+      color: var(--texto-destaque);
+      font-weight: bold;
+    }
+
+    .opcao-layout-btn.ativa:hover {
+      background-color: var(--destaque-hover);
+      color: var(--texto-destaque);
+    }
+
+    .custom-cor-box {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--borda);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+
+    .custom-cor-box input[type="color"] {
+      width: 42px;
+      height: 30px;
+      padding: 2px;
+      margin-top: 0;
+      cursor: pointer;
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      color: var(--texto-principal);
+      border: 1px solid var(--borda);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card h2 {
+      margin-top: 0;
+      margin-bottom: 12px;
+      font-size: 1.1rem;
+    }
+
+    label {
+      display: block;
+      margin-top: 8px;
+      font-size: 0.88rem;
+      font-weight: bold;
+    }
+
+    input,
+    select {
+      margin-top: 4px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--borda);
+      background-color: var(--bg-input);
+      color: var(--texto-principal);
+      font-size: 0.92rem;
+    }
+
+    input[type="number"],
+    input[type="text"] {
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    button {
+      margin-top: 12px;
+      padding: 9px 14px;
+      border-radius: 6px;
+      border: none;
+      background-color: var(--destaque);
+      color: var(--texto-destaque);
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    button:hover {
+      background-color: var(--destaque-hover);
+    }
+
+    button.btn-secundario {
+      background-color: var(--neutro-btn);
+      color: #ffffff;
+    }
+
+    button.btn-secundario:hover {
+      background-color: var(--neutro-btn-hover);
+    }
+
+    .row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .row > div {
+      flex: 1;
+      min-width: 170px;
+    }
+
+    .estoque-lista {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.92rem;
+    }
+
+    .estoque-item {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--borda);
+      background-color: var(--bg-input);
+    }
+
+    .cores-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 6px;
+    }
+
+    .cor-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 0;
+      font-weight: normal;
+      cursor: pointer;
+    }
+
+    .cor-check input {
+      width: auto;
+      margin: 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th,
+    td {
+      padding: 9px 8px;
+      text-align: left;
+      border-bottom: 1px solid var(--borda);
+    }
+
+    td button {
+      margin-top: 0;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+
+    .confirmacao-preco {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 8px;
+      background-color: var(--bg-destaque-box);
+      border-left: 4px solid var(--borda-destaque-box);
+    }
+
+    .acoes-confirmacao {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .acoes-confirmacao button {
+      margin-top: 0;
+    }
+
+    .texto-suave {
+      color: var(--texto-suave);
+      font-size: 0.85rem;
+    }
   </style>
 </head>
 <body>
 
-  <!-- 1. ESTOQUE DE FILAMENTOS -->
-  <div class="card">
-    <h2>Estoque de Filamentos (g)</h2>
-    <div id="estoqueView"></div>
-  </div>
+  <!-- MATRIZ PRINCIPAL -->
+  <div id="matriz" data-tema="profissional">
 
-  <!-- 2. NOVO PRODUTO NO CATÁLOGO (SEM PURGA E SEM TEMPO) -->
-  <div class="card">
-    <h2>Novo Produto no Catálogo</h2>
-    <form id="formProduto">
-      <div class="row">
-        <div>
-          <label>Nome do Produto</label>
-          <input type="text" id="prodNome" required placeholder="Ex: Suporte Modular" />
-        </div>
-        <div>
-          <label>Gramas estimadas / peça (g)</label>
-          <input type="number" id="prodGramasEst" step="0.1" min="0" required value="50" />
-        </div>
-        <div>
-          <label>Preço atual no catálogo (R$)</label>
-          <input type="number" id="prodPreco" step="0.01" min="0" required value="25.00" />
+    <!-- CABEÇALHO DA MATRIZ COM BOTÃO ÚNICO "LAYOUT" (6 OPÇÕES) -->
+    <div class="barra-topo-matriz">
+      <h1>Controle de Catálogo &amp; Produção</h1>
+
+      <div class="menu-layout-wrap">
+        <button type="button" id="btnAbrirLayout" class="btn-layout-trigger">Layout</button>
+
+        <div id="menuLayoutOpcoes" class="menu-layout-opcoes" style="display:none;">
+          <button type="button" class="opcao-layout-btn" data-tema-opcao="profissional">1. Profissional</button>
+          <button type="button" class="opcao-layout-btn" data-tema-opcao="neutra">2. Neutra</button>
+          <button type="button" class="opcao-layout-btn" data-tema-opcao="chamativa">3. Chamativa</button>
+          <button type="button" class="opcao-layout-btn" data-tema-opcao="escura">4. Escura</button>
+          <button type="button" class="opcao-layout-btn" data-tema-opcao="industrial">5. Industrial</button>
+          <button type="button" class="opcao-layout-btn" data-tema-opcao="personalizada">6. Cor Personalizada</button>
+
+          <div id="customCorBox" class="custom-cor-box" style="display:none;">
+            <label for="inputCorPersonalizada" style="margin:0; font-weight:normal;">Definir cor:</label>
+            <input type="color" id="inputCorPersonalizada" value="#0f766e" />
+          </div>
         </div>
       </div>
-      <button type="submit" style="margin-top:12px;">Salvar no Catálogo</button>
-    </form>
-  </div>
+    </div>
 
-  <!-- 3. CATÁLOGO -->
-  <div class="card">
-    <h2>Catálogo de Produtos</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Produto</th>
-          <th>Est. Inicial (g)</th>
-          <th>Último Custo Un.</th>
-          <th>Preço Catálogo</th>
-          <th>Ação</th>
-        </tr>
-      </thead>
-      <tbody id="catalogoBody"></tbody>
-    </table>
-  </div>
+    <!-- ESTOQUE DE FILAMENTOS -->
+    <div class="card">
+      <h2>Estoque de Filamentos</h2>
+      <div id="estoqueLista" class="estoque-lista"></div>
+    </div>
 
-  <!-- 4. REGISTRAR PRODUÇÃO DO LOTE -->
-  <div class="card" id="producaoCard" style="display:none;">
-    <h2>Registrar Produção: <span id="prodSelecionadoNome"></span></h2>
-    <form id="formProducao">
-      <input type="hidden" id="prodId" />
-      <div class="row">
-        <div>
-          <label>Quantidade produzida (un)</label>
-          <input type="number" id="qtdProduzida" min="1" required value="5" />
+    <!-- NOVO PRODUTO NO CATÁLOGO (SEM PURGA E SEM TEMPO DE IMPRESSÃO) -->
+    <div class="card">
+      <h2>Novo Produto no Catálogo</h2>
+      <form id="formProduto">
+        <div class="row">
+          <div>
+            <label for="prodNome">Nome do produto</label>
+            <input type="text" id="prodNome" required placeholder="Ex: Porta-Chaves Articulado" />
+          </div>
+          <div>
+            <label for="prodGramasEst">Gramas estimadas por peça (g)</label>
+            <input type="number" id="prodGramasEst" step="0.1" min="0" required value="40" />
+          </div>
+          <div>
+            <label for="prodPreco">Preço unitário no catálogo (R$)</label>
+            <input type="number" id="prodPreco" step="0.01" min="0" required value="20.00" />
+          </div>
         </div>
-        <div>
-          <label>Filamento total das peças (g)</label>
-          <input type="number" id="gramasPecas" step="0.1" min="0" required />
-        </div>
-        <div>
-          <label>Purga total do lote (g)</label>
-          <input type="number" id="purgaTotal" step="0.1" min="0" required value="0" />
-        </div>
-        <div>
-          <label>Tempo total de impressão (horas)</label>
-          <input type="number" id="tempoHoras" step="0.05" min="0" required value="2" />
-        </div>
-      </div>
+        <button type="submit">Cadastrar no Catálogo</button>
+      </form>
+    </div>
 
-      <label>Cores usadas neste lote (purga dividida igualmente)</label>
-      <div id="coresCheckboxes" class="row"></div>
+    <!-- CATÁLOGO DE PRODUTOS -->
+    <div class="card">
+      <h2>Catálogo de Produtos</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Produto</th>
+            <th>Est. Inicial (g)</th>
+            <th>Último Custo Un.</th>
+            <th>Preço Catálogo</th>
+            <th>Ação</th>
+          </tr>
+        </thead>
+        <tbody id="catalogoBody"></tbody>
+      </table>
+    </div>
 
-      <button type="submit" style="margin-top:12px;">Calcular Custo e Descontar Estoque</button>
-    </form>
+    <!-- PRODUÇÃO DO LOTE (PURGA, TEMPO, FILAMENTO E DESCONTO DE ESTOQUE) -->
+    <div class="card" id="producaoCard" style="display:none;">
+      <h2>Produzir Lote: <span id="prodSelecionadoNome"></span></h2>
+      <form id="formProducao">
+        <input type="hidden" id="prodId" />
+        <div class="row">
+          <div>
+            <label for="qtdProduzida">Quantidade produzida (un)</label>
+            <input type="number" id="qtdProduzida" min="1" required value="5" />
+          </div>
+          <div>
+            <label for="gramasPecas">Filamento usado nas peças (g)</label>
+            <input type="number" id="gramasPecas" step="0.1" min="0" required />
+          </div>
+          <div>
+            <label for="purgaTotal">Purga total do lote (g)</label>
+            <input type="number" id="purgaTotal" step="0.1" min="0" required value="0" />
+          </div>
+          <div>
+            <label for="tempoHoras">Tempo de impressão do lote (horas)</label>
+            <input type="number" id="tempoHoras" step="0.05" min="0" required value="1.5" />
+          </div>
+        </div>
 
-    <!-- CONFIRMAÇÃO PARA ALTERAR PREÇO NO CATÁLOGO -->
-    <div id="confirmacaoPrecoBox" class="modal-box" style="display:none;"></div>
+        <label>Cores utilizadas (a purga será dividida igualmente entre elas)</label>
+        <div id="coresContainer" class="cores-grid"></div>
+
+        <button type="submit">Registrar Produção, Ratear Custo e Descontar Estoque</button>
+      </form>
+
+      <!-- PERGUNTA SE DESEJA ALTERAR O PREÇO NO CATÁLOGO -->
+      <div id="confirmacaoPrecoBox" class="confirmacao-preco" style="display:none;"></div>
+    </div>
+
   </div>
 
   <script>
-    // Parâmetros de custo (ajuste conforme sua operação)
-    const CUSTO_GRAMA_FILAMENTO = 0.12; // R$ por grama (ex: R$ 120 / 1000g)
-    const CUSTO_HORA_MAQUINA = 4.50;    // R$ por hora (energia + depreciação + mão de obra)
-    const MARGEM_PADRAO = 2.0;          // Multiplicador sugerido sobre o custo unitário
+    // ============================================================
+    // PARÂMETROS DE CUSTO (AJUSTE CONFORME SUA OPERAÇÃO)
+    // ============================================================
+    const CUSTO_GRAMA_FILAMENTO = 0.12; // R$ por grama
+    const CUSTO_HORA_MAQUINA = 4.50;    // R$ por hora de impressão
+    const MARGEM_SUGERIDA = 2.0;        // Multiplicador sugerido sobre custo unitário
 
-    let estoque = {
+    // ============================================================
+    // ESTADO INICIAL (ESTOQUE, CATÁLOGO E TEMA)
+    // ============================================================
+    const estoque = {
       "Preto": 1000,
       "Branco": 1000,
       "Cinza": 1000,
@@ -113,148 +506,310 @@
       "Laranja": 1000
     };
 
-    let catalogo = [];
+    const catalogo = [];
     let pendenciaPreco = null;
 
-    function formatBRL(v) {
-      return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const matrizEl = document.getElementById("matriz");
+    const btnAbrirLayoutEl = document.getElementById("btnAbrirLayout");
+    const menuLayoutOpcoesEl = document.getElementById("menuLayoutOpcoes");
+    const customCorBoxEl = document.getElementById("customCorBox");
+    const inputCorPersonalizadaEl = document.getElementById("inputCorPersonalizada");
+
+    const CHAVE_TEMA = "matriz_tema_selecionado";
+    const CHAVE_COR_CUSTOM = "matriz_cor_personalizada";
+
+    function hexToRgb(hex) {
+      const limpo = hex.replace("#", "");
+      const num = parseInt(limpo, 16);
+      return {
+        r: (num >> 16) & 255,
+        g: (num >> 8) & 255,
+        b: num & 255
+      };
     }
 
-    function renderEstoque() {
-      const el = document.getElementById("estoqueView");
-      el.innerHTML = Object.entries(estoque)
-        .map(([cor, g]) => `<strong>${cor}:</strong> ${g.toFixed(1)}g`)
-        .join(" &nbsp;|&nbsp; ");
+    function ajustarTomHex(hex, fator) {
+      const { r, g, b } = hexToRgb(hex);
+      const clamp = (v) => Math.max(0, Math.min(255, Math.round(v)));
+      const nr = clamp(r * fator);
+      const ng = clamp(g * fator);
+      const nb = clamp(b * fator);
+      return "#" + [nr, ng, nb].map((x) => x.toString(16).padStart(2, "0")).join("");
     }
 
-    function renderCheckboxesCores() {
-      const el = document.getElementById("coresCheckboxes");
-      el.innerHTML = Object.keys(estoque).map(cor => `
-        <label style="font-weight:normal; display:inline-flex; align-items:center; gap:6px;">
-          <input type="checkbox" name="corLote" value="${cor}" /> ${cor}
-        </label>
-      `).join("");
+    function corClaraParaTexto(hex) {
+      const { r, g, b } = hexToRgb(hex);
+      const luminancia = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      return luminancia > 0.55 ? "#111827" : "#ffffff";
     }
 
-    function renderCatalogo() {
-      const tbody = document.getElementById("catalogoBody");
-      tbody.innerHTML = catalogo.map(p => `
-        <tr>
-          <td>${p.nome}</td>
-          <td>${p.gramasEstimadas}g</td>
-          <td>${p.ultimoCustoUnit !== null ? formatBRL(p.ultimoCustoUnit) : "-"}</td>
-          <td><strong>${formatBRL(p.precoCatalogo)}</strong></td>
-          <td><button onclick="abrirProducao(${p.id})">Produzir</button></td>
-        </tr>
-      `).join("");
+    function aplicarCorPersonalizada(hex) {
+      const corBase = hex || "#0f766e";
+      const corHover = ajustarTomHex(corBase, 0.82);
+      const corClaraBox = ajustarTomHex(corBase, 1.85);
+      const textoSobreCor = corClaraParaTexto(corBase);
+
+      matrizEl.style.setProperty("--destaque", corBase);
+      matrizEl.style.setProperty("--destaque-hover", corHover);
+      matrizEl.style.setProperty("--texto-destaque", textoSobreCor);
+      matrizEl.style.setProperty("--borda-destaque-box", corBase);
+      matrizEl.style.setProperty("--bg-destaque-box", corClaraBox === "#ffffff" ? "#f1f5f9" : corClaraBox);
     }
 
-    document.getElementById("formProduto").addEventListener("submit", (e) => {
-      e.preventDefault();
-      catalogo.push({
-        id: Date.now(),
-        nome: document.getElementById("prodNome").value.trim(),
-        gramasEstimadas: parseFloat(document.getElementById("prodGramasEst").value),
-        precoCatalogo: parseFloat(document.getElementById("prodPreco").value),
-        ultimoCustoUnit: null,
-        historico: []
+    function limparCorPersonalizadaInline() {
+      ["--destaque", "--destaque-hover", "--texto-destaque", "--borda-destaque-box", "--bg-destaque-box"]
+        .forEach((prop) => matrizEl.style.removeProperty(prop));
+    }
+
+    function atualizarEstadoVisualBotoesTema(tema) {
+      document.querySelectorAll(".opcao-layout-btn").forEach((btn) => {
+        btn.classList.toggle("ativa", btn.getAttribute("data-tema-opcao") === tema);
       });
-      e.target.reset();
-      renderCatalogo();
+      customCorBoxEl.style.display = tema === "personalizada" ? "flex" : "none";
+    }
+
+    function aplicarTema(tema) {
+      matrizEl.setAttribute("data-tema", tema);
+      localStorage.setItem(CHAVE_TEMA, tema);
+
+      if (tema === "personalizada") {
+        const corSalva = localStorage.getItem(CHAVE_COR_CUSTOM) || inputCorPersonalizadaEl.value;
+        inputCorPersonalizadaEl.value = corSalva;
+        aplicarCorPersonalizada(corSalva);
+      } else {
+        limparCorPersonalizadaInline();
+      }
+
+      atualizarEstadoVisualBotoesTema(tema);
+    }
+
+    btnAbrirLayoutEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const estaAberto = menuLayoutOpcoesEl.style.display === "block";
+      menuLayoutOpcoesEl.style.display = estaAberto ? "none" : "block";
     });
 
+    document.querySelectorAll(".opcao-layout-btn").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const temaEscolhido = btn.getAttribute("data-tema-opcao");
+        aplicarTema(temaEscolhido);
+        if (temaEscolhido !== "personalizada") {
+          menuLayoutOpcoesEl.style.display = "none";
+        }
+      });
+    });
+
+    inputCorPersonalizadaEl.addEventListener("input", (e) => {
+      const novaCor = e.target.value;
+      localStorage.setItem(CHAVE_COR_CUSTOM, novaCor);
+      if (matrizEl.getAttribute("data-tema") === "personalizada") {
+        aplicarCorPersonalizada(novaCor);
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!menuLayoutOpcoesEl.contains(e.target) && e.target !== btnAbrirLayoutEl) {
+        menuLayoutOpcoesEl.style.display = "none";
+      }
+    });
+
+    function formatarBRL(valor) {
+      return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function renderizarEstoque() {
+      const container = document.getElementById("estoqueLista");
+      container.innerHTML = Object.entries(estoque)
+        .map(([cor, gramas]) => `
+          <div class="estoque-item">
+            <strong>${cor}:</strong> ${gramas.toFixed(1)} g
+          </div>
+        `)
+        .join("");
+    }
+
+    function renderizarCoresCheckbox() {
+      const container = document.getElementById("coresContainer");
+      container.innerHTML = Object.keys(estoque)
+        .map((cor) => `
+          <label class="cor-check">
+            <input type="checkbox" name="corProducao" value="${cor}" />
+            <span>${cor}</span>
+          </label>
+        `)
+        .join("");
+    }
+
+    function renderizarCatalogo() {
+      const tbody = document.getElementById("catalogoBody");
+      if (catalogo.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="texto-suave">Nenhum produto cadastrado ainda.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = catalogo
+        .map((prod) => `
+          <tr>
+            <td><strong>${prod.nome}</strong></td>
+            <td>${prod.gramasEstimadas.toFixed(1)} g</td>
+            <td>${prod.ultimoCustoUnitario !== null ? formatarBRL(prod.ultimoCustoUnitario) : "-"}</td>
+            <td><strong>${formatarBRL(prod.precoCatalogo)}</strong></td>
+            <td><button type="button" onclick="abrirProducao(${prod.id})">Produzir</button></td>
+          </tr>
+        `)
+        .join("");
+    }
+
+    // ============================================================
+    // CADASTRO DE PRODUTO (SEM PURGA E SEM TEMPO DE IMPRESSÃO)
+    // ============================================================
+    document.getElementById("formProduto").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nome = document.getElementById("prodNome").value.trim();
+      const gramasEstimadas = parseFloat(document.getElementById("prodGramasEst").value);
+      const precoCatalogo = parseFloat(document.getElementById("prodPreco").value);
+
+      if (!nome || isNaN(gramasEstimadas) || isNaN(precoCatalogo)) return;
+
+      catalogo.push({
+        id: Date.now(),
+        nome,
+        gramasEstimadas,
+        precoCatalogo,
+        ultimoCustoUnitario: null,
+        historicoLotes: []
+      });
+
+      e.target.reset();
+      document.getElementById("prodGramasEst").value = "40";
+      document.getElementById("prodPreco").value = "20.00";
+      renderizarCatalogo();
+    });
+
+    // ============================================================
+    // ABRIR TELA DE PRODUÇÃO DO LOTE
+    // ============================================================
     function abrirProducao(id) {
-      const prod = catalogo.find(p => p.id === id);
+      const prod = catalogo.find((item) => item.id === id);
       if (!prod) return;
-      const qtdInicial = 5;
+
+      const qtdPadrao = 5;
       document.getElementById("producaoCard").style.display = "block";
       document.getElementById("prodSelecionadoNome").textContent = prod.nome;
       document.getElementById("prodId").value = prod.id;
-      document.getElementById("qtdProduzida").value = qtdInicial;
-      document.getElementById("gramasPecas").value = (prod.gramasEstimadas * qtdInicial).toFixed(1);
-      document.getElementById("purgaTotal").value = 0;
-      document.getElementById("tempoHoras").value = 1;
+      document.getElementById("qtdProduzida").value = qtdPadrao;
+      document.getElementById("gramasPecas").value = (prod.gramasEstimadas * qtdPadrao).toFixed(1);
+      document.getElementById("purgaTotal").value = "0";
+      document.getElementById("tempoHoras").value = "1.5";
       document.getElementById("confirmacaoPrecoBox").style.display = "none";
+
+      document.querySelectorAll('input[name="corProducao"]').forEach((cb) => {
+        cb.checked = false;
+      });
     }
 
+    // ============================================================
+    // REGISTRO DE PRODUÇÃO, RATEIO, ESTOQUE E PREÇO DO CATÁLOGO
+    // ============================================================
     document.getElementById("formProducao").addEventListener("submit", (e) => {
       e.preventDefault();
+
       const prodId = parseInt(document.getElementById("prodId").value, 10);
-      const prod = catalogo.find(p => p.id === prodId);
-      const qtd = parseInt(document.getElementById("qtdProduzida").value, 10);
+      const prod = catalogo.find((item) => item.id === prodId);
+      if (!prod) return;
+
+      const qtdProduzida = parseInt(document.getElementById("qtdProduzida").value, 10);
       const gramasPecas = parseFloat(document.getElementById("gramasPecas").value);
       const purgaTotal = parseFloat(document.getElementById("purgaTotal").value);
       const tempoHoras = parseFloat(document.getElementById("tempoHoras").value);
 
-      const coresSelecionadas = Array.from(document.querySelectorAll('input[name="corLote"]:checked'))
-        .map(cb => cb.value);
+      const coresSelecionadas = Array.from(
+        document.querySelectorAll('input[name="corProducao"]:checked')
+      ).map((cb) => cb.value);
 
       if (coresSelecionadas.length === 0) {
-        alert("Selecione pelo menos uma cor usada no lote.");
+        alert("Selecione pelo menos uma cor utilizada na produção.");
         return;
       }
 
-      // 1. Desconta purga dividida igualmente entre as cores selecionadas
+      // 1. Divide purga igualmente entre as cores usadas e desconta do estoque
       const purgaPorCor = purgaTotal / coresSelecionadas.length;
-      coresSelecionadas.forEach(cor => {
-        estoque[cor] = Math.max(0, estoque[cor] - purgaPorCor);
-      });
-
-      // 2. Desconta filamento das peças (dividido igualmente entre as cores usadas se não discriminado por cor)
+      // 2. Divide gramas das peças igualmente entre as cores usadas e desconta do estoque
       const pecasPorCor = gramasPecas / coresSelecionadas.length;
-      coresSelecionadas.forEach(cor => {
-        estoque[cor] = Math.max(0, estoque[cor] - pecasPorCor);
+
+      coresSelecionadas.forEach((cor) => {
+        const descontoTotalCor = purgaPorCor + pecasPorCor;
+        estoque[cor] = Math.max(0, estoque[cor] - descontoTotalCor);
       });
 
-      // 3. Calcula custo total do lote e custo unitário
-      const totalGramas = gramasPecas + purgaTotal;
-      const custoMaterial = totalGramas * CUSTO_GRAMA_FILAMENTO;
+      // 3. Calcula custo total do lote e rateia por unidade produzida
+      const totalGramasLote = gramasPecas + purgaTotal;
+      const custoFilamento = totalGramasLote * CUSTO_GRAMA_FILAMENTO;
       const custoTempo = tempoHoras * CUSTO_HORA_MAQUINA;
-      const custoTotalLote = custoMaterial + custoTempo;
-      const custoUnitarioReal = custoTotalLote / qtd;
+      const custoTotalLote = custoFilamento + custoTempo;
+      const custoUnitarioReal = custoTotalLote / qtdProduzida;
 
-      prod.ultimoCustoUnit = custoUnitarioReal;
-      prod.historico.push({ qtd, totalGramas, purgaTotal, tempoHoras, custoUnitarioReal });
+      prod.ultimoCustoUnitario = custoUnitarioReal;
+      prod.historicoLotes.push({
+        qtdProduzida,
+        gramasPecas,
+        purgaTotal,
+        tempoHoras,
+        coresSelecionadas,
+        custoTotalLote,
+        custoUnitarioReal
+      });
 
-      renderEstoque();
-      renderCatalogo();
+      renderizarEstoque();
+      renderizarCatalogo();
 
       // 4. Pergunta se deseja alterar o preço unitário no catálogo
-      const precoSugerido = (custoUnitarioReal * MARGEM_PADRAO).toFixed(2);
+      const precoSugerido = (custoUnitarioReal * MARGEM_SUGERIDA).toFixed(2);
       pendenciaPreco = { prodId };
 
       const box = document.getElementById("confirmacaoPrecoBox");
       box.style.display = "block";
       box.innerHTML = `
-        <strong>Lote registrado (${qtd} un)!</strong><br/>
-        Custo total do lote: <strong>${formatBRL(custoTotalLote)}</strong> |
-        Custo unitário real: <strong>${formatBRL(custoUnitarioReal)}</strong><br/>
-        Purga descontada: <strong>${purgaPorCor.toFixed(1)}g</strong> para cada cor (${coresSelecionadas.join(", ")}).<br/>
-        <label style="margin-top:10px;">Deseja alterar o preço unitário no catálogo (atual: ${formatBRL(prod.precoCatalogo)})? Novo preço (R$):</label>
-        <input type="number" id="novoPrecoInput" step="0.01" value="${precoSugerido}" />
-        <div style="margin-top:10px; display:flex; gap:8px;">
-          <button type="button" onclick="confirmarPrecoCatalogo(true)">Sim, atualizar catálogo</button>
-          <button type="button" class="secondary" onclick="confirmarPrecoCatalogo(false)">Não, manter preço atual</button>
+        <div><strong>Produção registrada (${qtdProduzida} un de ${prod.nome})</strong></div>
+        <div style="margin-top:6px;">
+          Custo total do lote: <strong>${formatarBRL(custoTotalLote)}</strong> |
+          Custo unitário real: <strong>${formatarBRL(custoUnitarioReal)}</strong>
+        </div>
+        <div class="texto-suave" style="margin-top:4px;">
+          Descontado do estoque: ${pecasPorCor.toFixed(1)} g (peças) + ${purgaPorCor.toFixed(1)} g (purga) em cada cor (${coresSelecionadas.join(", ")}).
+        </div>
+        <label for="novoPrecoCatalogo" style="margin-top:10px;">
+          Deseja alterar o preço unitário no catálogo? (Atual: <strong>${formatarBRL(prod.precoCatalogo)}</strong>)
+        </label>
+        <input type="number" id="novoPrecoCatalogo" step="0.01" min="0" value="${precoSugerido}" style="max-width:220px;" />
+        <div class="acoes-confirmacao">
+          <button type="button" onclick="resolverAlteracaoPreco(true)">Sim, alterar preço no catálogo</button>
+          <button type="button" class="btn-secundario" onclick="resolverAlteracaoPreco(false)">Não, manter preço atual</button>
         </div>
       `;
     });
 
-    function confirmarPrecoCatalogo(aceitou) {
-      if (aceitou && pendenciaPreco) {
-        const prod = catalogo.find(p => p.id === pendenciaPreco.prodId);
-        const novoPreco = parseFloat(document.getElementById("novoPrecoInput").value);
+    function resolverAlteracaoPreco(alterar) {
+      if (alterar && pendenciaPreco) {
+        const prod = catalogo.find((item) => item.id === pendenciaPreco.prodId);
+        const novoPreco = parseFloat(document.getElementById("novoPrecoCatalogo").value);
         if (prod && !isNaN(novoPreco) && novoPreco >= 0) {
           prod.precoCatalogo = novoPreco;
-          renderCatalogo();
+          renderizarCatalogo();
         }
       }
       pendenciaPreco = null;
       document.getElementById("confirmacaoPrecoBox").style.display = "none";
     }
 
-    renderEstoque();
-    renderCheckboxesCores();
-    renderCatalogo();
+    // Inicialização
+    const corSalvaInicial = localStorage.getItem(CHAVE_COR_CUSTOM) || "#0f766e";
+    inputCorPersonalizadaEl.value = corSalvaInicial;
+    aplicarTema(localStorage.getItem(CHAVE_TEMA) || "profissional");
+    renderizarEstoque();
+    renderizarCoresCheckbox();
+    renderizarCatalogo();
   </script>
 </body>
 </html>

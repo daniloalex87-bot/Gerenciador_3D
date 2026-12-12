@@ -828,6 +828,16 @@
       gap: 10px;
     }
 
+    .history-obs-box {
+      background: #F8FAFC;
+      border-left: 3px solid var(--brand);
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--text-main);
+    }
+
     .period-pill {
       display: inline-block;
       padding: 2px 8px;
@@ -1264,6 +1274,7 @@
   </div>
 
   <div id="toastBanner" class="toast-banner hidden" role="status" aria-live="polite"></div>
+
   <script>
     (function () {
       'use strict';
@@ -1300,7 +1311,7 @@
 
           if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
             var swCode = [
-              "const CACHE_NAME = 'gestor3d-pwa-v10';",
+              "const CACHE_NAME = 'gestor3d-pwa-v11';",
               "self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(['./']))); });",
               "self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });",
               "self.addEventListener('fetch', (e) => { if (e.request.method !== 'GET' || e.request.url.indexOf('firebaseio.com') !== -1 || e.request.url.indexOf('firebasedatabase.app') !== -1) return; e.respondWith(fetch(e.request, { cache: 'no-store' }).then((res) => { const copy = res.clone(); caches.open(CACHE_NAME).then((c) => c.put(e.request, copy)).catch(() => {}); return res; }).catch(() => caches.match(e.request))); });"
@@ -1314,9 +1325,9 @@
 
       setupPWA();
 
-      var STORAGE_KEY = 'gestor3d_pro_v10_state';
+      var STORAGE_KEY = 'gestor3d_pro_v11_state';
       var CLOUD_CFG_KEY = 'gestor3d_cloud_cfg_v1';
-      var WIN_PREFIX = '__GESTOR3D_V10__:';
+      var WIN_PREFIX = '__GESTOR3D_V11__:';
       var memoryFallback = null;
       var storageMode = 'Local';
       var cloudStatus = 'idle';
@@ -1341,17 +1352,83 @@
         { val: 12, label: 'Dezembro' }
       ];
 
-      var COMMON_3D_TESTS = [
-        { value: 'Torre de Temperatura', label: 'Torre de Temperatura (Temp Tower)' },
-        { value: 'Retração / Stringing', label: 'Retração / Fios Soltos (Stringing)' },
-        { value: 'Fluxo / Flow Rate', label: 'Calibração de Fluxo (Flow Rate)' },
-        { value: 'Primeiro Layer / Nivelamento', label: 'Primeiro Layer e Nivelamento de Mesa' },
-        { value: 'Ponte / Overhang', label: 'Pontes e Ângulos Salientes (Bridging / Overhang)' },
-        { value: 'Tolerância Dimensional', label: 'Tolerância Dimensional / Encaixe (XYZ)' },
-        { value: 'Velocidade / Ressonância / VFA', label: 'Velocidade, Ressonância e VFA' },
-        { value: 'Avanço de Pressão / Pressure Advance', label: 'Pressure Advance / Linear Advance' },
-        { value: 'Outro Teste', label: 'Outro Teste de Impressora 3D' }
-      ];
+      /* Cada teste determina exatamente qual parâmetro técnico é o foco daquele teste */
+      var TEST_SPECS = {
+        'Torre de Temperatura': {
+          label: 'Torre de Temperatura (Temp Tower)',
+          paramLabel: 'Temperatura Ideal / Testada (°C)',
+          paramPlaceholder: 'Ex.: 210°C (melhor adesão e brilho)',
+          paramInputType: 'text',
+          defaultParam: '210°C',
+          obsPlaceholder: 'Ex.: Abaixo de 200°C sem brilho; acima de 220°C com fios...'
+        },
+        'Retração / Stringing': {
+          label: 'Retração / Fios Soltos (Stringing)',
+          paramLabel: 'Distância / Velocidade de Retração',
+          paramPlaceholder: 'Ex.: 1.2 mm @ 45 mm/s',
+          paramInputType: 'text',
+          defaultParam: '1.2 mm @ 45 mm/s',
+          obsPlaceholder: 'Ex.: Fios sumiram após subir retração para 1.2mm...'
+        },
+        'Fluxo / Flow Rate': {
+          label: 'Calibração de Fluxo (Flow Rate)',
+          paramLabel: 'Fluxo / Flow Calibrado (%)',
+          paramPlaceholder: 'Ex.: 98%',
+          paramInputType: 'text',
+          defaultParam: '98%',
+          obsPlaceholder: 'Ex.: Parede lisa sem sobre-extrusão nos cantos...'
+        },
+        'Primeiro Layer / Nivelamento': {
+          label: 'Primeiro Layer e Nivelamento de Mesa',
+          paramLabel: 'Z-Offset / Mesa (°C)',
+          paramPlaceholder: 'Ex.: -0.04 mm • Mesa 60°C',
+          paramInputType: 'text',
+          defaultParam: '60°C mesa',
+          obsPlaceholder: 'Ex.: Primeira camada uniforme em toda a chapa...'
+        },
+        'Ponte / Overhang': {
+          label: 'Pontes e Ângulos Salientes (Bridging / Overhang)',
+          paramLabel: 'Ângulo Máximo / Ponte (%)',
+          paramPlaceholder: 'Ex.: 60° / Ventoinha 100%',
+          paramInputType: 'text',
+          defaultParam: '60° / 100% fan',
+          obsPlaceholder: 'Ex.: Sem queda até 60°; leve barriga em 70°...'
+        },
+        'Tolerância Dimensional': {
+          label: 'Tolerância Dimensional / Encaixe',
+          paramLabel: 'Medida / Desvio Encontrado (mm)',
+          paramPlaceholder: 'Ex.: +0.05 mm no pino de 10 mm',
+          paramInputType: 'text',
+          defaultParam: '+0.05 mm',
+          obsPlaceholder: 'Ex.: Encaixe justo e preciso após ajuste de XY...'
+        },
+        'Velocidade / Ressonância / VFA': {
+          label: 'Velocidade, Ressonância e VFA',
+          paramLabel: 'Velocidade Máxima Testada (mm/s)',
+          paramPlaceholder: 'Ex.: 180 mm/s (sem VFA)',
+          paramInputType: 'text',
+          defaultParam: '180 mm/s',
+          obsPlaceholder: 'Ex.: Sem fantasmas (ghosting) até 180 mm/s...'
+        },
+        'Avanço de Pressão / Pressure Advance': {
+          label: 'Pressure Advance / Linear Advance',
+          paramLabel: 'Fator PA / K-Factor',
+          paramPlaceholder: 'Ex.: PA 0.045',
+          paramInputType: 'text',
+          defaultParam: '0.045',
+          obsPlaceholder: 'Ex.: Quinas vivas sem estufamento nas bordas...'
+        },
+        'Outro Teste': {
+          label: 'Outro Teste de Impressora 3D',
+          paramLabel: 'Parâmetro / Valor Examinado',
+          paramPlaceholder: 'Ex.: Resistência mecânica / infill 25%',
+          paramInputType: 'text',
+          defaultParam: '',
+          obsPlaceholder: 'Ex.: Descreva o que foi avaliado e o resultado...'
+        }
+      };
+
+      var TEST_KEYS = Object.keys(TEST_SPECS);
 
       var LABOR_PERIODS = [
         'Custo Mensal',
@@ -1360,6 +1437,10 @@
         'Por Projeto',
         'Por Serviço'
       ];
+
+      function getTestSpec(tipoTeste) {
+        return TEST_SPECS[tipoTeste] || TEST_SPECS['Outro Teste'];
+      }
 
       function formatNowDateTime() {
         var now = new Date();
@@ -1828,9 +1909,9 @@
           mode: 'estoque',
           tipoTeste: 'Torre de Temperatura',
           tempFilId: '',
-          tempCelsius: 210,
-          tempGramas: 12,
-          tempMinutos: 20,
+          tempParametro: '210°C',
+          tempGramas: 15,
+          tempMinutos: 25,
           tempObs: '',
           projetoId: '',
           qtdPecas: 1,
@@ -2101,16 +2182,26 @@
         return { custoFilamento: custoFilamento, gramasTotal: gramasTotal };
       }
 
+      /* Cálculo detalhado do teste usando a Matriz (potência/energia/desgaste/perda) + quantidade de filamento */
       function calcTempTestCost(filId, gramas, minutos) {
         var fil = getFilamento(filId);
         var g = Math.max(0, Number(gramas) || 0);
         var tMin = Math.max(0, Number(minutos) || 0);
-        var custoFil = g * getCustoGramaReal(fil);
-        var custoEnergia = (tMin / 60) * ((Number(state.params.potenciaWatts) || 0) / 1000) * (Number(state.params.tarifaKwh) || 0);
-        var custoDesgaste = tMin * (Number(state.params.custoMinutoManutencao) || 0);
+        var custoGrama = getCustoGramaReal(fil);
+        var custoFil = g * custoGrama;
+        var watts = Math.max(0, Number(state.params.potenciaWatts) || 0);
+        var tarifa = Math.max(0, Number(state.params.tarifaKwh) || 0);
+        var taxaMin = Math.max(0, Number(state.params.custoMinutoManutencao) || 0);
+        var custoEnergia = (tMin / 60) * (watts / 1000) * tarifa;
+        var custoDesgaste = tMin * taxaMin;
         return {
+          filNome: fil.nome,
+          precoKg: Number(fil.precoKg) || 0,
+          custoGrama: custoGrama,
           gramas: g,
           minutos: tMin,
+          watts: watts,
+          tarifa: tarifa,
           custoFil: custoFil,
           custoEnergia: custoEnergia,
           custoDesgaste: custoDesgaste,
@@ -3077,8 +3168,8 @@
         if (!ui.scrapForm.tempFilId && state.filamentos[0]) {
           ui.scrapForm.tempFilId = state.filamentos[0].id;
         }
-        if (!ui.scrapForm.tipoTeste) {
-          ui.scrapForm.tipoTeste = COMMON_3D_TESTS[0].value;
+        if (!TEST_SPECS[ui.scrapForm.tipoTeste]) {
+          ui.scrapForm.tipoTeste = TEST_KEYS[0];
         }
         if (!Array.isArray(ui.scrapForm.composicao)) {
           ui.scrapForm.composicao = [];
@@ -3121,7 +3212,7 @@
           return { custo: c.custoUnitario * qtd, estoqueDisp: c.estoqueAtual };
         } else if (ui.scrapForm.mode === 'teste') {
           var tc = calcTempTestCost(ui.scrapForm.tempFilId, ui.scrapForm.tempGramas, ui.scrapForm.tempMinutos);
-          return { custo: tc.total, estoqueDisp: 0 };
+          return { custo: tc.total, estoqueDisp: 0, testCalc: tc };
         } else {
           var compCalc = calcComposicaoCosts(ui.scrapForm.composicao);
           var tMin = Math.max(0, Number(ui.scrapForm.tempoMin) || 0);
@@ -3129,6 +3220,16 @@
           var desgaste = tMin * (Number(state.params.custoMinutoManutencao) || 0);
           return { custo: compCalc.custoFilamento + energia + desgaste, estoqueDisp: 0 };
         }
+      }
+
+      function refreshTempTestPreviewDOM() {
+        var tc = calcTempTestCost(ui.scrapForm.tempFilId, ui.scrapForm.tempGramas, ui.scrapForm.tempMinutos);
+        var pFil = document.getElementById('tempPreviewFil');
+        var pEner = document.getElementById('tempPreviewEner');
+        var pPrev = document.getElementById('scrapPreviewVal');
+        if (pFil) pFil.textContent = fmtNum(tc.gramas, 1) + 'g = ' + fmtBRL(tc.custoFil);
+        if (pEner) pEner.textContent = fmtBRL(tc.custoEnergia) + ' (' + tc.watts + 'W • ' + tc.minutos + 'm)';
+        if (pPrev) pPrev.textContent = fmtBRL(tc.total);
       }
 
       function renderRefugos() {
@@ -3156,7 +3257,7 @@
         html += '    </button>';
         html += '    <button type="button" class="type-option ' + (mode === 'teste' ? 'active' : '') + '" data-action="scrap-mode" data-mode="teste">';
         html += '      <div style="font-size:12px;font-weight:800;">Teste de Impressão</div>';
-        html += '      <div style="font-size:10px;color:var(--text-muted);">Calibração 3D</div>';
+        html += '      <div style="font-size:10px;color:var(--text-muted);">Parâmetro + matriz</div>';
         html += '    </button>';
         html += '  </div>';
 
@@ -3180,24 +3281,27 @@
           html += '    <input id="scrapQtdInput" type="number" min="1" step="1" class="input-ctrl" value="' + ui.scrapForm.qtdPecas + '">';
           html += '  </div>';
           html += '  <div>';
-          html += '    <label class="field-label" for="scrapMotivoInput">Motivo / Observação</label>';
+          html += '    <label class="field-label" for="scrapMotivoInput">Observação / Motivo</label>';
           html += '    <input id="scrapMotivoInput" type="text" class="input-ctrl" placeholder="Ex.: Riscou, quebrou, defeito estético..." value="' + esc(ui.scrapForm.motivo) + '">';
           html += '  </div>';
         } else if (mode === 'teste') {
+          var spec = getTestSpec(ui.scrapForm.tipoTeste);
           var tCalc = calcTempTestCost(ui.scrapForm.tempFilId, ui.scrapForm.tempGramas, ui.scrapForm.tempMinutos);
           html += '  <div class="temp-test-box">';
           html += '    <div>';
-          html += '      <label class="field-label" for="tempTipoSelect">Tipo de Teste da Impressora 3D</label>';
-          html += '      <select id="tempTipoSelect" class="select-ctrl">';
-          for (var tIdx = 0; tIdx < COMMON_3D_TESTS.length; tIdx++) {
-            var tOpt = COMMON_3D_TESTS[tIdx];
-            html += '        <option value="' + esc(tOpt.value) + '"' + (ui.scrapForm.tipoTeste === tOpt.value ? ' selected' : '') + '>' + esc(tOpt.label) + '</option>';
+          html += '      <label class="field-label" for="tempTipoSelect">Qual teste você está fazendo?</label>';
+          html += '      <select id="tempTipoSelect" class="select-ctrl" data-action="temp-type-change">';
+          for (var tIdx = 0; tIdx < TEST_KEYS.length; tIdx++) {
+            var kTest = TEST_KEYS[tIdx];
+            var spItem = TEST_SPECS[kTest];
+            html += '        <option value="' + esc(kTest) + '"' + (ui.scrapForm.tipoTeste === kTest ? ' selected' : '') + '>' + esc(spItem.label) + '</option>';
           }
           html += '      </select>';
           html += '    </div>';
+
           html += '    <div class="grid-2">';
           html += '      <div>';
-          html += '        <label class="field-label" for="tempFilSelect">Filamento / Cor</label>';
+          html += '        <label class="field-label" for="tempFilSelect">Filamento da Matriz</label>';
           html += '        <select id="tempFilSelect" class="select-ctrl">';
           for (var f = 0; f < state.filamentos.length; f++) {
             var optF = state.filamentos[f];
@@ -3206,27 +3310,30 @@
           html += '        </select>';
           html += '      </div>';
           html += '      <div>';
-          html += '        <label class="field-label" for="tempCelsiusInput">Temperatura / Parâmetro (°C ou ref.)</label>';
-          html += '        <input id="tempCelsiusInput" type="number" min="0" max="500" step="1" class="input-ctrl" value="' + ui.scrapForm.tempCelsius + '">';
+          html += '        <label class="field-label" for="tempParamInput">' + esc(spec.paramLabel) + '</label>';
+          html += '        <input id="tempParamInput" type="text" class="input-ctrl" placeholder="' + esc(spec.paramPlaceholder) + '" value="' + esc(ui.scrapForm.tempParametro) + '">';
           html += '      </div>';
           html += '    </div>';
+
           html += '    <div class="grid-2">';
           html += '      <div>';
-          html += '        <label class="field-label" for="tempGramasInput">Filamento Gasto no Teste (g)</label>';
+          html += '        <label class="field-label" for="tempGramasInput">Quantidade de Filamento (g)</label>';
           html += '        <input id="tempGramasInput" type="number" min="0" step="0.1" class="input-ctrl" value="' + ui.scrapForm.tempGramas + '">';
           html += '      </div>';
           html += '      <div>';
-          html += '        <label class="field-label" for="tempMinutosInput">Tempo do Teste (min)</label>';
+          html += '        <label class="field-label" for="tempMinutosInput">Tempo / Aquecimento (min)</label>';
           html += '        <input id="tempMinutosInput" type="number" min="0" step="1" class="input-ctrl" value="' + ui.scrapForm.tempMinutos + '">';
           html += '      </div>';
           html += '    </div>';
+
           html += '    <div>';
-          html += '      <label class="field-label" for="tempObsInput">Resultado / Observação do Teste</label>';
-          html += '      <input id="tempObsInput" type="text" class="input-ctrl" placeholder="Ex.: Melhor resultado em 210°C, retração 1.2mm, mesa nivelada..." value="' + esc(ui.scrapForm.tempObs) + '">';
+          html += '      <label class="field-label" for="tempObsInput">Observação do Teste (vai para o histórico do item)</label>';
+          html += '      <input id="tempObsInput" type="text" class="input-ctrl" placeholder="' + esc(spec.obsPlaceholder) + '" value="' + esc(ui.scrapForm.tempObs) + '">';
           html += '    </div>';
+
           html += '    <div class="comp-row-sub">';
-          html += '      <span>Filamento: <strong id="tempPreviewFil">' + fmtBRL(tCalc.custoFil) + '</strong></span>';
-          html += '      <span>Energia + Desgaste: <strong id="tempPreviewMach">' + fmtBRL(tCalc.custoEnergia + tCalc.custoDesgaste) + '</strong></span>';
+          html += '      <span>Filamento: <strong id="tempPreviewFil">' + fmtNum(tCalc.gramas, 1) + 'g = ' + fmtBRL(tCalc.custoFil) + '</strong></span>';
+          html += '      <span>Matriz (energia): <strong id="tempPreviewEner">' + fmtBRL(tCalc.custoEnergia) + ' (' + tCalc.watts + 'W • ' + tCalc.minutos + 'm)</strong></span>';
           html += '    </div>';
           html += '  </div>';
         } else {
@@ -3270,13 +3377,13 @@
           html += '    <button type="button" class="btn-secondary" style="width:100%;" data-action="scrap-add-color">+ Adicionar Cor / Material à Falha</button>';
           html += '  </div>';
           html += '  <div>';
-          html += '    <label class="field-label" for="scrapMotivoInput">Motivo / Observação</label>';
+          html += '    <label class="field-label" for="scrapMotivoInput">Observação / Motivo</label>';
           html += '    <input id="scrapMotivoInput" type="text" class="input-ctrl" placeholder="Ex.: Descolou da mesa, emaranhou o filamento, falta de luz..." value="' + esc(ui.scrapForm.motivo) + '">';
           html += '  </div>';
         }
 
         html += '  <div class="scrap-preview-bar">';
-        html += '    <div><div style="font-size:11px;font-weight:700;color:#9F1239;">PREJUÍZO / CUSTO ESTIMADO</div><div id="scrapPreviewVal" style="font-size:17px;font-weight:800;color:var(--danger);">' + fmtBRL(prev.custo) + '</div></div>';
+        html += '    <div><div style="font-size:11px;font-weight:700;color:#9F1239;">CUSTO / PREJUÍZO CALCULADO</div><div id="scrapPreviewVal" style="font-size:17px;font-weight:800;color:var(--danger);">' + fmtBRL(prev.custo) + '</div></div>';
         html += '    <button type="button" class="btn-danger write-protected" data-action="save-scrap">' + (mode === 'teste' ? 'Salvar Teste' : 'Registrar Refugo') + '</button>';
         html += '  </div>';
         html += '</div></div>';
@@ -3287,10 +3394,14 @@
         } else {
           for (var r = 0; r < state.refugos.length; r++) {
             var itemRef = state.refugos[r];
-            html += '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #F1F5F9;">';
-            html += '  <div>';
+            var obsText = String(itemRef.motivo || '').trim();
+            html += '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid #F1F5F9;">';
+            html += '  <div style="min-width:0;flex:1;">';
             html += '    <div style="font-size:13px;font-weight:700;">' + esc(itemRef.titulo) + '</div>';
-            html += '    <div style="font-size:11px;color:var(--text-muted);">Data ref.: <strong>' + esc(itemRef.dataISO || itemRef.dataStr || '') + '</strong>' + (itemRef.motivo ? ' • ' + esc(itemRef.motivo) : '') + '</div>';
+            html += '    <div style="font-size:11px;color:var(--text-muted);">Data ref.: <strong>' + esc(itemRef.dataISO || itemRef.dataStr || '') + '</strong></div>';
+            if (obsText) {
+              html += '    <div class="history-obs-box"><strong>Observação:</strong> ' + esc(obsText) + '</div>';
+            }
             html += '  </div>';
             html += '  <div style="text-align:right;flex-shrink:0;">';
             html += '    <div style="font-size:13px;font-weight:800;color:var(--danger);">-' + fmtBRL(itemRef.custoPrejuizo) + '</div>';
@@ -3378,7 +3489,7 @@
             if (isCurrent) rowsHtml += '      <span class="history-active-tag">VALOR ATIVO</span>';
             rowsHtml += '    </div>';
             rowsHtml += '    <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Data: <strong>' + esc(h.dataStr) + '</strong>' + ((Number(h.gramasAdicionadas) || 0) > 0 ? ' • +' + fmtNum(h.gramasAdicionadas, 0) + 'g' : '') + '</div>';
-            html += '  </div>';
+            rowsHtml += '  </div>';
             rowsHtml += '  <div style="text-align:right;font-size:11px;color:var(--text-muted);">';
             rowsHtml += '    <span>' + fmtBRL((Number(h.precoKg) || 0) / 1000 * (1 + Math.max(0, Number(state.params.fatorPerdaFilamento) || 0))) + '/g</span>';
             rowsHtml += '  </div>';
@@ -4135,25 +4246,19 @@
           if (ui.scrapForm.mode === 'teste') {
             var tTipoEl = document.getElementById('tempTipoSelect');
             var tFilEl = document.getElementById('tempFilSelect');
-            var tCelEl = document.getElementById('tempCelsiusInput');
+            var tParEl = document.getElementById('tempParamInput');
             var tGrEl = document.getElementById('tempGramasInput');
             var tMinEl = document.getElementById('tempMinutosInput');
             var tObsEl = document.getElementById('tempObsInput');
 
             if (tTipoEl) ui.scrapForm.tipoTeste = tTipoEl.value;
             if (tFilEl) ui.scrapForm.tempFilId = tFilEl.value;
-            if (tCelEl) ui.scrapForm.tempCelsius = Math.max(0, Number(tCelEl.value) || 0);
+            if (tParEl) ui.scrapForm.tempParametro = tParEl.value;
             if (tGrEl) ui.scrapForm.tempGramas = Math.max(0, Number(tGrEl.value) || 0);
             if (tMinEl) ui.scrapForm.tempMinutos = Math.max(0, Number(tMinEl.value) || 0);
             if (tObsEl) ui.scrapForm.tempObs = tObsEl.value;
 
-            var tc = calcTempTestCost(ui.scrapForm.tempFilId, ui.scrapForm.tempGramas, ui.scrapForm.tempMinutos);
-            var pFil = document.getElementById('tempPreviewFil');
-            var pMach = document.getElementById('tempPreviewMach');
-            var pPrev = document.getElementById('scrapPreviewVal');
-            if (pFil) pFil.textContent = fmtBRL(tc.custoFil);
-            if (pMach) pMach.textContent = fmtBRL(tc.custoEnergia + tc.custoDesgaste);
-            if (pPrev) pPrev.textContent = fmtBRL(tc.total);
+            refreshTempTestPreviewDOM();
             return;
           }
 
@@ -4214,15 +4319,23 @@
           if (ui.scrapForm.mode === 'teste') {
             var tTipoEl = document.getElementById('tempTipoSelect');
             var tFilEl = document.getElementById('tempFilSelect');
-            if (tTipoEl) ui.scrapForm.tipoTeste = tTipoEl.value;
+            var tParEl = document.getElementById('tempParamInput');
+            var tObsEl = document.getElementById('tempObsInput');
+
             if (tFilEl) ui.scrapForm.tempFilId = tFilEl.value;
-            var tc = calcTempTestCost(ui.scrapForm.tempFilId, ui.scrapForm.tempGramas, ui.scrapForm.tempMinutos);
-            var pFil = document.getElementById('tempPreviewFil');
-            var pMach = document.getElementById('tempPreviewMach');
-            var pPrev = document.getElementById('scrapPreviewVal');
-            if (pFil) pFil.textContent = fmtBRL(tc.custoFil);
-            if (pMach) pMach.textContent = fmtBRL(tc.custoEnergia + tc.custoDesgaste);
-            if (pPrev) pPrev.textContent = fmtBRL(tc.total);
+            if (tParEl) ui.scrapForm.tempParametro = tParEl.value;
+            if (tObsEl) ui.scrapForm.tempObs = tObsEl.value;
+
+            if (tTipoEl && tTipoEl.value !== ui.scrapForm.tipoTeste) {
+              var nextTest = tTipoEl.value;
+              var nextSpec = getTestSpec(nextTest);
+              ui.scrapForm.tipoTeste = nextTest;
+              ui.scrapForm.tempParametro = nextSpec.defaultParam;
+              renderRefugos();
+              return;
+            }
+
+            refreshTempTestPreviewDOM();
             return;
           }
 
@@ -4404,8 +4517,8 @@
           ui.cloudEditorOpen = true;
           renderAll();
           setTimeout(function () {
-            var inp = document.getElementById('cloudUrlInput');
-            if (inp) inp.focus();
+            var cCard = document.getElementById('cloudSectionCard');
+            if (cCard) cCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }, 80);
           return;
         }
@@ -4413,40 +4526,38 @@
         if (action === 'toggle-cloud-editor') {
           ui.cloudEditorOpen = !ui.cloudEditorOpen;
           renderMatriz();
-          if (ui.cloudEditorOpen) {
-            setTimeout(function () {
-              var inp = document.getElementById('cloudUrlInput');
-              if (inp) inp.focus();
-            }, 60);
-          }
           return;
         }
 
         if (action === 'save-cloud-cfg') {
-          var uEl = document.getElementById('cloudUrlInput');
-          var rEl = document.getElementById('cloudRoomInput');
-          var sEl = document.getElementById('cloudSecretInput');
-          cloudCfg.url = uEl ? uEl.value.trim() : '';
-          cloudCfg.room = (rEl && rEl.value.trim()) ? rEl.value.trim() : 'principal';
-          cloudCfg.secret = sEl ? sEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '') : '';
+          var urlInp = document.getElementById('cloudUrlInput');
+          var roomInp = document.getElementById('cloudRoomInput');
+          var secInp = document.getElementById('cloudSecretInput');
+          cloudCfg.url = urlInp ? urlInp.value.trim() : '';
+          cloudCfg.room = roomInp ? roomInp.value.trim() || 'principal' : 'principal';
+          cloudCfg.secret = secInp ? secInp.value.trim() : '';
           saveCloudCfg();
-          if (!cloudCfg.url || !cloudCfg.secret) {
-            cloudStatus = 'idle';
-            updateStatusPill();
-            showToast('Informe a URL do banco e a senha para sincronizar.');
-            return;
+          ui.cloudEditorOpen = false;
+          updateStatusPill();
+          if (buildCloudEndpoint()) {
+            syncWithCloud(true);
+          } else {
+            renderMatriz();
+            showToast('Configuração de banco local salva.');
           }
-          syncWithCloud(true);
           return;
         }
 
         if (action === 'set-tab') {
-          ui.wizard.open = false;
-          ui.wizard.draft = null;
-          ui.wizard.editingId = null;
-          ui.activeTab = btn.getAttribute('data-tab') || 'catalogo';
-          renderAll();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          var tab = btn.getAttribute('data-tab');
+          if (tab) {
+            ui.wizard.open = false;
+            ui.wizard.draft = null;
+            ui.wizard.editingId = null;
+            ui.activeTab = tab;
+            renderAll();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
           return;
         }
 
@@ -4466,11 +4577,11 @@
         }
 
         if (action === 'wizard-goto') {
+          if (!guardWriteAction(false)) return;
           syncDraftFromDOM();
           var targetStep = parseInt(btn.getAttribute('data-step'), 10) || 1;
           ui.wizard.step = targetStep;
           renderWizard();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
           return;
         }
 
@@ -4480,53 +4591,43 @@
         }
 
         if (action === 'wizard-next-to-2') {
-          if (saveDraftToState(false)) {
-            ui.wizard.step = 2;
-            renderWizard();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }
+          if (!guardWriteAction(false)) return;
+          syncDraftFromDOM();
+          ui.wizard.step = 2;
+          renderWizard();
+          return;
+        }
+
+        if (action === 'wizard-next-to-3') {
+          if (!guardWriteAction(false)) return;
+          syncDraftFromDOM();
+          ui.wizard.step = 3;
+          renderWizard();
           return;
         }
 
         if (action === 'wizard-add-color') {
           syncDraftFromDOM();
-          if (ui.wizard.draft) {
-            var nextFil = state.filamentos[ui.wizard.draft.composicao.length % state.filamentos.length];
-            ui.wizard.draft.composicao.push({
-              filamentoId: nextFil ? nextFil.id : 'fil-1',
-              gramasPeca: 15,
-              gramasPurga: 5
-            });
-          }
+          var defFil = state.filamentos[0] ? state.filamentos[0].id : 'fil-1';
+          ui.wizard.draft.composicao.push({ filamentoId: defFil, gramasPeca: 10, gramasPurga: 5 });
           renderWizard();
           return;
         }
 
         if (action === 'wizard-remove-color') {
           syncDraftFromDOM();
-          var rmIdx = parseInt(btn.getAttribute('data-idx'), 10);
-          if (ui.wizard.draft && ui.wizard.draft.composicao.length > 1 && !isNaN(rmIdx)) {
-            ui.wizard.draft.composicao.splice(rmIdx, 1);
-          }
-          renderWizard();
-          return;
-        }
-
-        if (action === 'wizard-next-to-3') {
-          if (saveDraftToState(false)) {
-            ui.wizard.step = 3;
+          var rIdx = parseInt(btn.getAttribute('data-idx'), 10);
+          if (ui.wizard.draft.composicao.length > 1) {
+            ui.wizard.draft.composicao.splice(rIdx, 1);
             renderWizard();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
           }
           return;
         }
 
         if (action === 'wizard-apply-suggested') {
           syncDraftFromDOM();
-          if (ui.wizard.draft) {
-            var cSug = calcProjeto(ui.wizard.draft);
-            ui.wizard.draft.precoVenda = Number(cSug.precoSugerido.toFixed(2));
-          }
+          var cSug = calcProjeto(ui.wizard.draft);
+          ui.wizard.draft.precoVenda = Number(cSug.precoSugerido.toFixed(2));
           renderWizard();
           showToast('Preço sugerido aplicado!');
           return;
@@ -4548,146 +4649,129 @@
           return;
         }
 
-        if (action === 'sale-paid-toggle') {
-          var curQPaid = snapshotSaleModalInputs();
-          ui.saleModal.pago = btn.getAttribute('data-paid') !== 'no';
-          if (!ui.saleModal.pago && !ui.saleModal.dataPagamento) {
-            ui.saleModal.dataPagamento = todayISO();
-          }
-          var sProjP = null;
-          for (var spP = 0; spP < state.projetos.length; spP++) {
-            if (state.projetos[spP].id === ui.saleModal.projId) {
-              sProjP = state.projetos[spP];
-              break;
-            }
-          }
-          if (sProjP) {
-            document.getElementById('movModalBody').innerHTML = renderSaleModalContent(sProjP, calcProjeto(sProjP), curQPaid);
-            refreshSaleModalPreview();
-          }
-          return;
-        }
-
-        if (action === 'sale-card-toggle') {
-          var curQCard = snapshotSaleModalInputs();
-          ui.saleModal.isCard = btn.getAttribute('data-card') === 'yes';
-          if (!ui.saleModal.isCard) ui.saleModal.taxaCartaoPct = 0;
-          var sProjC = null;
-          for (var spC = 0; spC < state.projetos.length; spC++) {
-            if (state.projetos[spC].id === ui.saleModal.projId) {
-              sProjC = state.projetos[spC];
-              break;
-            }
-          }
-          if (sProjC) {
-            document.getElementById('movModalBody').innerHTML = renderSaleModalContent(sProjC, calcProjeto(sProjC), curQCard);
-            refreshSaleModalPreview();
-          }
-          return;
-        }
-
-        if (action === 'sale-disc-type') {
-          var curQtd = snapshotSaleModalInputs();
-          ui.saleModal.discType = btn.getAttribute('data-dtype') || 'none';
-          if (ui.saleModal.discType === 'none') ui.saleModal.discVal = 0;
-
-          var sProj = null;
-          for (var sp = 0; sp < state.projetos.length; sp++) {
-            if (state.projetos[sp].id === ui.saleModal.projId) {
-              sProj = state.projetos[sp];
-              break;
-            }
-          }
-          if (sProj) {
-            document.getElementById('movModalBody').innerHTML = renderSaleModalContent(sProj, calcProjeto(sProj), curQtd);
-            refreshSaleModalPreview();
-            var dInp = document.getElementById('saleDiscValInput');
-            if (dInp) dInp.focus();
-          }
-          return;
-        }
-
         if (action === 'close-mov') {
           ui.saleModal.projId = null;
           document.getElementById('modalMov').classList.remove('open');
           return;
         }
 
+        if (action === 'sale-paid-toggle') {
+          var qNowPaid = snapshotSaleModalInputs();
+          ui.saleModal.pago = btn.getAttribute('data-paid') !== 'no';
+          var pPaid = null;
+          for (var pp = 0; pp < state.projetos.length; pp++) {
+            if (state.projetos[pp].id === ui.saleModal.projId) { pPaid = state.projetos[pp]; break; }
+          }
+          if (pPaid) {
+            document.getElementById('movModalBody').innerHTML = renderSaleModalContent(pPaid, calcProjeto(pPaid), qNowPaid);
+            applyWriteLockUI();
+          }
+          return;
+        }
+
+        if (action === 'sale-card-toggle') {
+          var qNowCard = snapshotSaleModalInputs();
+          var isCardMode = btn.getAttribute('data-card') === 'yes';
+          ui.saleModal.isCard = isCardMode;
+          if (!isCardMode) {
+            ui.saleModal.taxaCartaoPct = 0;
+          } else if (!(ui.saleModal.taxaCartaoPct > 0)) {
+            ui.saleModal.taxaCartaoPct = 3.5;
+          }
+          var pCard = null;
+          for (var pc = 0; pc < state.projetos.length; pc++) {
+            if (state.projetos[pc].id === ui.saleModal.projId) { pCard = state.projetos[pc]; break; }
+          }
+          if (pCard) {
+            document.getElementById('movModalBody').innerHTML = renderSaleModalContent(pCard, calcProjeto(pCard), qNowCard);
+            applyWriteLockUI();
+          }
+          return;
+        }
+
+        if (action === 'sale-disc-type') {
+          var qNow = snapshotSaleModalInputs();
+          ui.saleModal.discType = btn.getAttribute('data-dtype') || 'none';
+          if (ui.saleModal.discType === 'none') ui.saleModal.discVal = 0;
+          var pSale = null;
+          for (var ps = 0; ps < state.projetos.length; ps++) {
+            if (state.projetos[ps].id === ui.saleModal.projId) { pSale = state.projetos[ps]; break; }
+          }
+          if (pSale) {
+            document.getElementById('movModalBody').innerHTML = renderSaleModalContent(pSale, calcProjeto(pSale), qNow);
+            applyWriteLockUI();
+          }
+          return;
+        }
+
         if (action === 'confirm-mov') {
           if (!guardWriteAction(false)) return;
-          var projId = btn.getAttribute('data-id');
+          var pid = btn.getAttribute('data-id');
           var mode = btn.getAttribute('data-mode');
-          var qtd = Math.max(1, Math.floor(Number((document.getElementById('movQtdInput') || {}).value) || 1));
+          var qtdInput = document.getElementById('movQtdInput');
+          var qtd = Math.max(1, Math.floor(Number(qtdInput && qtdInput.value) || 1));
 
           var targetProj = null;
           for (var i = 0; i < state.projetos.length; i++) {
-            if (state.projetos[i].id === projId) {
+            if (state.projetos[i].id === pid) {
               targetProj = state.projetos[i];
               break;
             }
           }
           if (!targetProj) return;
+          var calcP = calcProjeto(targetProj);
 
-          var cNow = calcProjeto(targetProj);
           if (mode === 'produzir') {
             targetProj.qtdProduzida = Math.max(0, Math.floor(Number(targetProj.qtdProduzida) || 0)) + qtd;
-            if (!persistState()) return;
+            persistState();
             document.getElementById('modalMov').classList.remove('open');
-            renderCatalogo();
-            showToast('+' + qtd + ' un produzida(s)!');
+            renderAll();
+            showToast('+' + qtd + ' un produzida(s) em ' + targetProj.codigo + '!');
           } else {
-            if (cNow.estoqueAtual <= 0) {
-              showToast('Sem estoque disponível para vender!');
-              return;
-            }
-            if (qtd > cNow.estoqueAtual) {
-              showToast('Estoque disponível: ' + cNow.estoqueAtual + ' un.');
+            if (qtd > calcP.estoqueAtual) {
+              showToast('Estoque insuficiente (' + calcP.estoqueAtual + ' un disponível).');
               return;
             }
             var qFinal = snapshotSaleModalInputs();
-            var simSale = calcVendaComDesconto(
-              cNow,
-              qFinal,
-              ui.saleModal.discType,
-              ui.saleModal.discVal,
-              ui.saleModal.isCard,
-              ui.saleModal.taxaCartaoPct
-            );
+            var simV = calcVendaComDesconto(calcP, qFinal, ui.saleModal.discType, ui.saleModal.discVal, ui.saleModal.isCard, ui.saleModal.taxaCartaoPct);
+            var isPaidNow = ui.saleModal.pago !== false;
+            var nomeCli = String(ui.saleModal.nomeCliente || '').trim();
+            var refCli = String(ui.saleModal.referenciaCliente || '').trim();
+            var dataPag = String(ui.saleModal.dataPagamento || todayISO());
 
-            var vendaRecord = {
+            targetProj.qtdVendida = Math.max(0, Math.floor(Number(targetProj.qtdVendida) || 0)) + qFinal;
+            if (isPaidNow) {
+              var fatAtual = targetProj.faturamentoVendas != null && isFinite(Number(targetProj.faturamentoVendas))
+                ? Math.max(0, Number(targetProj.faturamentoVendas))
+                : 0;
+              targetProj.faturamentoVendas = fatAtual + simV.valorBruto;
+            }
+
+            state.vendas.unshift(normalizeVendaItem({
               id: 'vnd-' + Date.now(),
               projetoId: targetProj.id,
               codigo: targetProj.codigo,
               descricao: targetProj.descricao,
-              nomeCliente: String(ui.saleModal.nomeCliente || '').trim(),
-              referenciaCliente: String(ui.saleModal.referenciaCliente || '').trim(),
-              qtd: simSale.qtd,
-              precoUnitario: cNow.precoPraticado,
-              subtotal: simSale.subtotal,
-              descontoReais: simSale.descontoReais,
-              valorBruto: simSale.valorBruto,
+              nomeCliente: nomeCli,
+              referenciaCliente: refCli,
+              qtd: qFinal,
+              precoUnitario: calcP.precoPraticado,
+              subtotal: simV.subtotal,
+              descontoReais: simV.descontoReais,
+              valorBruto: simV.valorBruto,
               isCard: Boolean(ui.saleModal.isCard),
-              taxaCartaoPct: simSale.taxaCartaoPct,
-              taxaCartaoReais: simSale.taxaCartaoReais,
-              pago: ui.saleModal.pago !== false,
-              dataPagamento: String(ui.saleModal.dataPagamento || todayISO()),
+              taxaCartaoPct: simV.taxaCartaoPct,
+              taxaCartaoReais: simV.taxaCartaoReais,
+              pago: isPaidNow,
+              dataPagamento: isPaidNow ? todayISO() : dataPag,
               dataVenda: formatNowDateTime()
-            };
-
-            state.vendas.unshift(vendaRecord);
-            if (!persistState()) {
-              state.vendas.shift();
-              return;
-            }
+            }, 0, targetProj));
 
             ui.saleModal.projId = null;
+            persistState();
             document.getElementById('modalMov').classList.remove('open');
-            renderCatalogo();
-            showToast(
-              vendaRecord.pago
-                ? ('Venda paga registrada (' + fmtBRL(simSale.valorBruto) + ')!')
-                : ('Venda A RECEBER registrada (' + fmtBRL(simSale.valorBruto) + ')!')
-            );
+            renderAll();
+            showToast(isPaidNow ? ('Venda de ' + qFinal + ' un registrada!') : ('Venda a receber de ' + qFinal + ' un lançada!'));
           }
           return;
         }
@@ -4705,87 +4789,135 @@
 
         if (action === 'settle-sale-now') {
           if (!guardWriteAction(false)) return;
-          var sId = btn.getAttribute('data-id');
-          for (var sIdx = 0; sIdx < state.vendas.length; sIdx++) {
-            if (state.vendas[sIdx].id === sId) {
-              state.vendas[sIdx].pago = true;
-              state.vendas[sIdx].dataPagamento = todayISO();
+          var vIdSettle = btn.getAttribute('data-id');
+          for (var vs = 0; vs < state.vendas.length; vs++) {
+            var vObj = state.vendas[vs];
+            if (vObj.id === vIdSettle && !vObj.pago) {
+              vObj.pago = true;
+              vObj.dataPagamento = todayISO();
+              for (var ps2 = 0; ps2 < state.projetos.length; ps2++) {
+                if (state.projetos[ps2].id === vObj.projetoId) {
+                  var pSet = state.projetos[ps2];
+                  var fBase = pSet.faturamentoVendas != null && isFinite(Number(pSet.faturamentoVendas))
+                    ? Math.max(0, Number(pSet.faturamentoVendas))
+                    : 0;
+                  pSet.faturamentoVendas = fBase + (Math.max(0, Number(vObj.valorBruto) || 0));
+                  break;
+                }
+              }
+              persistState();
+              renderSalesHistoryModal();
+              if (!ui.wizard.open && ui.activeTab === 'resumo') renderResumo();
+              showToast('Pagamento marcado como PAGO!');
               break;
             }
           }
-          persistState();
-          renderSalesHistoryModal();
-          if (ui.activeTab === 'resumo') renderResumo();
-          showToast('Venda marcada como PAGA!');
           return;
         }
 
         if (action === 'toggle-edit-sale') {
-          var eSaleId = btn.getAttribute('data-id');
-          ui.editingSaleId = (ui.editingSaleId === eSaleId) ? null : eSaleId;
+          var vIdToggle = btn.getAttribute('data-id');
+          ui.editingSaleId = ui.editingSaleId === vIdToggle ? null : vIdToggle;
           renderSalesHistoryModal();
           return;
         }
 
         if (action === 'save-edit-sale') {
           if (!guardWriteAction(false)) return;
-          var saveSaleId = btn.getAttribute('data-id');
-          var targetSale = null;
-          for (var k = 0; k < state.vendas.length; k++) {
-            if (state.vendas[k].id === saveSaleId) {
-              targetSale = state.vendas[k];
+          var vIdSave = btn.getAttribute('data-id');
+          var vIdxSave = -1;
+          for (var ve = 0; ve < state.vendas.length; ve++) {
+            if (state.vendas[ve].id === vIdSave) {
+              vIdxSave = ve;
               break;
             }
           }
-          if (!targetSale) return;
+          if (vIdxSave === -1) return;
+          var oldSale = state.vendas[vIdxSave];
+          var oldQtd = Math.max(1, Math.floor(Number(oldSale.qtd) || 1));
+          var oldBrutoPago = oldSale.pago ? Math.max(0, Number(oldSale.valorBruto) || 0) : 0;
 
-          var eNomeEl = document.getElementById('editSaleNome_' + saveSaleId);
-          var eRefEl = document.getElementById('editSaleRef_' + saveSaleId);
-          var eQtdEl = document.getElementById('editSaleQtd_' + saveSaleId);
-          var eBrutoEl = document.getElementById('editSaleBruto_' + saveSaleId);
-          var eTaxaEl = document.getElementById('editSaleTaxa_' + saveSaleId);
-          var ePagoEl = document.getElementById('editSalePago_' + saveSaleId);
-          var eDataPagEl = document.getElementById('editSaleDataPag_' + saveSaleId);
+          var eNome = document.getElementById('editSaleNome_' + vIdSave);
+          var eRef = document.getElementById('editSaleRef_' + vIdSave);
+          var eQtd = document.getElementById('editSaleQtd_' + vIdSave);
+          var eBruto = document.getElementById('editSaleBruto_' + vIdSave);
+          var eTaxa = document.getElementById('editSaleTaxa_' + vIdSave);
+          var ePago = document.getElementById('editSalePago_' + vIdSave);
+          var eDataPag = document.getElementById('editSaleDataPag_' + vIdSave);
 
-          var newQtd = Math.max(1, Math.floor(Number(eQtdEl && eQtdEl.value) || 1));
-          var newBruto = Math.max(0, Number(eBrutoEl && eBrutoEl.value) || 0);
-          var newTaxaPct = Math.max(0, Number(eTaxaEl && eTaxaEl.value) || 0);
-          var newPago = ePagoEl ? (ePagoEl.value === 'yes') : targetSale.pago;
-          var newDataPag = (eDataPagEl && eDataPagEl.value) || targetSale.dataPagamento || todayISO();
+          var newQtd = Math.max(1, Math.floor(Number(eQtd && eQtd.value) || oldQtd));
+          var newBruto = Math.max(0, Number(eBruto && eBruto.value) || 0);
+          var newTaxaPct = Math.max(0, Number(eTaxa && eTaxa.value) || 0);
+          var newPago = ePago ? ePago.value === 'yes' : Boolean(oldSale.pago);
+          var newDataPag = (eDataPag && eDataPag.value) || oldSale.dataPagamento || todayISO();
+          var newBrutoPago = newPago ? newBruto : 0;
 
-          targetSale.nomeCliente = eNomeEl ? eNomeEl.value.trim() : '';
-          targetSale.referenciaCliente = eRefEl ? eRefEl.value.trim() : '';
-          targetSale.qtd = newQtd;
-          targetSale.valorBruto = newBruto;
-          targetSale.subtotal = newBruto;
-          targetSale.descontoReais = 0;
-          targetSale.precoUnitario = newQtd > 0 ? (newBruto / newQtd) : 0;
-          targetSale.taxaCartaoPct = newTaxaPct;
-          targetSale.isCard = newTaxaPct > 0;
-          targetSale.taxaCartaoReais = targetSale.isCard ? (newBruto * (newTaxaPct / 100)) : 0;
-          targetSale.pago = newPago;
-          targetSale.dataPagamento = newDataPag;
+          for (var pe = 0; pe < state.projetos.length; pe++) {
+            if (state.projetos[pe].id === oldSale.projetoId) {
+              var pEdit = state.projetos[pe];
+              var curVend = Math.max(0, Math.floor(Number(pEdit.qtdVendida) || 0));
+              var curFat = pEdit.faturamentoVendas != null && isFinite(Number(pEdit.faturamentoVendas))
+                ? Math.max(0, Number(pEdit.faturamentoVendas))
+                : 0;
+              pEdit.qtdVendida = Math.max(0, curVend - oldQtd + newQtd);
+              pEdit.faturamentoVendas = Math.max(0, curFat - oldBrutoPago + newBrutoPago);
+              break;
+            }
+          }
+
+          state.vendas[vIdxSave] = normalizeVendaItem(Object.assign({}, oldSale, {
+            nomeCliente: eNome ? eNome.value.trim() : oldSale.nomeCliente,
+            referenciaCliente: eRef ? eRef.value.trim() : oldSale.referenciaCliente,
+            qtd: newQtd,
+            valorBruto: newBruto,
+            subtotal: Math.max(newBruto, Number(oldSale.subtotal) || newBruto),
+            isCard: newTaxaPct > 0 ? true : Boolean(oldSale.isCard),
+            taxaCartaoPct: newTaxaPct,
+            taxaCartaoReais: newBruto * (newTaxaPct / 100),
+            pago: newPago,
+            dataPagamento: newDataPag
+          }), vIdxSave);
 
           ui.editingSaleId = null;
           persistState();
           renderSalesHistoryModal();
-          if (ui.activeTab === 'resumo') renderResumo();
+          renderAll();
           showToast('Venda atualizada!');
           return;
         }
 
         if (action === 'delete-sale') {
           if (!guardWriteAction(false)) return;
-          var delSaleId = btn.getAttribute('data-id');
-          askConfirm('Excluir venda?', 'Deseja realmente excluir este lançamento de venda?', function () {
+          var vIdDel = btn.getAttribute('data-id');
+          askConfirm('Excluir venda?', 'Isso estornará as unidades vendidas e o valor recebido desta venda.', function () {
             if (!guardWriteAction(false)) return;
-            state.vendas = state.vendas.filter(function (item) { return item.id !== delSaleId; });
-            if (ui.editingSaleId === delSaleId) ui.editingSaleId = null;
+            var remSale = null;
+            state.vendas = state.vendas.filter(function (item) {
+              if (item.id === vIdDel) {
+                remSale = item;
+                return false;
+              }
+              return true;
+            });
+            if (remSale) {
+              for (var pd = 0; pd < state.projetos.length; pd++) {
+                if (state.projetos[pd].id === remSale.projetoId) {
+                  var pDel = state.projetos[pd];
+                  var qDel = Math.max(1, Math.floor(Number(remSale.qtd) || 1));
+                  var fDel = remSale.pago ? Math.max(0, Number(remSale.valorBruto) || 0) : 0;
+                  pDel.qtdVendida = Math.max(0, (Math.floor(Number(pDel.qtdVendida) || 0)) - qDel);
+                  var curFatD = pDel.faturamentoVendas != null && isFinite(Number(pDel.faturamentoVendas))
+                    ? Math.max(0, Number(pDel.faturamentoVendas))
+                    : 0;
+                  pDel.faturamentoVendas = Math.max(0, curFatD - fDel);
+                  break;
+                }
+              }
+            }
             persistState();
             renderSalesHistoryModal();
-            if (ui.activeTab === 'resumo') renderResumo();
-            if (ui.activeTab === 'catalogo') renderCatalogo();
-            showToast('Venda excluída.');
+            renderAll();
+            showToast('Venda excluída e estornada!');
           });
           return;
         }
@@ -4794,26 +4926,24 @@
           if (!guardWriteAction(false)) return;
           var qId = btn.getAttribute('data-id');
           ui.wizard.open = false;
-          ui.wizard.draft = null;
-          ui.wizard.editingId = null;
           ui.activeTab = 'refugos';
           ui.scrapForm.mode = 'estoque';
           ui.scrapForm.projetoId = qId;
           ui.scrapForm.qtdPecas = 1;
+          ui.scrapForm.motivo = '';
           renderAll();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
           return;
         }
 
         if (action === 'delete-project') {
           if (!guardWriteAction(false)) return;
           var dId = btn.getAttribute('data-id');
-          askConfirm('Excluir projeto?', 'Deseja realmente remover este projeto do catálogo?', function () {
+          askConfirm('Excluir projeto?', 'Deseja remover este projeto do catálogo?', function () {
             if (!guardWriteAction(false)) return;
             state.projetos = state.projetos.filter(function (p) { return p.id !== dId; });
             persistState();
             renderCatalogo();
-            showToast('Projeto removido.');
+            showToast('Projeto excluído.');
           });
           return;
         }
@@ -4824,169 +4954,137 @@
           if (newMode === 'falha' && (!ui.scrapForm.composicao || !ui.scrapForm.composicao.length)) {
             loadFailureFromProject(ui.scrapForm.projetoId || (state.projetos[0] && state.projetos[0].id));
           }
+          if (newMode === 'teste') {
+            ensureScrapFormDefaults();
+            if (!ui.scrapForm.tempParametro) {
+              ui.scrapForm.tempParametro = getTestSpec(ui.scrapForm.tipoTeste).defaultParam;
+            }
+          }
           renderRefugos();
           return;
         }
 
         if (action === 'scrap-add-color') {
-          var nextF = state.filamentos[ui.scrapForm.composicao.length % state.filamentos.length];
-          ui.scrapForm.composicao.push({
-            filamentoId: nextF ? nextF.id : 'fil-1',
-            gramasPeca: 10,
-            gramasPurga: 0
-          });
+          var defF = state.filamentos[0] ? state.filamentos[0].id : 'fil-1';
+          ui.scrapForm.composicao.push({ filamentoId: defF, gramasPeca: 10, gramasPurga: 0 });
           renderRefugos();
           return;
         }
 
         if (action === 'scrap-remove-color') {
-          var rIdx = parseInt(btn.getAttribute('data-idx'), 10);
-          if (!isNaN(rIdx)) {
-            ui.scrapForm.composicao.splice(rIdx, 1);
-            renderRefugos();
-          }
+          var scIdx = parseInt(btn.getAttribute('data-idx'), 10);
+          ui.scrapForm.composicao.splice(scIdx, 1);
+          renderRefugos();
           return;
         }
 
         if (action === 'save-scrap') {
           if (!guardWriteAction(false)) return;
+          var m = ui.scrapForm.mode;
+          var motEl = document.getElementById('scrapMotivoInput');
+          var mot = motEl ? motEl.value.trim() : '';
 
-          if (ui.scrapForm.mode === 'teste') {
+          if (m === 'estoque') {
+            var qEl = document.getElementById('scrapQtdInput');
+            var qtdRef = Math.max(1, Math.floor(Number(qEl && qEl.value) || 1));
+            var prjRef = null;
+            for (var i = 0; i < state.projetos.length; i++) {
+              if (state.projetos[i].id === ui.scrapForm.projetoId) { prjRef = state.projetos[i]; break; }
+            }
+            if (!prjRef) {
+              showToast('Selecione um projeto.');
+              return;
+            }
+            var cRef = calcProjeto(prjRef);
+            if (qtdRef > cRef.estoqueAtual) {
+              showToast('Estoque insuficiente (' + cRef.estoqueAtual + ' un disponível).');
+              return;
+            }
+            state.refugos.unshift({
+              id: 'ref-' + Date.now(),
+              tipo: 'estoque',
+              projetoId: prjRef.id,
+              qtdPecas: qtdRef,
+              custoPrejuizo: cRef.custoUnitario * qtdRef,
+              titulo: 'Peça Refugada: ' + prjRef.codigo + ' - ' + prjRef.descricao + ' (' + qtdRef + ' un)',
+              motivo: mot || 'Refugo de peça pronta',
+              dataISO: todayISO(),
+              dataStr: formatNowDateTime()
+            });
+          } else if (m === 'teste') {
             var tTipoSel = document.getElementById('tempTipoSelect');
             var tFilSel = document.getElementById('tempFilSelect');
-            var tCelInp = document.getElementById('tempCelsiusInput');
+            var tParInp = document.getElementById('tempParamInput');
             var tGrInp = document.getElementById('tempGramasInput');
             var tMinInp = document.getElementById('tempMinutosInput');
             var tObsInp = document.getElementById('tempObsInput');
 
-            var tTipoVal = tTipoSel ? tTipoSel.value : (ui.scrapForm.tipoTeste || 'Torre de Temperatura');
-            var tFilIdVal = tFilSel ? tFilSel.value : (ui.scrapForm.tempFilId || (state.filamentos[0] && state.filamentos[0].id));
-            var tCelVal = Math.max(0, Number(tCelInp && tCelInp.value) || 0);
-            var tGrVal = Math.max(0, Number(tGrInp && tGrInp.value) || 0);
-            var tMinVal = Math.max(0, Number(tMinInp && tMinInp.value) || 0);
-            var tObsVal = tObsInp ? tObsInp.value.trim() : '';
+            var tipoTeste = (tTipoSel && tTipoSel.value) || ui.scrapForm.tipoTeste || 'Torre de Temperatura';
+            var specObj = getTestSpec(tipoTeste);
+            var tFilId = (tFilSel && tFilSel.value) || ui.scrapForm.tempFilId || (state.filamentos[0] && state.filamentos[0].id);
+            var tParam = (tParInp ? tParInp.value.trim() : '') || ui.scrapForm.tempParametro || specObj.defaultParam || 'N/A';
+            var tGramas = Math.max(0, Number(tGrInp && tGrInp.value) || 0);
+            var tMin = Math.max(0, Number(tMinInp && tMinInp.value) || 0);
+            var tObs = tObsInp ? tObsInp.value.trim() : '';
 
-            if (tGrVal <= 0 && tMinVal <= 0) {
-              showToast('Informe as gramas gastas ou o tempo do teste.');
-              return;
-            }
-
-            var tCostObj = calcTempTestCost(tFilIdVal, tGrVal, tMinVal);
-            var tFilObj = getFilamento(tFilIdVal);
-            var tTitle = 'Teste: ' + tTipoVal + (tCelVal > 0 ? (' (' + tCelVal + '°C)') : '') + ' • ' + tFilObj.nome + ' (' + fmtNum(tGrVal, 0) + 'g, ' + tMinVal + 'm)';
+            var tc = calcTempTestCost(tFilId, tGramas, tMin);
+            var resumoCalculo = 'Filamento: ' + fmtNum(tGramas, 1) + 'g (' + fmtBRL(tc.custoFil) + ') + Matriz: ' + fmtBRL(tc.custoEnergia) + ' (' + tc.watts + 'W • ' + tMin + 'm)';
+            var obsFinal = tObs ? (resumoCalculo + ' | ' + tObs) : resumoCalculo;
 
             state.refugos.unshift({
               id: 'ref-' + Date.now(),
               tipo: 'teste_temperatura',
-              titulo: tTitle,
-              filamentoId: tFilIdVal,
-              tipoTeste: tTipoVal,
-              temperaturaC: tCelVal,
-              gramas: tGrVal,
-              minutos: tMinVal,
-              custoPrejuizo: tCostObj.total,
-              motivo: tObsVal || 'Teste de impressão',
+              tipoTeste: tipoTeste,
+              parametroTeste: tParam,
+              filamentoId: tFilId,
+              gramas: tGramas,
+              minutos: tMin,
+              custoPrejuizo: tc.total,
+              titulo: tipoTeste + ' • ' + tParam + ' • ' + tc.filNome + ' (' + fmtNum(tGramas, 0) + 'g / ' + tMin + 'm)',
+              motivo: obsFinal,
               dataISO: todayISO(),
-              dataStr: new Date().toLocaleDateString('pt-BR')
+              dataStr: formatNowDateTime()
             });
-
-            ui.scrapForm.tempGramas = 12;
-            ui.scrapForm.tempMinutos = 20;
-            ui.scrapForm.tempObs = '';
-
-            persistState();
-            renderRefugos();
-            showToast('Teste de impressão registrado!');
-            return;
-          }
-
-          var motivoEl = document.getElementById('scrapMotivoInput');
-          var motivoTxt = motivoEl ? motivoEl.value.trim() : ui.scrapForm.motivo;
-
-          if (ui.scrapForm.mode === 'estoque') {
-            var pSel = document.getElementById('scrapProjSelect');
-            var qInp = document.getElementById('scrapQtdInput');
-            var pId = pSel ? pSel.value : ui.scrapForm.projetoId;
-            var qtdRef = Math.max(1, Math.floor(Number(qInp && qInp.value) || 1));
-
-            var projRef = null;
-            for (var i = 0; i < state.projetos.length; i++) {
-              if (state.projetos[i].id === pId) {
-                projRef = state.projetos[i];
-                break;
-              }
-            }
-            if (!projRef) {
-              showToast('Selecione um projeto.');
-              return;
-            }
-            var cRef = calcProjeto(projRef);
-            if (qtdRef > cRef.estoqueAtual) {
-              showToast('Estoque disponível: ' + cRef.estoqueAtual + ' un.');
-              return;
-            }
-
-            state.refugos.unshift({
-              id: 'ref-' + Date.now(),
-              tipo: 'estoque',
-              projetoId: projRef.id,
-              qtdPecas: qtdRef,
-              titulo: 'Peça pronta (' + qtdRef + ' un) • ' + projRef.codigo + ' - ' + projRef.descricao,
-              custoPrejuizo: cRef.custoUnitario * qtdRef,
-              motivo: motivoTxt,
-              dataISO: todayISO(),
-              dataStr: new Date().toLocaleDateString('pt-BR')
-            });
-
-            ui.scrapForm.qtdPecas = 1;
-            ui.scrapForm.motivo = '';
-            persistState();
-            renderRefugos();
-            showToast('Refugo de peça pronta registrado!');
           } else {
             var tInp = document.getElementById('scrapTempoInput');
-            var tMin = Math.max(0, Number(tInp && tInp.value) || 0);
-            var compRows = document.querySelectorAll('[data-scrap-comp-row]');
-            var compList = [];
-            for (var r = 0; r < compRows.length; r++) {
-              var fSel = compRows[r].querySelector('[data-scrap-field="filamentoId"]');
-              var gPInp = compRows[r].querySelector('[data-scrap-field="gramasPeca"]');
-              var gPuInp = compRows[r].querySelector('[data-scrap-field="gramasPurga"]');
-              compList.push({
-                filamentoId: fSel ? fSel.value : (state.filamentos[0] && state.filamentos[0].id),
-                gramasPeca: Math.max(0, Number(gPInp && gPInp.value) || 0),
-                gramasPurga: Math.max(0, Number(gPuInp && gPuInp.value) || 0)
-              });
-            }
-            var cCalc = calcComposicaoCosts(compList);
-            var enCost = (tMin / 60) * ((Number(state.params.potenciaWatts) || 0) / 1000) * (Number(state.params.tarifaKwh) || 0);
-            var dsgCost = tMin * (Number(state.params.custoMinutoManutencao) || 0);
-            var totalLoss = cCalc.custoFilamento + enCost + dsgCost;
+            var tMinFail = Math.max(0, Number(tInp && tInp.value) || 0);
+            var compFail = ui.scrapForm.composicao.map(function (c) {
+              return {
+                filamentoId: c.filamentoId,
+                gramasPeca: Math.max(0, Number(c.gramasPeca) || 0),
+                gramasPurga: Math.max(0, Number(c.gramasPurga) || 0)
+              };
+            });
+            var compCost = calcComposicaoCosts(compFail);
+            var enCost = (tMinFail / 60) * ((Number(state.params.potenciaWatts) || 0) / 1000) * (Number(state.params.tarifaKwh) || 0);
+            var desgCost = tMinFail * (Number(state.params.custoMinutoManutencao) || 0);
+            var totalFail = compCost.custoFilamento + enCost + desgCost;
 
             state.refugos.unshift({
               id: 'ref-' + Date.now(),
               tipo: 'falha',
-              titulo: 'Falha (' + fmtNum(cCalc.gramasTotal, 0) + 'g • ' + tMin + ' min)',
-              tempoMin: tMin,
-              composicao: compList,
-              custoPrejuizo: totalLoss,
-              motivo: motivoTxt,
+              tempoMin: tMinFail,
+              composicao: compFail,
+              custoPrejuizo: totalFail,
+              titulo: 'Falha de Impressão (' + fmtNum(compCost.gramasTotal, 0) + 'g • ' + tMinFail + ' min)',
+              motivo: mot || 'Falha na impressão',
               dataISO: todayISO(),
-              dataStr: new Date().toLocaleDateString('pt-BR')
+              dataStr: formatNowDateTime()
             });
-
-            ui.scrapForm.motivo = '';
-            persistState();
-            renderRefugos();
-            showToast('Falha registrada e descontada do estoque!');
           }
+
+          ui.scrapForm.motivo = '';
+          ui.scrapForm.tempObs = '';
+          persistState();
+          renderRefugos();
+          showToast(m === 'teste' ? 'Teste registrado com cálculo da matriz!' : 'Refugo registrado!');
           return;
         }
 
         if (action === 'delete-scrap') {
           if (!guardWriteAction(false)) return;
-          var refId = btn.getAttribute('data-id');
-          state.refugos = state.refugos.filter(function (item) { return item.id !== refId; });
+          var rId = btn.getAttribute('data-id');
+          state.refugos = state.refugos.filter(function (item) { return item.id !== rId; });
           persistState();
           renderRefugos();
           showToast('Lançamento estornado.');
@@ -4995,41 +5093,30 @@
 
         if (action === 'save-maint') {
           if (!guardWriteAction(false)) return;
-          var mDataEl = document.getElementById('maintDataInput');
-          var mCatEl = document.getElementById('maintCatSelect');
-          var mDescEl = document.getElementById('maintDescInput');
-          var mValEl = document.getElementById('maintValorInput');
-          var mObsEl = document.getElementById('maintObsInput');
-
-          var mData = (mDataEl && mDataEl.value) || ui.maintForm.data || todayISO();
-          var mCat = mCatEl ? mCatEl.value : ui.maintForm.categoria;
-          var mDesc = mDescEl ? mDescEl.value.trim() : '';
-          var mVal = Math.max(0, Number(mValEl && mValEl.value) || 0);
-          var mObs = mObsEl ? mObsEl.value.trim() : '';
-
-          if (!mDesc) {
-            showToast('Informe a descrição do conserto ou manutenção.');
+          var mData = document.getElementById('maintDataInput');
+          var mCat = document.getElementById('maintCatSelect');
+          var mDesc = document.getElementById('maintDescInput');
+          var mVal = document.getElementById('maintValorInput');
+          var mObs = document.getElementById('maintObsInput');
+          var val = Math.max(0, Number(mVal && mVal.value) || 0);
+          var desc = mDesc ? mDesc.value.trim() : '';
+          var dtRef = (mData && mData.value) || ui.maintForm.data || todayISO();
+          if (val <= 0) {
+            showToast('Informe o valor do gasto.');
             return;
           }
-          if (mVal <= 0) {
-            showToast('Informe o valor gasto.');
-            return;
-          }
-
           state.manutencoes.unshift({
             id: 'mnt-' + Date.now(),
-            data: mData,
-            categoria: mCat,
-            descricao: mDesc,
-            valor: mVal,
-            obs: mObs
+            data: dtRef,
+            categoria: mCat ? mCat.value : 'Manutenção',
+            descricao: desc || (mCat ? mCat.value : 'Manutenção'),
+            valor: val,
+            obs: mObs ? mObs.value.trim() : ''
           });
-
-          ui.maintForm.data = mData;
+          ui.maintForm.data = dtRef;
           ui.maintForm.descricao = '';
           ui.maintForm.valor = '';
           ui.maintForm.obs = '';
-
           persistState();
           renderManutencao();
           showToast('Gasto de manutenção salvo!');
@@ -5056,40 +5143,36 @@
           var pctInputs = document.querySelectorAll('[data-param-pct]');
           for (var pc = 0; pc < pctInputs.length; pc++) {
             var pKey = pctInputs[pc].getAttribute('data-param-pct');
-            state.params[pKey] = Math.max(0, (Number(pctInputs[pc].value) || 0) / 100);
+            state.params[pKey] = Math.max(0, Number(pctInputs[pc].value) || 0) / 100;
           }
-
           var fCards = document.querySelectorAll('[data-fil-id]');
-          for (var f = 0; f < fCards.length; f++) {
-            var fId = fCards[f].getAttribute('data-fil-id');
-            var nomeInp = fCards[f].querySelector('[data-fil-field="nome"]');
-            var precoInp = fCards[f].querySelector('[data-fil-field="precoKg"]');
-            var compInp = fCards[f].querySelector('[data-fil-field="compradoGramas"]');
-            var corInp = fCards[f].querySelector('[data-fil-field="corHex"]');
-            for (var k = 0; k < state.filamentos.length; k++) {
-              if (state.filamentos[k].id === fId) {
-                var oldPreco = Number(state.filamentos[k].precoKg) || 0;
-                var newPreco = Math.max(0, Number(precoInp && precoInp.value) || 0);
-                state.filamentos[k].nome = nomeInp ? nomeInp.value.trim() || state.filamentos[k].nome : state.filamentos[k].nome;
-                state.filamentos[k].precoKg = newPreco;
-                state.filamentos[k].compradoGramas = Math.max(0, Number(compInp && compInp.value) || 0);
-                state.filamentos[k].corHex = corInp ? corInp.value : state.filamentos[k].corHex;
-
-                if (Math.abs(newPreco - oldPreco) > 0.001) {
-                  if (!Array.isArray(state.filamentos[k].historicoCompras)) {
-                    state.filamentos[k].historicoCompras = [];
-                  }
-                  state.filamentos[k].historicoCompras.push({
-                    id: 'hc-' + Date.now() + '-' + k,
+          for (var fc = 0; fc < fCards.length; fc++) {
+            var fId = fCards[fc].getAttribute('data-fil-id');
+            var fNome = fCards[fc].querySelector('[data-fil-field="nome"]').value.trim();
+            var fPreco = Math.max(0, Number(fCards[fc].querySelector('[data-fil-field="precoKg"]').value) || 0);
+            var fComp = Math.max(0, Number(fCards[fc].querySelector('[data-fil-field="compradoGramas"]').value) || 0);
+            var fCor = fCards[fc].querySelector('[data-fil-field="corHex"]').value;
+            for (var sf = 0; sf < state.filamentos.length; sf++) {
+              if (state.filamentos[sf].id === fId) {
+                var prevPreco = Number(state.filamentos[sf].precoKg) || 0;
+                state.filamentos[sf].nome = fNome || state.filamentos[sf].nome;
+                state.filamentos[sf].precoKg = fPreco;
+                state.filamentos[sf].compradoGramas = fComp;
+                state.filamentos[sf].corHex = fCor || state.filamentos[sf].corHex;
+                if (!Array.isArray(state.filamentos[sf].historicoCompras)) {
+                  state.filamentos[sf].historicoCompras = [];
+                }
+                if (Math.abs(fPreco - prevPreco) > 0.001) {
+                  state.filamentos[sf].historicoCompras.push({
+                    id: 'hc-' + Date.now() + '-' + sf,
                     dataStr: formatNowDateTime(),
-                    precoKg: newPreco,
+                    precoKg: fPreco,
                     gramasAdicionadas: 0
                   });
                 }
               }
             }
           }
-
           persistState();
           renderMatriz();
           showToast('Matriz e filamentos salvos!');
@@ -5097,9 +5180,40 @@
         }
 
         if (action === 'toggle-fil-purchase') {
-          var tFilId = btn.getAttribute('data-id');
-          ui.openPurchaseFilId = (ui.openPurchaseFilId === tFilId) ? null : tFilId;
+          var fIdPur = btn.getAttribute('data-id');
+          ui.openPurchaseFilId = ui.openPurchaseFilId === fIdPur ? null : fIdPur;
           renderMatriz();
+          return;
+        }
+
+        if (action === 'save-fil-purchase') {
+          if (!guardWriteAction(false)) return;
+          var fIdSavePur = btn.getAttribute('data-id');
+          var priceEl = document.getElementById('newBuyPrice_' + fIdSavePur);
+          var gramsEl = document.getElementById('newBuyGrams_' + fIdSavePur);
+          var newPrice = Math.max(0, Number(priceEl && priceEl.value) || 0);
+          var addGrams = Math.max(0, Number(gramsEl && gramsEl.value) || 0);
+
+          for (var sp = 0; sp < state.filamentos.length; sp++) {
+            if (state.filamentos[sp].id === fIdSavePur) {
+              var filObj = state.filamentos[sp];
+              filObj.precoKg = newPrice;
+              filObj.compradoGramas = Math.max(0, (Number(filObj.compradoGramas) || 0) + addGrams);
+              if (!Array.isArray(filObj.historicoCompras)) filObj.historicoCompras = [];
+              filObj.historicoCompras.push({
+                id: 'hc-' + Date.now() + '-' + sp,
+                dataStr: formatNowDateTime(),
+                precoKg: newPrice,
+                gramasAdicionadas: addGrams
+              });
+              break;
+            }
+          }
+
+          ui.openPurchaseFilId = null;
+          persistState();
+          renderMatriz();
+          showToast('Nova compra salva e registrada no histórico!');
           return;
         }
 
@@ -5113,52 +5227,19 @@
           return;
         }
 
-        if (action === 'save-fil-purchase') {
-          if (!guardWriteAction(false)) return;
-          var buyFilId = btn.getAttribute('data-id');
-          var priceEl = document.getElementById('newBuyPrice_' + buyFilId);
-          var gramsEl = document.getElementById('newBuyGrams_' + buyFilId);
-          var newPrice = Math.max(0, Number(priceEl && priceEl.value) || 0);
-          var addGrams = Math.max(0, Number(gramsEl && gramsEl.value) || 0);
-
-          for (var bIdx = 0; bIdx < state.filamentos.length; bIdx++) {
-            if (state.filamentos[bIdx].id === buyFilId) {
-              var targetF = state.filamentos[bIdx];
-              targetF.precoKg = newPrice;
-              targetF.compradoGramas = Math.max(0, (Number(targetF.compradoGramas) || 0) + addGrams);
-              if (!Array.isArray(targetF.historicoCompras)) {
-                targetF.historicoCompras = [];
-              }
-              targetF.historicoCompras.push({
-                id: 'hc-' + Date.now(),
-                dataStr: formatNowDateTime(),
-                precoKg: newPrice,
-                gramasAdicionadas: addGrams
-              });
-              break;
-            }
-          }
-
-          ui.openPurchaseFilId = null;
-          persistState();
-          renderMatriz();
-          showToast('Nova compra e valor salvos no histórico!');
-          return;
-        }
-
         if (action === 'repor-fil') {
           if (!guardWriteAction(false)) return;
-          var rFilId = btn.getAttribute('data-id');
-          var addG = Math.max(0, Number(btn.getAttribute('data-g')) || 1000);
-          for (var j = 0; j < state.filamentos.length; j++) {
-            if (state.filamentos[j].id === rFilId) {
-              var fItem = state.filamentos[j];
-              fItem.compradoGramas = Math.max(0, Number(fItem.compradoGramas) || 0) + addG;
-              if (!Array.isArray(fItem.historicoCompras)) fItem.historicoCompras = [];
-              fItem.historicoCompras.push({
-                id: 'hc-' + Date.now(),
+          var repId = btn.getAttribute('data-id');
+          var addG = Number(btn.getAttribute('data-g')) || 1000;
+          for (var rf = 0; rf < state.filamentos.length; rf++) {
+            if (state.filamentos[rf].id === repId) {
+              var fRep = state.filamentos[rf];
+              fRep.compradoGramas = (Number(fRep.compradoGramas) || 0) + addG;
+              if (!Array.isArray(fRep.historicoCompras)) fRep.historicoCompras = [];
+              fRep.historicoCompras.push({
+                id: 'hc-' + Date.now() + '-' + rf,
                 dataStr: formatNowDateTime(),
-                precoKg: Number(fItem.precoKg) || 0,
+                precoKg: Number(fRep.precoKg) || 0,
                 gramasAdicionadas: addG
               });
               break;
@@ -5172,10 +5253,9 @@
 
         if (action === 'del-fil') {
           if (!guardWriteAction(false)) return;
-          if (state.filamentos.length <= 1) return;
           var delFilId = btn.getAttribute('data-id');
+          if (state.filamentos.length <= 1) return;
           state.filamentos = state.filamentos.filter(function (f) { return f.id !== delFilId; });
-          if (ui.openPurchaseFilId === delFilId) ui.openPurchaseFilId = null;
           persistState();
           renderMatriz();
           showToast('Filamento removido.');
@@ -5184,31 +5264,33 @@
 
         if (action === 'add-fil') {
           if (!guardWriteAction(false)) return;
-          var nNome = (document.getElementById('newFilNome') || {}).value || '';
-          var nPreco = Math.max(0, Number((document.getElementById('newFilPreco') || {}).value) || 0);
-          var nGramas = Math.max(0, Number((document.getElementById('newFilGramas') || {}).value) || 0);
-          var nCor = (document.getElementById('newFilCor') || {}).value || '#0F766E';
-          if (!nNome.trim()) {
+          var nEl = document.getElementById('newFilNome');
+          var prEl = document.getElementById('newFilPreco');
+          var grEl = document.getElementById('newFilGramas');
+          var crEl = document.getElementById('newFilCor');
+          var nome = nEl ? nEl.value.trim() : '';
+          if (!nome) {
             showToast('Digite o nome do filamento.');
             return;
           }
-          var cleanNome = nNome.trim();
+          var precoInit = Math.max(0, Number(prEl && prEl.value) || 115);
+          var gramasInit = Math.max(0, Number(grEl && grEl.value) || 0);
           state.filamentos.push({
             id: 'fil-' + Date.now(),
-            nome: cleanNome,
-            corHex: nCor,
-            precoKg: nPreco,
-            compradoGramas: nGramas,
+            nome: nome,
+            precoKg: precoInit,
+            compradoGramas: gramasInit,
+            corHex: crEl ? crEl.value : '#0F766E',
             historicoCompras: [{
               id: 'hc-' + Date.now(),
               dataStr: formatNowDateTime(),
-              precoKg: nPreco,
-              gramasAdicionadas: nGramas
+              precoKg: precoInit,
+              gramasAdicionadas: gramasInit
             }]
           });
           persistState();
           renderMatriz();
-          showToast('Filamento "' + cleanNome + '" adicionado!');
+          showToast('Filamento "' + nome + '" adicionado!');
           return;
         }
 
@@ -5228,32 +5310,31 @@
             ta.select();
             try {
               if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(ta.value).catch(function () {});
+                navigator.clipboard.writeText(ta.value);
+              } else {
+                document.execCommand('copy');
               }
-              document.execCommand('copy');
-            } catch (e) {}
+              showToast('Copiado para a área de transferência!');
+            } catch (e) {
+              showToast('Selecione o texto e toque em Copiar.');
+            }
           }
-          showToast('JSON copiado!');
           return;
         }
 
         if (action === 'restore-json') {
           if (!guardWriteAction(false)) return;
-          var taRestore = document.getElementById('backupJsonTextarea');
-          if (!taRestore) return;
+          var taR = document.getElementById('backupJsonTextarea');
+          if (!taR || !taR.value.trim()) return;
           try {
-            var parsed = JSON.parse(taRestore.value);
-            state = normalizeState(parsed);
-            state.updatedAt = Date.now();
-            if (!persistState()) return;
+            var parsed = JSON.parse(taR.value.trim());
+            state = normalizeState(Object.assign({}, parsed, { updatedAt: Date.now() }));
+            persistState();
             document.getElementById('modalBackup').classList.remove('open');
-            ui.wizard.open = false;
-            ui.wizard.draft = null;
-            ui.wizard.editingId = null;
             renderAll();
             showToast('Dados restaurados com sucesso!');
           } catch (e) {
-            showToast('JSON inválido. Verifique o texto colado.');
+            showToast('JSON inválido. Verifique o conteúdo colado.');
           }
           return;
         }
@@ -5289,20 +5370,8 @@
       });
 
       document.addEventListener('visibilitychange', function () {
-        if (document.visibilityState === 'visible') {
-          if (buildCloudEndpoint() && !isCloudRequestRunning && !cloudPushTimer) {
-            syncWithCloud(false);
-          } else {
-            updateStatusPill();
-          }
-        }
-      });
-
-      window.addEventListener('pageshow', function () {
-        if (buildCloudEndpoint() && !isCloudRequestRunning && !cloudPushTimer) {
+        if (document.visibilityState === 'visible' && buildCloudEndpoint() && !ui.wizard.open) {
           syncWithCloud(false);
-        } else {
-          updateStatusPill();
         }
       });
 

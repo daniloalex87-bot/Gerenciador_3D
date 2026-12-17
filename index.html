@@ -1816,6 +1816,74 @@ function loadState() {
 var state = loadState();
 var prevMY = getPreviousMonthYear();
 
+var nowInit = new Date();
+var ui = {
+  activeTab: 'catalogo',
+  search: '',
+  onlyLowStock: false,
+  openPurchaseFilId: null,
+  cloudEditorOpen: false,
+  themePickerOpen: false,
+  editingSaleId: null,
+  periodFilter: {
+    startMonth: nowInit.getMonth() + 1,
+    startYear: nowInit.getFullYear(),
+    endMonth: nowInit.getMonth() + 1,
+    endYear: nowInit.getFullYear()
+  },
+  wizard: {
+    open: false,
+    step: 1,
+    editingId: null,
+    draft: null,
+    draftMarginPct: null
+  },
+  quickProduct: {
+    nome: '',
+    gramasPorPeca: 25,
+    precoUnitario: 25,
+    filamentoId: ''
+  },
+  scrapForm: {
+    mode: 'estoque',
+    projetoId: '',
+    qtdPecas: 1,
+    tipoTeste: 'Torre de Temperatura',
+    tempFilId: '',
+    tempParametro: '210°C',
+    tempGramas: 15,
+    tempMinutos: 25,
+    tempObs: '',
+    sucatearFilId: '',
+    sucatearGramas: 50,
+    composicao: [],
+    tempoMin: 30,
+    motivo: ''
+  },
+  maintForm: {
+    data: todayISO(),
+    categoria: 'Peça de Reposição',
+    descricao: '',
+    valor: '',
+    obs: ''
+  },
+  otherLaborForm: {
+    tipo: 'mensal',
+    descricao: '',
+    mesRef: currentMonthISO(),
+    valor: '',
+    obs: ''
+  },
+  withdrawForm: {
+    tipo: 'Retirada de lucros',
+    data: todayISO(),
+    valor: '',
+    obs: ''
+  },
+  batchModal: null,
+  saleModal: null
+};
+  
 function hasOpenModal() {
   return Boolean(document.querySelector('.modal-backdrop.open'));
 }

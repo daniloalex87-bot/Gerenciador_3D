@@ -162,7 +162,7 @@ body[data-theme="industrial"] {
   --warn-soft: #FEF3C7;
 }
 
-*, *::before, *::after {
+* {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
 }
@@ -1082,6 +1082,7 @@ button {
 </div>
 
 <div id="toastBanner" class="toast-banner hidden" role="status" aria-live="polite"></div>
+
 <script>
 (function () {
 'use strict';
@@ -1163,7 +1164,7 @@ function setupPWA() {
 
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       var swCode = [
-        "const CACHE_NAME = 'gestor3d-pwa-v19';",
+        "const CACHE_NAME = 'gestor3d-pwa-v18';",
         "self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(['./']))); });",
         "self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });",
         "self.addEventListener('fetch', (e) => { if (e.request.method !== 'GET' || e.request.url.indexOf('firebaseio.com') !== -1 || e.request.url.indexOf('firebasedatabase.app') !== -1) return; e.respondWith(fetch(e.request, { cache: 'no-store' }).then((res) => { const copy = res.clone(); caches.open(CACHE_NAME).then((c) => c.put(e.request, copy)).catch(() => {}); return res; }).catch(() => caches.match(e.request))); });"
@@ -1187,12 +1188,9 @@ var pendingConfirmAction = null;
 var toastTimer = null;
 var cloudPushTimer = null;
 var cloudPollTimer = null;
-var cloudStream = null;
-var cloudStreamRetryTimer = null;
 var isPushing = false;
 var isPulling = false;
 var pendingPushAfterPull = false;
-var deferredRemoteRender = false;
 
 var MONTHS_PT = [
   { val: 1, label: 'Janeiro' },
@@ -1208,7 +1206,6 @@ var MONTHS_PT = [
   { val: 11, label: 'Novembro' },
   { val: 12, label: 'Dezembro' }
 ];
-
 var TEST_SPECS = {
   'Torre de Temperatura': {
     label: 'Torre de Temperatura (Temp Tower)',
@@ -1816,20 +1813,46 @@ function loadState() {
 var state = loadState();
 var prevMY = getPreviousMonthYear();
 
-var nowInit = new Date();
 var ui = {
   activeTab: 'catalogo',
   search: '',
   onlyLowStock: false,
-  openPurchaseFilId: null,
-  cloudEditorOpen: false,
   themePickerOpen: false,
+  cloudEditorOpen: false,
+  openPurchaseFilId: null,
   editingSaleId: null,
   periodFilter: {
-    startMonth: nowInit.getMonth() + 1,
-    startYear: nowInit.getFullYear(),
-    endMonth: nowInit.getMonth() + 1,
-    endYear: nowInit.getFullYear()
+    startMonth: prevMY.month,
+    startYear: prevMY.year,
+    endMonth: prevMY.month,
+    endYear: prevMY.year
+  },
+  quickProduct: {
+    nome: '',
+    gramasPorPeca: 25,
+    precoUnitario: 0,
+    filamentoId: ''
+  },
+  batchModal: {
+    projId: null,
+    qtdProduzida: 1,
+    gramasPecas: 0,
+    purgaTotal: 0,
+    tempoMin: 60,
+    selectedColorIds: [],
+    colorGramsMap: {},
+    updatePriceAsk: true
+  },
+  saleModal: {
+    projId: null,
+    discType: 'none',
+    discVal: 0,
+    pago: true,
+    nomeCliente: '',
+    referenciaCliente: '',
+    dataPagamento: todayISO(),
+    isCard: false,
+    taxaCartaoPct: 0
   },
   wizard: {
     open: false,
@@ -1838,16 +1861,8 @@ var ui = {
     draft: null,
     draftMarginPct: null
   },
-  quickProduct: {
-    nome: '',
-    gramasPorPeca: 25,
-    precoUnitario: 25,
-    filamentoId: ''
-  },
   scrapForm: {
     mode: 'estoque',
-    projetoId: '',
-    qtdPecas: 1,
     tipoTeste: 'Torre de Temperatura',
     tempFilId: '',
     tempParametro: '210°C',
@@ -1856,8 +1871,10 @@ var ui = {
     tempObs: '',
     sucatearFilId: '',
     sucatearGramas: 50,
-    composicao: [],
+    projetoId: '',
+    qtdPecas: 1,
     tempoMin: 30,
+    composicao: [],
     motivo: ''
   },
   maintForm: {
@@ -1867,65 +1884,21 @@ var ui = {
     valor: '',
     obs: ''
   },
-  otherLaborForm: {
-    tipo: 'mensal',
-    descricao: '',
-    mesRef: currentMonthISO(),
-    valor: '',
-    obs: ''
-  },
   withdrawForm: {
     tipo: 'Retirada de lucros',
     data: todayISO(),
     valor: '',
     obs: ''
   },
-  batchModal: null,
-  saleModal: null
+  otherLaborForm: {
+    tipo: 'mensal',
+    descricao: '',
+    mesRef: currentMonthISO(),
+    valor: '',
+    obs: ''
+  }
 };
-  
-function hasOpenModal() {
-  return Boolean(document.querySelector('.modal-backdrop.open'));
-}
 
-function isUserTyping() {
-  var el = document.activeElement;
-  if (!el || !el.tagName) return false;
-  var tag = el.tagName.toUpperCase();
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-}
-
-function applyRemoteState(remoteData, notify) {
-  if (!remoteData || typeof remoteData !== 'object') return false;
-  var remoteTs = Number(remoteData.updatedAt) || 0;
-  var localTs = Number(state.updatedAt) || 0;
-  if (!(remoteTs > localTs)) return false;
-
-  state = normalizeState(remoteData);
-  state.updatedAt = remoteTs;
-  saveLocalOnly();
-  cloudStatus = 'synced';
-  cloudLastError = '';
-  updateStatusPill();
-
-  if (ui.wizard.open || hasOpenModal() || isUserTyping()) {
-    deferredRemoteRender = true;
-  } else {
-    deferredRemoteRender = false;
-    renderActiveTab();
-  }
-  if (notify) {
-    showToast('Atualizado automaticamente pela nuvem!');
-  }
-  return true;
-}
-
-function flushDeferredRenderIfSafe() {
-  if (!deferredRemoteRender) return;
-  if (ui.wizard.open || hasOpenModal() || isUserTyping()) return;
-  deferredRemoteRender = false;
-  renderActiveTab();
-}
 function updateStatusPill() {
   var pill = document.getElementById('saveStatusPill');
   var txt = document.getElementById('saveStatusText');
@@ -2021,15 +1994,15 @@ function pushToCloud(silent, forceOverwrite) {
     cloudStatus = 'synced';
     cloudLastError = '';
     updateStatusPill();
-    if (!silent) showToast('Atualizado na nuvem!');
-    if (ui.activeTab === 'matriz' && !hasOpenModal() && !isUserTyping()) renderMatriz();
+    if (!silent) showToast('Atualizado no Firebase!');
+    if (ui.activeTab === 'matriz') renderMatriz();
     return true;
   }).catch(function (err) {
     cloudStatus = 'error';
     cloudLastError = (err && err.message) ? err.message : 'Falha de conexão';
     updateStatusPill();
-    if (!silent) showToast('Erro ao enviar para a nuvem: ' + cloudLastError);
-    if (ui.activeTab === 'matriz' && !hasOpenModal() && !isUserTyping()) renderMatriz();
+    if (!silent) showToast('Erro ao enviar ao Firebase: ' + cloudLastError);
+    if (ui.activeTab === 'matriz') renderMatriz();
     return false;
   }).finally(function () {
     isPushing = false;
@@ -2079,7 +2052,15 @@ function syncWithCloud(manual) {
       var remoteTs = Number(remoteData.updatedAt) || 0;
       var localTs = Number(state.updatedAt) || 0;
       if (remoteTs > localTs && !cloudPushTimer) {
-        applyRemoteState(remoteData, !manual);
+        state = normalizeState(remoteData);
+        saveLocalOnly();
+        cloudStatus = 'synced';
+        cloudLastError = '';
+        updateStatusPill();
+        if (!ui.wizard.open) {
+          renderAll();
+        }
+        showToast('Dados atualizados do Firebase!');
         return true;
       } else if (localTs > remoteTs) {
         return pushToCloud(!manual, false);
@@ -2087,8 +2068,8 @@ function syncWithCloud(manual) {
         cloudStatus = 'synced';
         cloudLastError = '';
         updateStatusPill();
-        if (manual) showToast('Sincronizado com a nuvem!');
-        if (ui.activeTab === 'matriz' && !hasOpenModal() && !isUserTyping()) renderMatriz();
+        if (manual) showToast('Sincronizado com o Firebase!');
+        if (ui.activeTab === 'matriz') renderMatriz();
         return true;
       }
     })
@@ -2097,88 +2078,23 @@ function syncWithCloud(manual) {
       cloudStatus = 'error';
       cloudLastError = (err && err.message) ? err.message : 'Falha de rede/regras';
       updateStatusPill();
-      if (manual) showToast('Falha na nuvem: ' + cloudLastError);
-      if (ui.activeTab === 'matriz' && !hasOpenModal() && !isUserTyping()) renderMatriz();
+      if (manual) showToast('Falha no Firebase: ' + cloudLastError);
+      if (ui.activeTab === 'matriz') renderMatriz();
       return false;
     });
 }
 
-function stopCloudStream() {
-  clearTimeout(cloudStreamRetryTimer);
-  cloudStreamRetryTimer = null;
-  if (cloudStream) {
-    try {
-      cloudStream.close();
-    } catch (e) {}
-    cloudStream = null;
-  }
-}
-
-function startRealtimeCloudStream() {
-  stopCloudStream();
-  var endpoint = buildCloudEndpoint();
-  if (!endpoint || typeof EventSource === 'undefined') return;
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-
-  try {
-    var es = new EventSource(endpoint);
-    cloudStream = es;
-
-    es.addEventListener('open', function () {
-      if (cloudStatus !== 'error') {
-        cloudStatus = 'synced';
-        cloudLastError = '';
-        updateStatusPill();
-      }
-    });
-
-    function handleStreamPayload(ev) {
-      if (!ev || !ev.data || ev.data === 'null') return;
-      try {
-        var parsed = JSON.parse(ev.data);
-        var dataNode = (parsed && typeof parsed === 'object' && 'data' in parsed) ? parsed.data : parsed;
-        if (dataNode && typeof dataNode === 'object' && !cloudPushTimer && !isPushing) {
-          applyRemoteState(dataNode, true);
-        } else if (dataNode === null && !cloudPushTimer && !isPushing) {
-          syncWithCloud(false);
-        }
-      } catch (e) {}
-    }
-
-    es.addEventListener('put', handleStreamPayload);
-    es.addEventListener('patch', function () {
-      if (!cloudPushTimer && !isPushing) {
-        syncWithCloud(false);
-      }
-    });
-
-    es.onerror = function () {
-      try { es.close(); } catch (e) {}
-      if (cloudStream === es) cloudStream = null;
-      if (buildCloudEndpoint() && (!navigator || navigator.onLine !== false)) {
-        clearTimeout(cloudStreamRetryTimer);
-        cloudStreamRetryTimer = setTimeout(function () {
-          startRealtimeCloudStream();
-          syncWithCloud(false);
-        }, 4000);
-      }
-    };
-  } catch (e) {}
-}
-
 function startAutoCloudSync() {
-  startRealtimeCloudStream();
   clearInterval(cloudPollTimer);
   cloudPollTimer = setInterval(function () {
     if (document.visibilityState === 'visible' && buildCloudEndpoint() && !isPulling && !isPushing && !cloudPushTimer) {
-      if (!cloudStream || cloudStream.readyState === 2) {
-        startRealtimeCloudStream();
-      }
-      if (!isUserTyping() && !ui.wizard.open) {
+      var activeTag = document.activeElement && document.activeElement.tagName;
+      var isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+      if (!isTyping && !ui.wizard.open) {
         syncWithCloud(false);
       }
     }
-  }, 8000);
+  }, 6000);
 }
 
 function persistState() {
@@ -2189,8 +2105,8 @@ function persistState() {
     clearTimeout(cloudPushTimer);
     cloudPushTimer = setTimeout(function () {
       cloudPushTimer = null;
-      pushToCloud(true, false);
-    }, 200);
+      pushToCloud(false, false);
+    }, 150);
   }
   return true;
 }
@@ -2216,8 +2132,8 @@ function askConfirm(title, message, onOk) {
 function closeConfirm() {
   pendingConfirmAction = null;
   document.getElementById('modalConfirm').classList.remove('open');
-  flushDeferredRenderIfSafe();
-}  
+}
+
 function fmtBRL(val) {
   var num = Number(val);
   if (!isFinite(num)) num = 0;
@@ -2770,7 +2686,6 @@ function getResumoGeral() {
     totalGastoFilamentos: totalGastoFilamentos
   };
 }
-
 function setTab(tabName) {
   var validTabs = ['catalogo', 'refugos', 'manutencao', 'matriz', 'resumo'];
   if (validTabs.indexOf(tabName) === -1) tabName = 'catalogo';
@@ -2897,7 +2812,6 @@ function closeWizard() {
   ui.wizard.draft = null;
   ui.wizard.draftMarginPct = null;
   setTab('catalogo');
-  flushDeferredRenderIfSafe();
 }
 
 function syncDraftFromDOM() {
@@ -3202,7 +3116,6 @@ function openQuickProductModal() {
 
 function closeQuickProductModal() {
   document.getElementById('modalQuickProduct').classList.remove('open');
-  flushDeferredRenderIfSafe();
 }
 
 function renderQuickProductModal() {
@@ -3990,7 +3903,6 @@ function renderManutencao() {
     '  </div>' +
     '</div>';
 }
-
 function saveMaintEntry() {
   if (!guardWriteAction(false)) return;
   var data = document.getElementById('mntData').value || todayISO();
@@ -4191,7 +4103,6 @@ function closeSalesHistoryModal() {
   ui.editingSaleId = null;
   var modal = document.getElementById('modalSalesHistory');
   if (modal) modal.classList.remove('open');
-  flushDeferredRenderIfSafe();
 }
 
 function saveEditedSale(saleId) {
@@ -4295,7 +4206,7 @@ function renderMatriz() {
   if (!hasEndpoint || ui.cloudEditorOpen) {
     cloudCardHtml = '' +
       '<div class="card">' +
-      '  <div class="card-header-dark"><h2>Firebase Realtime Database (Tempo Real)</h2>' +
+      '  <div class="card-header-dark"><h2>Firebase Realtime Database (Sincronização)</h2>' +
       (hasEndpoint ? '<button type="button" class="wizard-back-btn" data-action="toggle-cloud-editor">Ocultar</button>' : '') +
       '</div>' +
       '  <div class="card-body" style="display:flex;flex-direction:column;gap:10px;">' +
@@ -4315,10 +4226,10 @@ function renderMatriz() {
   } else {
     cloudCardHtml = '' +
       '<div class="card">' +
-      '  <div class="card-header-dark"><h2>Firebase Realtime Database (Tempo Real)</h2><button type="button" class="wizard-back-btn" data-action="toggle-cloud-editor">Configurar</button></div>' +
+      '  <div class="card-header-dark"><h2>Firebase Realtime Database</h2><button type="button" class="wizard-back-btn" data-action="toggle-cloud-editor">Configurar</button></div>' +
       '  <div class="card-body" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
       '    <div>' +
-      '      <div style="font-size:13px;font-weight:800;">Sala: ' + esc(cloudCfg.room || 'principal') + ' • ' + (cloudStatus === 'error' ? '<span style="color:var(--danger);">Erro na nuvem</span>' : '<span style="color:var(--success);">Auto-sync ativo</span>') + '</div>' +
+      '      <div style="font-size:13px;font-weight:800;">Sala: ' + esc(cloudCfg.room || 'principal') + ' • ' + (cloudStatus === 'error' ? '<span style="color:var(--danger);">Erro na nuvem</span>' : '<span style="color:var(--success);">Ativo</span>') + '</div>' +
       '      <div style="font-size:11px;color:var(--text-muted);">' + esc(normalizeFirebaseBaseUrl(cloudCfg.url)) + '</div>' +
       cloudDetailErr +
       '    </div>' +
@@ -4482,7 +4393,6 @@ function openFilHistoryModal(filId) {
 
 function closeFilHistoryModal() {
   document.getElementById('modalFilHistory').classList.remove('open');
-  flushDeferredRenderIfSafe();
 }
 
 function renderResumo() {
@@ -4810,7 +4720,6 @@ function confirmBatchProduction() {
   if (!persistState()) return;
   document.getElementById('modalMov').classList.remove('open');
   renderAll();
-  flushDeferredRenderIfSafe();
   showToast('Lote de ' + det.qtdProduzida + ' un registrado!');
 }
 
@@ -4848,7 +4757,6 @@ function confirmSimpleProd(projId) {
   if (!persistState()) return;
   document.getElementById('modalMov').classList.remove('open');
   renderAll();
-  flushDeferredRenderIfSafe();
   showToast('+' + qtd + ' un adicionada(s) ao estoque!');
 }
 
@@ -5012,7 +4920,6 @@ function confirmSale(projId) {
   if (!persistState()) return;
   document.getElementById('modalMov').classList.remove('open');
   renderAll();
-  flushDeferredRenderIfSafe();
   showToast(pago ? 'Venda registrada!' : 'Venda registrada como A Receber!');
 }
 
@@ -5034,7 +4941,6 @@ function openBackupModal() {
 
 function closeBackupModal() {
   document.getElementById('modalBackup').classList.remove('open');
-  flushDeferredRenderIfSafe();
 }
 
 function renderAll() {
@@ -5054,20 +4960,6 @@ function renderActiveTab() {
   else if (ui.activeTab === 'resumo') renderResumo();
   updateStatusPill();
 }
-
-document.addEventListener('focusout', function () {
-  setTimeout(flushDeferredRenderIfSafe, 80);
-});
-
-document.addEventListener('visibilitychange', function () {
-  if (document.visibilityState === 'visible') {
-    flushDeferredRenderIfSafe();
-    if (buildCloudEndpoint()) {
-      startRealtimeCloudStream();
-      syncWithCloud(false);
-    }
-  }
-});
 
 document.addEventListener('click', function (e) {
   var btn = e.target.closest('[data-action]');
@@ -5152,7 +5044,6 @@ document.addEventListener('click', function (e) {
     confirmSale(btn.getAttribute('data-id'));
   } else if (action === 'close-mov') {
     document.getElementById('modalMov').classList.remove('open');
-    flushDeferredRenderIfSafe();
   } else if (action === 'open-scrap-proj') {
     ui.scrapForm.mode = 'estoque';
     ui.scrapForm.projetoId = btn.getAttribute('data-id') || ui.scrapForm.projetoId;
@@ -5240,7 +5131,6 @@ document.addEventListener('click', function (e) {
     ui.cloudEditorOpen = false;
     updateStatusPill();
     renderMatriz();
-    startRealtimeCloudStream();
     syncWithCloud(true);
   } else if (action === 'force-push-cloud') {
     var uEl2 = document.getElementById('cloudUrlInput');
@@ -5254,10 +5144,8 @@ document.addEventListener('click', function (e) {
     }
     pushToCloud(false, true);
   } else if (action === 'sync-cloud-now') {
-    startRealtimeCloudStream();
     syncWithCloud(true);
   } else if (action === 'retry-cloud-sync') {
-    startRealtimeCloudStream();
     syncWithCloud(true);
   } else if (action === 'go-cloud-settings') {
     ui.cloudEditorOpen = true;
@@ -5356,14 +5244,10 @@ document.addEventListener('click', function (e) {
 
 window.addEventListener('online', function () {
   updateStatusPill();
-  if (buildCloudEndpoint()) {
-    startRealtimeCloudStream();
-    syncWithCloud(false);
-  }
+  if (buildCloudEndpoint()) syncWithCloud(false);
 });
 
 window.addEventListener('offline', function () {
-  stopCloudStream();
   cloudStatus = 'error';
   cloudLastError = 'Sem internet';
   updateStatusPill();
@@ -5377,4 +5261,4 @@ if (buildCloudEndpoint()) {
 })();
 </script>
 </body>
-</html> 
+</html>

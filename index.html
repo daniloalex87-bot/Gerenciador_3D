@@ -223,6 +223,7 @@ button { cursor: pointer; border: none; background: none; }
 .sale-preview-row { display: flex; justify-content: space-between; align-items: center; }
 .color-check-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-card); font-size: 12px; }
 .color-check-left { display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 0; flex: 1; }
+.price-ask-box { background: var(--warn-soft); border: 1px solid var(--warn); border-radius: var(--radius-md); padding: 10px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
 .ranking-item, .material-stock-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .material-stock-row:last-child { border-bottom: none; }
 .rank-pos { width: 26px; height: 26px; border-radius: 50%; background: var(--bg-app); color: var(--text-main); font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -345,7 +346,6 @@ function safeHexColor(val) {
   return /^#[0-9A-Fa-f]{3,8}$/.test(s) ? s : '#0F766E';
 }
 
-/* Helpers numéricos e de tempo (Horas + Minutos) */
 function parseDecimal(val) {
   if (typeof val === 'number') return isFinite(val) ? val : 0;
   var cleaned = String(val == null ? '' : val).trim().replace(/\s+/g, '').replace(',', '.');
@@ -414,10 +414,6 @@ var THEME_OPTIONS = [
   { id: 'escura', label: 'Escura', sub: 'Modo noturno' },
   { id: 'industrial', label: 'Industrial', sub: 'Âmbar & Grafite' }
 ];
-function getThemeOption(id) {
-  for (var i = 0; i < THEME_OPTIONS.length; i++) if (THEME_OPTIONS[i].id === id) return THEME_OPTIONS[i];
-  return THEME_OPTIONS[0];
-}
 function loadSavedTheme() {
   try {
     var t = window.localStorage.getItem(THEME_STORAGE_KEY);
@@ -653,7 +649,15 @@ var prevMY = getPreviousMonthYear();
 var ui = {
   activeTab: 'catalogo', search: '', onlyLowStock: false, cloudEditorOpen: false, openPurchaseFilId: null,
   periodFilter: { startMonth: prevMY.month, startYear: prevMY.year, endMonth: prevMY.month, endYear: prevMY.year },
-  batchModal: { projId: null, qtdProduzida: 1, selectedColorIds: [], colorGramsMap: {} },
+  batchModal: {
+    projId: null,
+    qtdProduzida: 1,
+    estoqueDestino: 0,
+    estoqueEditado: false,
+    selectedColorIds: [],
+    colorGramsMap: {},
+    updateItemPrice: true
+  },
   saleModal: { projId: null, qtd: 1, precoUnitario: 0, discType: 'none', discVal: 0, discValRaw: '0', pago: true, nomeCliente: '', referenciaCliente: '', dataPagamento: todayISO(), isCard: false, taxaCartaoPct: 0, taxaCartaoPctRaw: '0' },
   wizard: { open: false, step: 1, editingId: null, draft: null, draftMarginPct: null, draftMarginRaw: null, gramasRaw: {} },
   scrapForm: { mode: 'estoque', tipoTeste: 'Torre de Temperatura', tempFilId: '', tempParametro: '210°C', tempGramas: 15, tempGramasRaw: '15', tempMinutos: 25, tempObs: '', sucatearFilId: '', sucatearGramas: 50, sucatearGramasRaw: '50', projetoId: '', qtdPecas: 1, tempoMin: 30, composicao: [], motivo: '' },
@@ -880,6 +884,46 @@ function calcProjeto(proj) {
     taxasCartaoProj: taxaRec,
     refugosPeca: refugosPeca,
     estoqueAtual: estoqueAtual
+  };
+}
+
+/* Calcula o custo unitário e preço sugerido usando o filamento MAIS CARO entre os selecionados no lote,
+   mantendo exatamente o tempo de produção (proj.tempoMin) da receita do produto. */
+function calcBatchMaxFilamentPricing(proj, selectedColorIds, colorGramsMap) {
+  var tMin = Math.max(0, parseDecimal(proj.tempoMin));
+  var cEn = (tMin / 60) * (parseDecimal(state.params.potenciaWatts) / 1000) * parseDecimal(state.params.tarifaKwh);
+  var cDe = tMin * parseDecimal(state.params.custoMinutoManutencao);
+  var cEmb = Math.max(0, parseDecimal(proj.embalagem));
+
+  var maxFil = null;
+  var maxCostPerG = -1;
+  var gramasTotalPeca = 0;
+
+  for (var i = 0; i < selectedColorIds.length; i++) {
+    var fId = selectedColorIds[i];
+    var fil = getFilamento(fId);
+    var gUnit = colorGramsMap && colorGramsMap[fId] != null ? Math.max(0, parseDecimal(colorGramsMap[fId])) : 0;
+    gramasTotalPeca += gUnit;
+    var cG = getCustoGramaReal(fil);
+    if (cG > maxCostPerG) {
+      maxCostPerG = cG;
+      maxFil = fil;
+    }
+  }
+
+  var custoFilMax = gramasTotalPeca * Math.max(0, maxCostPerG);
+  var custoUnitMax = custoFilMax + cEn + cDe + cEmb;
+  var mPct = Math.max(0, parseDecimal(state.params.margemDesejada) * 100);
+  var precoSugeridoMax = calcSuggestedPriceFromMargin(custoUnitMax, mPct);
+
+  return {
+    maxFil: maxFil,
+    maxCostPerG: Math.max(0, maxCostPerG),
+    gramasTotalPeca: gramasTotalPeca,
+    custoFilMax: custoFilMax,
+    custoUnitMax: custoUnitMax,
+    precoSugeridoMax: precoSugeridoMax,
+    tempoMin: tMin
   };
 }
 
@@ -1421,17 +1465,30 @@ function renderResumo() {
       '<div class="card"><div class="card-header-dark"><h2>Histórico de Vendas</h2></div><div class="card-body">' + (salesRows || '<div style="font-size:12px;color:var(--text-muted);">Nenhuma venda registrada.</div>') + '</div></div></div>';
 }
 
-/* Modal de Lote simplificado: pergunta apenas Quantidade e Cor/Filamento (gramas por peça) */
+/* Modal de Lote ajustado:
+   - Permite informar Qtd. produzida e Estoque final desejado (ou ajuste manual de estoque)
+   - Usa o filamento mais caro entre os selecionados para calcular o preço sugerido
+   - Mantém tempo de produção da receita
+   - Pergunta se deve ou não alterar o preço do item antes de confirmar */
 function openBatchModal(projId) {
   if (!guardWriteAction(false)) return;
   var proj = null;
   for (var i = 0; i < state.projetos.length; i++) if (state.projetos[i].id === projId) { proj = state.projetos[i]; break; }
   if (!proj) return;
+  var mProj = calcProjeto(proj);
   var selIds = (proj.composicao || []).map(function (c) { return c.filamentoId; });
   if (!selIds.length && state.filamentos[0]) selIds = [state.filamentos[0].id];
   var colorMap = {};
   (proj.composicao || []).forEach(function (c) { colorMap[c.filamentoId] = Math.max(0, parseDecimal(c.gramasPeca)); });
-  ui.batchModal = { projId: proj.id, qtdProduzida: 1, selectedColorIds: selIds, colorGramsMap: colorMap };
+  ui.batchModal = {
+    projId: proj.id,
+    qtdProduzida: 1,
+    estoqueDestino: mProj.estoqueAtual + 1,
+    estoqueEditado: false,
+    selectedColorIds: selIds,
+    colorGramsMap: colorMap,
+    updateItemPrice: true
+  };
   renderBatchModal();
   document.getElementById('modalMov').classList.add('open');
 }
@@ -1441,10 +1498,11 @@ function renderBatchModal() {
   for (var i = 0; i < state.projetos.length; i++) if (state.projetos[i].id === bm.projId) { proj = state.projetos[i]; break; }
   if (!proj) return;
 
-  var qtd = Math.max(1, Math.floor(parseDecimal(bm.qtdProduzida) || 1));
   var mProj = calcProjeto(proj);
-  var valorUnitEstoque = mProj.custoUnitario;
-  var valorAgregadoEstoque = qtd * valorUnitEstoque;
+  var qtd = Math.max(1, Math.floor(parseDecimal(bm.qtdProduzida) || 1));
+  var estoqueDestino = bm.estoqueEditado ? Math.max(0, Math.floor(parseDecimal(bm.estoqueDestino))) : (mProj.estoqueAtual + qtd);
+  var pricing = calcBatchMaxFilamentPricing(proj, bm.selectedColorIds, bm.colorGramsMap);
+  var valorAgregadoEstoque = qtd * pricing.custoUnitMax;
 
   var totalGramasDescontar = 0;
   var checks = state.filamentos.map(function (f) {
@@ -1452,12 +1510,13 @@ function renderBatchModal() {
     var gUnit = bm.colorGramsMap[f.id] != null ? Math.max(0, parseDecimal(bm.colorGramsMap[f.id])) : 0;
     var gTotal = chk ? (gUnit * qtd) : 0;
     totalGramasDescontar += gTotal;
+    var isMax = pricing.maxFil && pricing.maxFil.id === f.id && chk;
     return (
       '<div class="color-check-item">' +
         '<label class="color-check-left">' +
           '<input type="checkbox" data-batch-color="' + esc(f.id) + '"' + (chk ? ' checked' : '') + ' />' +
           '<span class="color-dot" style="background:' + esc(safeHexColor(f.corHex)) + '"></span>' +
-          '<span>' + esc(f.nome) + (chk && gTotal > 0 ? ' <small style="color:var(--text-muted);">(-' + fmtNum(gTotal, 1) + 'g)</small>' : '') + '</span>' +
+          '<span>' + esc(f.nome) + (isMax ? ' <span class="history-active-tag">Mais caro</span>' : '') + (chk && gTotal > 0 ? ' <small style="color:var(--text-muted);">(-' + fmtNum(gTotal, 1) + 'g)</small>' : '') + '</span>' +
         '</label>' +
         '<div style="display:flex;align-items:center;gap:4px;">' +
           '<input type="text" inputmode="decimal" class="input-ctrl" style="width:82px;height:32px;" data-batch-color-g="' + esc(f.id) + '" value="' + esc(gUnit) + '" placeholder="g/peça" />' +
@@ -1469,12 +1528,25 @@ function renderBatchModal() {
 
   document.getElementById('movModalTitle').textContent = 'Registrar Lote — ' + proj.codigo;
   document.getElementById('movModalBody').innerHTML =
-    '<div><label class="field-label">Qtd. produzida</label><input id="batchQtd" type="text" inputmode="numeric" class="input-ctrl" value="' + qtd + '" /></div>' +
+    '<div class="grid-2">' +
+      '<div><label class="field-label">Qtd. produzida</label><input id="batchQtd" type="text" inputmode="numeric" class="input-ctrl" value="' + qtd + '" /></div>' +
+      '<div><label class="field-label">Estoque final desejado (atual: ' + mProj.estoqueAtual + ')</label><input id="batchEstoqueDestino" type="text" inputmode="numeric" class="input-ctrl" value="' + estoqueDestino + '" /></div>' +
+    '</div>' +
     '<div><label class="field-label">Cores / Filamentos utilizados (gramas por peça)</label><div class="section-stack" style="gap:6px;">' + checks + '</div></div>' +
     '<div class="sale-preview-box">' +
-      '<div class="sale-preview-row"><span>Valor unitário da peça</span><strong>' + fmtBRL(valorUnitEstoque) + '</strong></div>' +
-      '<div class="sale-preview-row"><span>Valor agregado ao estoque (' + qtd + ' × ' + fmtBRL(valorUnitEstoque) + ')</span><strong style="color:var(--brand);">' + fmtBRL(valorAgregadoEstoque) + '</strong></div>' +
+      '<div class="sale-preview-row"><span>Tempo da receita (mantido)</span><strong>' + formatHM(proj.tempoMin) + '</strong></div>' +
+      '<div class="sale-preview-row"><span>Filamento mais caro</span><strong>' + (pricing.maxFil ? esc(pricing.maxFil.nome) + ' (' + fmtBRL(pricing.maxCostPerG) + '/g)' : '—') + '</strong></div>' +
+      '<div class="sale-preview-row"><span>Custo unit. base (filamento mais caro)</span><strong>' + fmtBRL(pricing.custoUnitMax) + '</strong></div>' +
+      '<div class="sale-preview-row"><span>Novo preço sugerido</span><strong style="color:var(--brand);">' + fmtBRL(pricing.precoSugeridoMax) + '</strong></div>' +
+      '<div class="sale-preview-row"><span>Valor agregado (' + qtd + ' un)</span><strong>' + fmtBRL(valorAgregadoEstoque) + '</strong></div>' +
       '<div class="sale-preview-row"><span>Filamento a descontar</span><strong style="color:var(--danger);">-' + fmtNum(totalGramasDescontar, 1) + ' g</strong></div>' +
+    '</div>' +
+    '<div class="price-ask-box">' +
+      '<strong>Deseja alterar o preço do item para ' + fmtBRL(pricing.precoSugeridoMax) + '?</strong>' +
+      '<div class="grid-2">' +
+        '<button type="button" class="type-option ' + (bm.updateItemPrice ? 'active' : '') + '" data-action="batch-price-choice" data-update-price="1">Sim, alterar preço</button>' +
+        '<button type="button" class="type-option ' + (!bm.updateItemPrice ? 'active' : '') + '" data-action="batch-price-choice" data-update-price="0">Não, manter ' + fmtBRL(proj.precoVenda) + '</button>' +
+      '</div>' +
     '</div>' +
     '<button type="button" class="btn-primary" data-action="confirm-batch">Confirmar Lote</button>';
 }
@@ -1541,6 +1613,11 @@ document.addEventListener('input', function (ev) {
     renderBatchModal();
     var el = document.getElementById('batchQtd');
     if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    return;
+  }
+  if (t.id === 'batchEstoqueDestino') {
+    ui.batchModal.estoqueDestino = Math.max(0, Math.floor(parseDecimal(t.value)));
+    ui.batchModal.estoqueEditado = true;
     return;
   }
   if (ui.wizard.open && ui.wizard.draft) {
@@ -1622,35 +1699,71 @@ document.addEventListener('click', function (ev) {
   }
 
   if (act === 'open-batch') { openBatchModal(btn.getAttribute('data-proj-id')); return; }
+  if (act === 'batch-price-choice') {
+    ui.batchModal.updateItemPrice = btn.getAttribute('data-update-price') === '1';
+    renderBatchModal();
+    return;
+  }
   if (act === 'confirm-batch') {
     var bm = ui.batchModal, proj = null;
     for (var i = 0; i < state.projetos.length; i++) if (state.projetos[i].id === bm.projId) { proj = state.projetos[i]; break; }
     if (!proj) return;
     var qtd = Math.max(1, Math.floor(parseDecimal(document.getElementById('batchQtd').value) || 1));
+    var estoqueDestinoEl = document.getElementById('batchEstoqueDestino');
+    var estoqueDestino = estoqueDestinoEl ? Math.max(0, Math.floor(parseDecimal(estoqueDestinoEl.value))) : (calcProjeto(proj).estoqueAtual + qtd);
     if (!bm.selectedColorIds.length) { showToast('Selecione pelo menos uma cor/filamento.'); return; }
 
+    var pricing = calcBatchMaxFilamentPricing(proj, bm.selectedColorIds, bm.colorGramsMap);
     var mProj = calcProjeto(proj);
-    var valorAgregado = qtd * mProj.custoUnitario;
+    var valorAgregado = qtd * pricing.custoUnitMax;
+    var novoPreco = Number(pricing.precoSugeridoMax.toFixed(2));
+    var deveAlterarPreco = Boolean(bm.updateItemPrice);
 
-    for (var c = 0; c < bm.selectedColorIds.length; c++) {
-      var fId = bm.selectedColorIds[c];
-      var fil = getFilamento(fId);
-      var gUnit = bm.colorGramsMap[fId] != null ? Math.max(0, parseDecimal(bm.colorGramsMap[fId])) : 0;
-      var totalDescontar = gUnit * qtd;
-      fil.compradoGramas = Math.max(0, parseDecimal(fil.compradoGramas) - totalDescontar);
+    var executeBatchSave = function () {
+      for (var c = 0; c < bm.selectedColorIds.length; c++) {
+        var fId = bm.selectedColorIds[c];
+        var fil = getFilamento(fId);
+        var gUnit = bm.colorGramsMap[fId] != null ? Math.max(0, parseDecimal(bm.colorGramsMap[fId])) : 0;
+        var totalDescontar = gUnit * qtd;
+        fil.compradoGramas = Math.max(0, parseDecimal(fil.compradoGramas) - totalDescontar);
+      }
+
+      /* Ajusta qtdProduzida para refletir o estoque final desejado mantendo qtdVendida e refugosPeca */
+      var baseEstoque = estoqueDestino + mProj.qtdVend + mProj.refugosPeca;
+      proj.qtdProduzida = Math.max(Math.max(0, parseDecimal(proj.qtdProduzida)) + qtd, baseEstoque);
+
+      if (deveAlterarPreco) {
+        proj.precoVenda = novoPreco;
+      }
+
+      state.lotes.unshift({
+        id: makeId('lot'),
+        projetoId: proj.id,
+        qtdProduzida: qtd,
+        estoqueFinal: estoqueDestino,
+        filamentoMaisCaro: pricing.maxFil ? pricing.maxFil.nome : '',
+        custoUnitario: pricing.custoUnitMax,
+        valorAgregado: valorAgregado,
+        precoAlterado: deveAlterarPreco,
+        precoAplicado: deveAlterarPreco ? novoPreco : proj.precoVenda,
+        dataHora: formatNowDateTime()
+      });
+      document.getElementById('modalMov').classList.remove('open');
+      persistState();
+      renderAll();
+      showToast(deveAlterarPreco ? ('Lote registrado e preço atualizado para ' + fmtBRL(novoPreco) + '!') : 'Lote registrado (preço mantido)!');
+    };
+
+    if (deveAlterarPreco && Math.abs(novoPreco - parseDecimal(proj.precoVenda)) >= 0.01) {
+      askConfirm(
+        'Confirmar alteração de preço',
+        'Alterar o preço de ' + proj.codigo + ' de ' + fmtBRL(proj.precoVenda) + ' para ' + fmtBRL(novoPreco) + ' (baseado no filamento mais caro: ' + (pricing.maxFil ? pricing.maxFil.nome : '—') + ')?',
+        executeBatchSave
+      );
+    } else {
+      executeBatchSave();
     }
-
-    proj.qtdProduzida = Math.max(0, parseDecimal(proj.qtdProduzida)) + qtd;
-    state.lotes.unshift({
-      id: makeId('lot'),
-      projetoId: proj.id,
-      qtdProduzida: qtd,
-      custoUnitario: mProj.custoUnitario,
-      valorAgregado: valorAgregado,
-      dataHora: formatNowDateTime()
-    });
-    document.getElementById('modalMov').classList.remove('open');
-    persistState(); renderAll(); showToast('Lote registrado! +' + qtd + ' un (' + fmtBRL(valorAgregado) + ')'); return;
+    return;
   }
 
   if (act === 'open-sale') { openSaleModal(btn.getAttribute('data-proj-id')); return; }

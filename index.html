@@ -176,7 +176,6 @@ button { cursor: pointer; border: none; background: none; }
 .fin-val.loss { color: var(--danger); }
 .actions-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .act-btn { height: 34px; padding: 0 10px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
-.act-prod { background: #E0F2FE; color: #0369A1; }
 .act-batch { background: var(--brand-soft); color: var(--brand); border: 1px solid var(--brand); }
 .act-sell { background: #DCFCE7; color: #15803D; }
 .act-scrap { background: #FFE4E6; color: #BE123C; }
@@ -199,8 +198,6 @@ button { cursor: pointer; border: none; background: none; }
 .add-color-big-btn { width: 100%; height: 42px; border-radius: var(--radius-md); border: 1.5px dashed var(--brand); background: var(--brand-soft); color: var(--brand); font-size: 13px; font-weight: 800; }
 .wizard-summary-dark { background: var(--bg-dark); color: #FFFFFF; border-radius: var(--radius-lg); padding: 14px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px; }
 .summary-cell { background: var(--bg-dark-2); border-radius: var(--radius-sm); padding: 8px 10px; }
-.type-selector-4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-@media (min-width: 640px) { .type-selector-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .type-selector, .discount-type-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .discount-type-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .type-option, .discount-type-btn, .theme-option-btn { padding: 9px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-card); color: var(--text-main); font-size: 12px; font-weight: 700; text-align: center; }
@@ -208,12 +205,11 @@ button { cursor: pointer; border: none; background: none; }
 .temp-test-box { background: var(--brand-soft); border: 1px solid var(--brand); border-radius: var(--radius-md); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .calc-breakdown-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; font-size: 11px; }
 .calc-breakdown-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-.history-obs-box { background: var(--bg-app); border-left: 3px solid var(--brand); border-radius: 6px; padding: 6px 8px; margin-top: 6px; font-size: 12px; color: var(--text-main); }
 .period-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--brand-soft); border: 1px solid var(--brand); color: var(--brand); font-size: 10px; font-weight: 800; }
 .period-pill.service { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
 .fil-card { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; display: flex; flex-direction: column; gap: 10px; background: var(--bg-card); }
 .fil-badge-low { background: var(--danger-soft); color: var(--danger); padding: 2px 6px; border-radius: 999px; font-size: 10px; font-weight: 800; }
-.fil-purchase-box, .sale-extra-box { background: var(--bg-app); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.fil-purchase-box { background: var(--bg-app); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
 .history-item, .sale-hist-card { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 8px; }
 .history-item { flex-direction: row; justify-content: space-between; align-items: center; }
 .history-active-tag { background: var(--brand-soft); color: var(--brand); padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 800; }
@@ -224,10 +220,6 @@ button { cursor: pointer; border: none; background: none; }
 .color-check-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-card); font-size: 12px; }
 .color-check-left { display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 0; flex: 1; }
 .price-ask-box { background: var(--warn-soft); border: 1px solid var(--warn); border-radius: var(--radius-md); padding: 10px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
-.ranking-item, .material-stock-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
-.material-stock-row:last-child { border-bottom: none; }
-.rank-pos { width: 26px; height: 26px; border-radius: 50%; background: var(--bg-app); color: var(--text-main); font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.rank-pos.top1 { background: var(--brand); color: #FFFFFF; }
 .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--bg-card); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.06); }
 .nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; color: var(--text-muted); font-size: 10px; font-weight: 700; white-space: nowrap; }
 .nav-item.active { color: var(--brand); }
@@ -382,9 +374,7 @@ function normalizePercentInput(rawVal, fallbackPct) {
 function calcSuggestedPriceFromMargin(custoUnit, marginPct) {
   var custo = Math.max(0, parseDecimal(custoUnit));
   var pct = Math.max(0, parseDecimal(marginPct));
-  if (pct < 95) {
-    return custo / (1 - (pct / 100));
-  }
+  if (pct < 95) return custo / (1 - (pct / 100));
   return custo * (1 + (pct / 100));
 }
 
@@ -549,7 +539,7 @@ var DEFAULT_STATE = {
     { id: 'fil-2', nome: 'PLA Branco Polar', corHex: '#F8FAFC', precoKg: 115, compradoGramas: 2000, historicoCompras: [{ id: 'hc-2', dataStr: 'Cadastro inicial', precoKg: 115, gramasAdicionadas: 2000 }] }
   ],
   projetos: [
-    { id: 'proj-1', codigo: '3D-001', descricao: 'Chaveiro Escudo Alviverde (2 Cores)', tempoMin: 95, embalagem: 2.50, composicao: [{ filamentoId: 'fil-2', gramasPeca: 18, gramasPurga: 0 }, { filamentoId: 'fil-1', gramasPeca: 9, gramasPurga: 0 }], precoVenda: 28.00, qtdProduzida: 10, qtdVendida: 0, faturamentoVendas: 0 }
+    { id: 'proj-1', codigo: '3D-001', descricao: 'Chaveiro Escudo Alviverde (2 Cores)', tempoMin: 95, embalagem: 2.50, composicao: [{ filamentoId: 'fil-2', gramasPeca: 18 }, { filamentoId: 'fil-1', gramasPeca: 9 }], precoVenda: 28.00, qtdProduzida: 10, qtdVendida: 0, faturamentoVendas: 0 }
   ],
   lotes: [], vendas: [], refugos: [], manutencoes: [], retiradas: [], outrosCustos: []
 };
@@ -604,7 +594,7 @@ function normalizeState(raw) {
   });
   out.projetos = out.projetos.map(function (p, i) {
     var comp = arr(p.composicao).map(function (c) {
-      return { filamentoId: String(c.filamentoId || out.filamentos[0].id), gramasPeca: Math.max(0, parseDecimal(c.gramasPeca)), gramasPurga: 0 };
+      return { filamentoId: String(c.filamentoId || out.filamentos[0].id), gramasPeca: Math.max(0, parseDecimal(c.gramasPeca)) };
     });
     return {
       id: String(p.id || 'proj-' + (i + 1)),
@@ -612,7 +602,7 @@ function normalizeState(raw) {
       descricao: String(p.descricao || 'Projeto'),
       tempoMin: Math.max(0, parseDecimal(p.tempoMin)),
       embalagem: Math.max(0, parseDecimal(p.embalagem)),
-      composicao: comp.length ? comp : [{ filamentoId: out.filamentos[0].id, gramasPeca: 10, gramasPurga: 0 }],
+      composicao: comp.length ? comp : [{ filamentoId: out.filamentos[0].id, gramasPeca: 10 }],
       precoVenda: Math.max(0, parseDecimal(p.precoVenda)),
       qtdProduzida: Math.max(0, Math.floor(parseDecimal(p.qtdProduzida))),
       qtdVendida: Math.max(0, Math.floor(parseDecimal(p.qtdVendida))),
@@ -652,6 +642,7 @@ var ui = {
   batchModal: {
     projId: null,
     qtdProduzida: 1,
+    qtdProduzidaRaw: '1',
     estoqueDestino: 0,
     estoqueEditado: false,
     selectedColorIds: [],
@@ -661,9 +652,7 @@ var ui = {
   saleModal: { projId: null, qtd: 1, precoUnitario: 0, discType: 'none', discVal: 0, discValRaw: '0', pago: true, nomeCliente: '', referenciaCliente: '', dataPagamento: todayISO(), isCard: false, taxaCartaoPct: 0, taxaCartaoPctRaw: '0' },
   wizard: { open: false, step: 1, editingId: null, draft: null, draftMarginPct: null, draftMarginRaw: null, gramasRaw: {} },
   scrapForm: { mode: 'estoque', tipoTeste: 'Torre de Temperatura', tempFilId: '', tempParametro: '210°C', tempGramas: 15, tempGramasRaw: '15', tempMinutos: 25, tempObs: '', sucatearFilId: '', sucatearGramas: 50, sucatearGramasRaw: '50', projetoId: '', qtdPecas: 1, tempoMin: 30, composicao: [], motivo: '' },
-  maintForm: { data: todayISO(), categoria: 'Peça de Reposição', descricao: '', valor: '', obs: '' },
-  withdrawForm: { tipo: 'Retirada de lucros', data: todayISO(), valor: '', obs: '' },
-  otherLaborForm: { tipo: 'mensal', descricao: '', mesRef: currentMonthISO(), valor: '', obs: '' }
+  maintForm: { data: todayISO(), categoria: 'Peça de Reposição', descricao: '', valor: '', obs: '' }
 };
 
 function updateStatusPill() {
@@ -801,7 +790,7 @@ function calcComposicaoCosts(compList) {
   var custoFilamento = 0, gramasTotal = 0;
   for (var i = 0; i < (compList || []).length; i++) {
     var item = compList[i], fil = getFilamento(item.filamentoId);
-    var g = Math.max(0, parseDecimal(item.gramasPeca)) + Math.max(0, parseDecimal(item.gramasPurga));
+    var g = Math.max(0, parseDecimal(item.gramasPeca));
     gramasTotal += g;
     custoFilamento += g * getCustoGramaReal(fil);
   }
@@ -887,8 +876,6 @@ function calcProjeto(proj) {
   };
 }
 
-/* Calcula o custo unitário e preço sugerido usando o filamento MAIS CARO entre os selecionados no lote,
-   mantendo exatamente o tempo de produção (proj.tempoMin) da receita do produto. */
 function calcBatchMaxFilamentPricing(proj, selectedColorIds, colorGramsMap) {
   var tMin = Math.max(0, parseDecimal(proj.tempoMin));
   var cEn = (tMin / 60) * (parseDecimal(state.params.potenciaWatts) / 1000) * parseDecimal(state.params.tarifaKwh);
@@ -975,7 +962,7 @@ function openWizard(projId) {
       id: found.id, codigo: String(found.codigo || ''), descricao: String(found.descricao || ''),
       tempoMin: Math.max(0, parseDecimal(found.tempoMin)), embalagem: Math.max(0, parseDecimal(found.embalagem)),
       composicao: (found.composicao || []).map(function (c) {
-        return { filamentoId: c.filamentoId || defaultFilId, gramasPeca: Math.max(0, parseDecimal(c.gramasPeca)), gramasPurga: 0 };
+        return { filamentoId: c.filamentoId || defaultFilId, gramasPeca: Math.max(0, parseDecimal(c.gramasPeca)) };
       }),
       precoVenda: Math.max(0, parseDecimal(found.precoVenda)),
       qtdProduzida: Math.max(0, Math.floor(parseDecimal(found.qtdProduzida))),
@@ -985,7 +972,7 @@ function openWizard(projId) {
   } else {
     ui.wizard.draft = {
       id: makeId('proj'), codigo: getNextAvailableProjectCode(), descricao: '', tempoMin: 60, embalagem: 0,
-      composicao: [{ filamentoId: defaultFilId, gramasPeca: 20, gramasPurga: 0 }],
+      composicao: [{ filamentoId: defaultFilId, gramasPeca: 20 }],
       precoVenda: 0, qtdProduzida: 0, qtdVendida: 0, faturamentoVendas: 0
     };
   }
@@ -1072,7 +1059,7 @@ function saveWizardProject(applySuggestedPrice) {
     id: d.id, codigo: d.codigo.trim(), descricao: d.descricao.trim(), tempoMin: tMin,
     embalagem: Math.max(0, parseDecimal(d.embalagem)),
     composicao: d.composicao.map(function (c) {
-      return { filamentoId: c.filamentoId, gramasPeca: Math.max(0, parseDecimal(c.gramasPeca)), gramasPurga: 0 };
+      return { filamentoId: c.filamentoId, gramasPeca: Math.max(0, parseDecimal(c.gramasPeca)) };
     }),
     precoVenda: precoFinal,
     qtdProduzida: Math.max(0, Math.floor(parseDecimal(d.qtdProduzida))),
@@ -1465,11 +1452,6 @@ function renderResumo() {
       '<div class="card"><div class="card-header-dark"><h2>Histórico de Vendas</h2></div><div class="card-body">' + (salesRows || '<div style="font-size:12px;color:var(--text-muted);">Nenhuma venda registrada.</div>') + '</div></div></div>';
 }
 
-/* Modal de Lote ajustado:
-   - Permite informar Qtd. produzida e Estoque final desejado (ou ajuste manual de estoque)
-   - Usa o filamento mais caro entre os selecionados para calcular o preço sugerido
-   - Mantém tempo de produção da receita
-   - Pergunta se deve ou não alterar o preço do item antes de confirmar */
 function openBatchModal(projId) {
   if (!guardWriteAction(false)) return;
   var proj = null;
@@ -1483,6 +1465,7 @@ function openBatchModal(projId) {
   ui.batchModal = {
     projId: proj.id,
     qtdProduzida: 1,
+    qtdProduzidaRaw: '1',
     estoqueDestino: mProj.estoqueAtual + 1,
     estoqueEditado: false,
     selectedColorIds: selIds,
@@ -1493,22 +1476,57 @@ function openBatchModal(projId) {
   document.getElementById('modalMov').classList.add('open');
 }
 
+function updateBatchModalPreview() {
+  var bm = ui.batchModal, proj = null;
+  for (var i = 0; i < state.projetos.length; i++) if (state.projetos[i].id === bm.projId) { proj = state.projetos[i]; break; }
+  if (!proj) return;
+
+  var mProj = calcProjeto(proj);
+  var qtd = Math.max(0, Math.floor(parseDecimal(bm.qtdProduzida) || 0));
+  var qtdCalc = qtd > 0 ? qtd : 1;
+
+  if (!bm.estoqueEditado) {
+    var estEl = document.getElementById('batchEstoqueDestino');
+    bm.estoqueDestino = mProj.estoqueAtual + qtd;
+    if (estEl) estEl.value = bm.estoqueDestino;
+  }
+
+  var pricing = calcBatchMaxFilamentPricing(proj, bm.selectedColorIds, bm.colorGramsMap);
+  var valorAgregadoEstoque = qtdCalc * pricing.custoUnitMax;
+
+  var totalGramasDescontar = 0;
+  for (var c = 0; c < bm.selectedColorIds.length; c++) {
+    var fId = bm.selectedColorIds[c];
+    var gUnit = bm.colorGramsMap[fId] != null ? Math.max(0, parseDecimal(bm.colorGramsMap[fId])) : 0;
+    totalGramasDescontar += gUnit * qtdCalc;
+  }
+
+  var valAgrEl = document.getElementById('batchValAgregado');
+  var filDescEl = document.getElementById('batchFilDescontar');
+  var qtdLabelEl = document.getElementById('batchQtdLabel');
+  if (valAgrEl) valAgrEl.textContent = fmtBRL(valorAgregadoEstoque);
+  if (filDescEl) filDescEl.textContent = '-' + fmtNum(totalGramasDescontar, 1) + ' g';
+  if (qtdLabelEl) qtdLabelEl.textContent = qtdCalc;
+}
+
 function renderBatchModal() {
   var bm = ui.batchModal, proj = null;
   for (var i = 0; i < state.projetos.length; i++) if (state.projetos[i].id === bm.projId) { proj = state.projetos[i]; break; }
   if (!proj) return;
 
   var mProj = calcProjeto(proj);
-  var qtd = Math.max(1, Math.floor(parseDecimal(bm.qtdProduzida) || 1));
+  var qtd = Math.max(0, Math.floor(parseDecimal(bm.qtdProduzida) || 0));
+  var qtdInputVal = bm.qtdProduzidaRaw != null ? bm.qtdProduzidaRaw : String(qtd);
+  var qtdCalc = qtd > 0 ? qtd : 1;
   var estoqueDestino = bm.estoqueEditado ? Math.max(0, Math.floor(parseDecimal(bm.estoqueDestino))) : (mProj.estoqueAtual + qtd);
   var pricing = calcBatchMaxFilamentPricing(proj, bm.selectedColorIds, bm.colorGramsMap);
-  var valorAgregadoEstoque = qtd * pricing.custoUnitMax;
+  var valorAgregadoEstoque = qtdCalc * pricing.custoUnitMax;
 
   var totalGramasDescontar = 0;
   var checks = state.filamentos.map(function (f) {
     var chk = bm.selectedColorIds.indexOf(f.id) !== -1;
     var gUnit = bm.colorGramsMap[f.id] != null ? Math.max(0, parseDecimal(bm.colorGramsMap[f.id])) : 0;
-    var gTotal = chk ? (gUnit * qtd) : 0;
+    var gTotal = chk ? (gUnit * qtdCalc) : 0;
     totalGramasDescontar += gTotal;
     var isMax = pricing.maxFil && pricing.maxFil.id === f.id && chk;
     return (
@@ -1529,7 +1547,7 @@ function renderBatchModal() {
   document.getElementById('movModalTitle').textContent = 'Registrar Lote — ' + proj.codigo;
   document.getElementById('movModalBody').innerHTML =
     '<div class="grid-2">' +
-      '<div><label class="field-label">Qtd. produzida</label><input id="batchQtd" type="text" inputmode="numeric" class="input-ctrl" value="' + qtd + '" /></div>' +
+      '<div><label class="field-label">Qtd. produzida</label><input id="batchQtd" type="text" inputmode="numeric" class="input-ctrl" value="' + esc(qtdInputVal) + '" /></div>' +
       '<div><label class="field-label">Estoque final desejado (atual: ' + mProj.estoqueAtual + ')</label><input id="batchEstoqueDestino" type="text" inputmode="numeric" class="input-ctrl" value="' + estoqueDestino + '" /></div>' +
     '</div>' +
     '<div><label class="field-label">Cores / Filamentos utilizados (gramas por peça)</label><div class="section-stack" style="gap:6px;">' + checks + '</div></div>' +
@@ -1538,8 +1556,8 @@ function renderBatchModal() {
       '<div class="sale-preview-row"><span>Filamento mais caro</span><strong>' + (pricing.maxFil ? esc(pricing.maxFil.nome) + ' (' + fmtBRL(pricing.maxCostPerG) + '/g)' : '—') + '</strong></div>' +
       '<div class="sale-preview-row"><span>Custo unit. base (filamento mais caro)</span><strong>' + fmtBRL(pricing.custoUnitMax) + '</strong></div>' +
       '<div class="sale-preview-row"><span>Novo preço sugerido</span><strong style="color:var(--brand);">' + fmtBRL(pricing.precoSugeridoMax) + '</strong></div>' +
-      '<div class="sale-preview-row"><span>Valor agregado (' + qtd + ' un)</span><strong>' + fmtBRL(valorAgregadoEstoque) + '</strong></div>' +
-      '<div class="sale-preview-row"><span>Filamento a descontar</span><strong style="color:var(--danger);">-' + fmtNum(totalGramasDescontar, 1) + ' g</strong></div>' +
+      '<div class="sale-preview-row"><span>Valor agregado (<span id="batchQtdLabel">' + qtdCalc + '</span> un)</span><strong id="batchValAgregado">' + fmtBRL(valorAgregadoEstoque) + '</strong></div>' +
+      '<div class="sale-preview-row"><span>Filamento a descontar</span><strong id="batchFilDescontar" style="color:var(--danger);">-' + fmtNum(totalGramasDescontar, 1) + ' g</strong></div>' +
     '</div>' +
     '<div class="price-ask-box">' +
       '<strong>Deseja alterar o preço do item para ' + fmtBRL(pricing.precoSugeridoMax) + '?</strong>' +
@@ -1608,11 +1626,10 @@ document.addEventListener('input', function (ev) {
   if (!t) return;
   if (t.id === 'searchInput') { ui.search = t.value; renderCatalogo(); return; }
   if (t.id === 'batchQtd') {
-    var qtdNova = Math.max(1, Math.floor(parseDecimal(t.value) || 1));
-    ui.batchModal.qtdProduzida = qtdNova;
-    renderBatchModal();
-    var el = document.getElementById('batchQtd');
-    if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    var rawQtd = String(t.value || '').trim();
+    ui.batchModal.qtdProduzidaRaw = rawQtd;
+    ui.batchModal.qtdProduzida = Math.max(0, Math.floor(parseDecimal(rawQtd) || 0));
+    updateBatchModalPreview();
     return;
   }
   if (t.id === 'batchEstoqueDestino') {
@@ -1678,7 +1695,7 @@ document.addEventListener('click', function (ev) {
   if (act === 'edit-proj') { openWizard(btn.getAttribute('data-proj-id')); return; }
   if (act === 'wiz-close') { closeWizard(); return; }
   if (act === 'wiz-step') { syncWizardInputsFromDOM(); ui.wizard.step = parseInt(btn.getAttribute('data-step'), 10) || 1; renderWizard(); return; }
-  if (act === 'wiz-add-comp') { syncWizardInputsFromDOM(); var fid = state.filamentos[0] ? state.filamentos[0].id : 'fil-1'; ui.wizard.draft.composicao.push({ filamentoId: fid, gramasPeca: 10, gramasPurga: 0 }); renderWizard(); return; }
+  if (act === 'wiz-add-comp') { syncWizardInputsFromDOM(); var fid = state.filamentos[0] ? state.filamentos[0].id : 'fil-1'; ui.wizard.draft.composicao.push({ filamentoId: fid, gramasPeca: 10 }); renderWizard(); return; }
   if (act === 'wiz-remove-comp') { syncWizardInputsFromDOM(); var idx = parseInt(btn.getAttribute('data-index'), 10); if (ui.wizard.draft.composicao.length > 1) { ui.wizard.draft.composicao.splice(idx, 1); ui.wizard.gramasRaw = {}; renderWizard(); } return; }
   if (act === 'wiz-use-suggested') {
     syncWizardInputsFromDOM();
@@ -1728,7 +1745,6 @@ document.addEventListener('click', function (ev) {
         fil.compradoGramas = Math.max(0, parseDecimal(fil.compradoGramas) - totalDescontar);
       }
 
-      /* Ajusta qtdProduzida para refletir o estoque final desejado mantendo qtdVendida e refugosPeca */
       var baseEstoque = estoqueDestino + mProj.qtdVend + mProj.refugosPeca;
       proj.qtdProduzida = Math.max(Math.max(0, parseDecimal(proj.qtdProduzida)) + qtd, baseEstoque);
 

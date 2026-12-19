@@ -653,7 +653,7 @@ var prevMY = getPreviousMonthYear();
 var ui = {
   activeTab: 'catalogo', search: '', onlyLowStock: false, cloudEditorOpen: false, openPurchaseFilId: null,
   periodFilter: { startMonth: prevMY.month, startYear: prevMY.year, endMonth: prevMY.month, endYear: prevMY.year },
-  batchModal: { projId: null, qtdProduzida: 1, gramasPecas: 0, gramasPecasRaw: '0', purgaTotal: 0, purgaTotalRaw: '0', tempoMin: 60, selectedColorIds: [], colorGramsMap: {}, updatePriceAsk: true },
+  batchModal: { projId: null, qtdProduzida: 1, selectedColorIds: [], colorGramsMap: {} },
   saleModal: { projId: null, qtd: 1, precoUnitario: 0, discType: 'none', discVal: 0, discValRaw: '0', pago: true, nomeCliente: '', referenciaCliente: '', dataPagamento: todayISO(), isCard: false, taxaCartaoPct: 0, taxaCartaoPctRaw: '0' },
   wizard: { open: false, step: 1, editingId: null, draft: null, draftMarginPct: null, draftMarginRaw: null, gramasRaw: {} },
   scrapForm: { mode: 'estoque', tipoTeste: 'Torre de Temperatura', tempFilId: '', tempParametro: '210°C', tempGramas: 15, tempGramasRaw: '15', tempMinutos: 25, tempObs: '', sucatearFilId: '', sucatearGramas: 50, sucatearGramasRaw: '50', projetoId: '', qtdPecas: 1, tempoMin: 30, composicao: [], motivo: '' },
@@ -820,25 +820,7 @@ function calcFailureMultiCost(compList, minutos) {
   var cDe = tMin * parseDecimal(state.params.custoMinutoManutencao);
   return { gramasTotal: cc.gramasTotal, minutos: tMin, custoFil: cc.custoFilamento, custoEnergia: cEn, custoDesgaste: cDe, total: cc.custoFilamento + cEn + cDe };
 }
-function calcBatchDetails(proj, qtdProd, gramasPecas, purgaTotal, tempoMin, selectedIds, colorGramsMap) {
-  var qtd = Math.max(1, Math.floor(parseDecimal(qtdProd) || 1));
-  var gPecasTotal = Math.max(0, parseDecimal(gramasPecas)), gPurgaTotal = Math.max(0, parseDecimal(purgaTotal)), tMin = Math.max(0, parseDecimal(tempoMin));
-  var ids = (Array.isArray(selectedIds) && selectedIds.length) ? selectedIds.slice() : (state.filamentos[0] ? [state.filamentos[0].id] : []);
-  var purgaPorCor = ids.length ? gPurgaTotal / ids.length : 0, custoFilamento = 0, cores = [];
-  for (var i = 0; i < ids.length; i++) {
-    var fId = ids[i], fil = getFilamento(fId);
-    var gP = colorGramsMap && colorGramsMap[fId] != null ? Math.max(0, parseDecimal(colorGramsMap[fId])) : (gPecasTotal / ids.length);
-    var gT = gP + purgaPorCor, cCor = gT * getCustoGramaReal(fil);
-    custoFilamento += cCor;
-    cores.push({ filamentoId: fId, nome: fil.nome, corHex: fil.corHex, gramasPecas: gP, gramasPurgaRateada: purgaPorCor, gramasTotalCor: gT, custoCor: cCor });
-  }
-  var cEn = (tMin / 60) * (parseDecimal(state.params.potenciaWatts) / 1000) * parseDecimal(state.params.tarifaKwh);
-  var cDe = tMin * parseDecimal(state.params.custoMinutoManutencao);
-  var cEmb = Math.max(0, parseDecimal(proj ? proj.embalagem : 0)) * qtd;
-  var cTot = custoFilamento + cEn + cDe + cEmb, cUnit = cTot / qtd;
-  var mPct = Math.max(0, parseDecimal(state.params.margemDesejada) * 100);
-  return { qtdProduzida: qtd, gramasPecasTotal: gPecasTotal, purgaTotalGramas: gPurgaTotal, tempoMin: tMin, custoTotal: cTot, custoUnitario: cUnit, precoSugeridoUnit: calcSuggestedPriceFromMargin(cUnit, mPct), cores: cores };
-}
+
 function getVendasProjeto(projId) {
   return state.vendas.filter(function (v) { return v.projetoId === projId; });
 }
@@ -849,12 +831,6 @@ function calcProjeto(proj) {
   var cDe = tMin * parseDecimal(state.params.custoMinutoManutencao);
   var cEmb = Math.max(0, parseDecimal(proj.embalagem));
   var custoUnitario = comp.custoFilamento + cEn + cDe + cEmb;
-  for (var l = 0; l < state.lotes.length; l++) {
-    if (state.lotes[l].projetoId === proj.id && parseDecimal(state.lotes[l].custoUnitario) > 0) {
-      custoUnitario = parseDecimal(state.lotes[l].custoUnitario);
-      break;
-    }
-  }
   var mPct = Math.max(0, parseDecimal(state.params.margemDesejada) * 100);
   var precoSugerido = calcSuggestedPriceFromMargin(custoUnitario, mPct);
   var precoPraticado = Math.max(0, parseDecimal(proj.precoVenda));
@@ -892,6 +868,7 @@ function calcProjeto(proj) {
     custoEmbalagem: cEmb,
     custoUnitario: custoUnitario,
     custoEstoqueTotal: custoUnitario * estoqueAtual,
+    valorVendaEstoqueTotal: precoPraticado * estoqueAtual,
     precoSugerido: precoSugerido,
     precoPraticado: precoPraticado,
     lucroUnitario: lucroUnitario,
@@ -1444,17 +1421,17 @@ function renderResumo() {
       '<div class="card"><div class="card-header-dark"><h2>Histórico de Vendas</h2></div><div class="card-body">' + (salesRows || '<div style="font-size:12px;color:var(--text-muted);">Nenhuma venda registrada.</div>') + '</div></div></div>';
 }
 
+/* Modal de Lote simplificado: pergunta apenas Quantidade e Cor/Filamento (gramas por peça) */
 function openBatchModal(projId) {
   if (!guardWriteAction(false)) return;
   var proj = null;
   for (var i = 0; i < state.projetos.length; i++) if (state.projetos[i].id === projId) { proj = state.projetos[i]; break; }
   if (!proj) return;
-  var comp = calcComposicaoCosts(proj.composicao);
   var selIds = (proj.composicao || []).map(function (c) { return c.filamentoId; });
   if (!selIds.length && state.filamentos[0]) selIds = [state.filamentos[0].id];
   var colorMap = {};
-  (proj.composicao || []).forEach(function (c) { colorMap[c.filamentoId] = parseDecimal(c.gramasPeca); });
-  ui.batchModal = { projId: proj.id, qtdProduzida: 1, gramasPecas: comp.gramasTotal, gramasPecasRaw: String(comp.gramasTotal), purgaTotal: 0, purgaTotalRaw: '0', tempoMin: Math.max(0, parseDecimal(proj.tempoMin)), selectedColorIds: selIds, colorGramsMap: colorMap, updatePriceAsk: true };
+  (proj.composicao || []).forEach(function (c) { colorMap[c.filamentoId] = Math.max(0, parseDecimal(c.gramasPeca)); });
+  ui.batchModal = { projId: proj.id, qtdProduzida: 1, selectedColorIds: selIds, colorGramsMap: colorMap };
   renderBatchModal();
   document.getElementById('modalMov').classList.add('open');
 }
@@ -1463,20 +1440,42 @@ function renderBatchModal() {
   var bm = ui.batchModal, proj = null;
   for (var i = 0; i < state.projetos.length; i++) if (state.projetos[i].id === bm.projId) { proj = state.projetos[i]; break; }
   if (!proj) return;
-  var hm = splitMinutesToHM(bm.tempoMin);
-  var det = calcBatchDetails(proj, bm.qtdProduzida, bm.gramasPecasRaw, bm.purgaTotalRaw, bm.tempoMin, bm.selectedColorIds, bm.colorGramsMap);
+
+  var qtd = Math.max(1, Math.floor(parseDecimal(bm.qtdProduzida) || 1));
+  var mProj = calcProjeto(proj);
+  var valorUnitEstoque = mProj.custoUnitario;
+  var valorAgregadoEstoque = qtd * valorUnitEstoque;
+
+  var totalGramasDescontar = 0;
   var checks = state.filamentos.map(function (f) {
     var chk = bm.selectedColorIds.indexOf(f.id) !== -1;
-    var gVal = bm.colorGramsMap[f.id] != null ? bm.colorGramsMap[f.id] : 0;
-    return '<div class="color-check-item"><label class="color-check-left"><input type="checkbox" data-batch-color="' + esc(f.id) + '"' + (chk ? ' checked' : '') + ' /><span class="color-dot" style="background:' + esc(safeHexColor(f.corHex)) + '"></span><span>' + esc(f.nome) + '</span></label><input type="text" inputmode="decimal" class="input-ctrl" style="width:92px;height:32px;" data-batch-color-g="' + esc(f.id) + '" value="' + esc(gVal) + '" /></div>';
+    var gUnit = bm.colorGramsMap[f.id] != null ? Math.max(0, parseDecimal(bm.colorGramsMap[f.id])) : 0;
+    var gTotal = chk ? (gUnit * qtd) : 0;
+    totalGramasDescontar += gTotal;
+    return (
+      '<div class="color-check-item">' +
+        '<label class="color-check-left">' +
+          '<input type="checkbox" data-batch-color="' + esc(f.id) + '"' + (chk ? ' checked' : '') + ' />' +
+          '<span class="color-dot" style="background:' + esc(safeHexColor(f.corHex)) + '"></span>' +
+          '<span>' + esc(f.nome) + (chk && gTotal > 0 ? ' <small style="color:var(--text-muted);">(-' + fmtNum(gTotal, 1) + 'g)</small>' : '') + '</span>' +
+        '</label>' +
+        '<div style="display:flex;align-items:center;gap:4px;">' +
+          '<input type="text" inputmode="decimal" class="input-ctrl" style="width:82px;height:32px;" data-batch-color-g="' + esc(f.id) + '" value="' + esc(gUnit) + '" placeholder="g/peça" />' +
+          '<span style="font-size:10px;color:var(--text-muted);font-weight:700;">g/un</span>' +
+        '</div>' +
+      '</div>'
+    );
   }).join('');
+
   document.getElementById('movModalTitle').textContent = 'Registrar Lote — ' + proj.codigo;
   document.getElementById('movModalBody').innerHTML =
-    '<div class="grid-2"><div><label class="field-label">Qtd. produzida</label><input id="batchQtd" type="text" inputmode="numeric" class="input-ctrl" value="' + bm.qtdProduzida + '" /></div><div><label class="field-label">Purga total (g)</label><input id="batchPurga" type="text" inputmode="decimal" class="input-ctrl" value="' + esc(bm.purgaTotalRaw) + '" /></div></div>' +
-    '<div><label class="field-label">Tempo do lote (Horas + Minutos)</label><div class="hm-group"><div class="hm-field"><input id="batchH" type="text" inputmode="numeric" class="input-ctrl" value="' + hm.hours + '" /><span class="hm-tag">H</span></div><div class="hm-field"><input id="batchM" type="text" inputmode="numeric" class="input-ctrl" value="' + hm.minutes + '" /><span class="hm-tag">MIN</span></div></div></div>' +
-    '<div class="section-stack">' + checks + '</div>' +
-    '<div class="sale-preview-box"><div class="sale-preview-row"><span>Custo total do lote</span><strong>' + fmtBRL(det.custoTotal) + '</strong></div><div class="sale-preview-row"><span>Custo unitário</span><strong>' + fmtBRL(det.custoUnitario) + '</strong></div><div class="sale-preview-row"><span>Preço sugerido unit.</span><strong>' + fmtBRL(det.precoSugeridoUnit) + '</strong></div></div>' +
-    '<label style="display:flex;align-items:center;gap:8px;font-size:12px;"><input id="batchUpdatePrice" type="checkbox"' + (bm.updatePriceAsk ? ' checked' : '') + ' /> Atualizar preço de venda para o sugerido</label>' +
+    '<div><label class="field-label">Qtd. produzida</label><input id="batchQtd" type="text" inputmode="numeric" class="input-ctrl" value="' + qtd + '" /></div>' +
+    '<div><label class="field-label">Cores / Filamentos utilizados (gramas por peça)</label><div class="section-stack" style="gap:6px;">' + checks + '</div></div>' +
+    '<div class="sale-preview-box">' +
+      '<div class="sale-preview-row"><span>Valor unitário da peça</span><strong>' + fmtBRL(valorUnitEstoque) + '</strong></div>' +
+      '<div class="sale-preview-row"><span>Valor agregado ao estoque (' + qtd + ' × ' + fmtBRL(valorUnitEstoque) + ')</span><strong style="color:var(--brand);">' + fmtBRL(valorAgregadoEstoque) + '</strong></div>' +
+      '<div class="sale-preview-row"><span>Filamento a descontar</span><strong style="color:var(--danger);">-' + fmtNum(totalGramasDescontar, 1) + ' g</strong></div>' +
+    '</div>' +
     '<button type="button" class="btn-primary" data-action="confirm-batch">Confirmar Lote</button>';
 }
 
@@ -1539,24 +1538,9 @@ document.addEventListener('input', function (ev) {
   if (t.id === 'batchQtd') {
     var qtdNova = Math.max(1, Math.floor(parseDecimal(t.value) || 1));
     ui.batchModal.qtdProduzida = qtdNova;
-    var projB = null;
-    for (var i = 0; i < state.projetos.length; i++) {
-      if (state.projetos[i].id === ui.batchModal.projId) { projB = state.projetos[i]; break; }
-    }
-    if (projB) {
-      var novoMapa = {};
-      var somaG = 0;
-      (projB.composicao || []).forEach(function (c) {
-        var gMult = Math.max(0, parseDecimal(c.gramasPeca)) * qtdNova;
-        novoMapa[c.filamentoId] = gMult;
-        somaG += gMult;
-      });
-      ui.batchModal.colorGramsMap = novoMapa;
-      ui.batchModal.gramasPecas = somaG;
-      ui.batchModal.gramasPecasRaw = String(somaG);
-      ui.batchModal.tempoMin = Math.max(0, parseDecimal(projB.tempoMin)) * qtdNova;
-      renderBatchModal();
-    }
+    renderBatchModal();
+    var el = document.getElementById('batchQtd');
+    if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
     return;
   }
   if (ui.wizard.open && ui.wizard.draft) {
@@ -1594,7 +1578,10 @@ document.addEventListener('change', function (ev) {
     if (!t.checked && pos !== -1) ui.batchModal.selectedColorIds.splice(pos, 1);
     renderBatchModal(); return;
   }
-  if (t.matches('[data-batch-color-g]')) { ui.batchModal.colorGramsMap[t.getAttribute('data-batch-color-g')] = Math.max(0, parseDecimal(t.value)); renderBatchModal(); return; }
+  if (t.matches('[data-batch-color-g]')) {
+    ui.batchModal.colorGramsMap[t.getAttribute('data-batch-color-g')] = Math.max(0, parseDecimal(t.value));
+    renderBatchModal(); return;
+  }
   if (t.id === 'pfStartMonth' || t.id === 'pfStartYear' || t.id === 'pfEndMonth' || t.id === 'pfEndYear') {
     ui.periodFilter.startMonth = parseInt(document.getElementById('pfStartMonth').value, 10) || 1;
     ui.periodFilter.startYear = parseInt(document.getElementById('pfStartYear').value, 10) || 2026;
@@ -1640,16 +1627,30 @@ document.addEventListener('click', function (ev) {
     for (var i = 0; i < state.projetos.length; i++) if (state.projetos[i].id === bm.projId) { proj = state.projetos[i]; break; }
     if (!proj) return;
     var qtd = Math.max(1, Math.floor(parseDecimal(document.getElementById('batchQtd').value) || 1));
-    var purga = Math.max(0, parseDecimal(document.getElementById('batchPurga').value));
-    var tMin = hmToMinutes(document.getElementById('batchH').value, document.getElementById('batchM').value);
-    var det = calcBatchDetails(proj, qtd, bm.gramasPecasRaw, purga, tMin, bm.selectedColorIds, bm.colorGramsMap);
-    for (var c = 0; c < det.cores.length; c++) { var fil = getFilamento(det.cores[c].filamentoId); fil.compradoGramas = Math.max(0, parseDecimal(fil.compradoGramas) - det.cores[c].gramasTotalCor); }
+    if (!bm.selectedColorIds.length) { showToast('Selecione pelo menos uma cor/filamento.'); return; }
+
+    var mProj = calcProjeto(proj);
+    var valorAgregado = qtd * mProj.custoUnitario;
+
+    for (var c = 0; c < bm.selectedColorIds.length; c++) {
+      var fId = bm.selectedColorIds[c];
+      var fil = getFilamento(fId);
+      var gUnit = bm.colorGramsMap[fId] != null ? Math.max(0, parseDecimal(bm.colorGramsMap[fId])) : 0;
+      var totalDescontar = gUnit * qtd;
+      fil.compradoGramas = Math.max(0, parseDecimal(fil.compradoGramas) - totalDescontar);
+    }
+
     proj.qtdProduzida = Math.max(0, parseDecimal(proj.qtdProduzida)) + qtd;
-    proj.tempoMin = tMin;
-    if (document.getElementById('batchUpdatePrice') && document.getElementById('batchUpdatePrice').checked) proj.precoVenda = Number(det.precoSugeridoUnit.toFixed(2));
-    state.lotes.unshift({ id: makeId('lot'), projetoId: proj.id, qtdProduzida: qtd, custoUnitario: det.custoUnitario, dataHora: formatNowDateTime() });
+    state.lotes.unshift({
+      id: makeId('lot'),
+      projetoId: proj.id,
+      qtdProduzida: qtd,
+      custoUnitario: mProj.custoUnitario,
+      valorAgregado: valorAgregado,
+      dataHora: formatNowDateTime()
+    });
     document.getElementById('modalMov').classList.remove('open');
-    persistState(); renderAll(); showToast('Lote registrado!'); return;
+    persistState(); renderAll(); showToast('Lote registrado! +' + qtd + ' un (' + fmtBRL(valorAgregado) + ')'); return;
   }
 
   if (act === 'open-sale') { openSaleModal(btn.getAttribute('data-proj-id')); return; }

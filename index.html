@@ -129,6 +129,12 @@ button { cursor: pointer; border: none; background: none; }
 .kpi-title { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); display: block; }
 .kpi-value { font-size: 18px; font-weight: 800; margin-top: 4px; }
 .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 3px; display: block; }
+.section-label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.section-label-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+.filter-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.filter-controls-left { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filter-pill-btn { height: 36px; padding: 0 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-app); color: var(--text-main); font-size: 12px; font-weight: 700; }
+.filter-pill-btn.active { background: var(--brand); border-color: var(--brand); color: #FFFFFF; }
 .field-label { display: block; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
 .input-ctrl, .select-ctrl { width: 100%; height: 40px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-card); color: var(--text-main); font-size: 14px; }
 .input-ctrl:focus, .select-ctrl:focus { outline: 2px solid var(--brand-soft); border-color: var(--brand); }
@@ -445,6 +451,26 @@ function todayISO() {
   var now = new Date();
   return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
 }
+function currentYearMonth() {
+  return todayISO().slice(0, 7);
+}
+function extractYearMonth(dateStr) {
+  var s = String(dateStr || '').trim();
+  if (!s) return '';
+  var isoMatch = s.match(/^(\d{4})-(\d{2})/);
+  if (isoMatch) return isoMatch[1] + '-' + isoMatch[2];
+  var brMatch = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (brMatch) return brMatch[3] + '-' + brMatch[2];
+  return '';
+}
+function formatYearMonthLabel(ym) {
+  if (!ym || ym === 'all') return 'Todo o histórico';
+  var parts = ym.split('-');
+  if (parts.length !== 2) return ym;
+  var months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  var mIdx = parseInt(parts[1], 10) - 1;
+  return (months[mIdx] || parts[1]) + '/' + parts[0];
+}
 
 function loadCloudCfg() {
   try {
@@ -599,6 +625,7 @@ var state = loadState();
 
 var ui = {
   activeTab: 'catalogo', search: '', onlyLowStock: false, cloudEditorOpen: false, openPurchaseFilId: null,
+  resumoMonth: currentYearMonth(),
   batchModal: {
     projId: null,
     qtdProduzida: 1,
@@ -1348,27 +1375,122 @@ function renderMatriz() {
     '<div class="card"><div class="card-header-dark"><h2>Aparência &amp; Nuvem (Firebase)</h2><button type="button" class="wizard-back-btn" data-action="toggle-cloud-editor">' + (ui.cloudEditorOpen ? 'Ocultar' : 'Configurar') + '</button></div><div class="card-body section-stack"><div class="grid-5">' + themeHtml + '</div>' + cloudBox + '</div></div></div>';
 }
 
+function summarizeResults(salesList, scrapsList) {
+  var fatPago = 0, aReceber = 0, taxasCartao = 0, totalRefugo = 0;
+  for (var i = 0; i < salesList.length; i++) {
+    var v = salesList[i];
+    var b = parseDecimal(v.valorBruto);
+    if (v.pago) {
+      fatPago += b;
+      if (v.isCard) taxasCartao += b * (normalizePercentInput(v.taxaCartaoPct, 0) / 100);
+    } else {
+      aReceber += b;
+    }
+  }
+  for (var r = 0; r < scrapsList.length; r++) {
+    totalRefugo += parseDecimal(scrapsList[r].custoPerdido);
+  }
+  return {
+    fatPago: fatPago,
+    aReceber: aReceber,
+    taxasCartao: taxasCartao,
+    totalRefugo: totalRefugo,
+    saldoLiquido: fatPago - taxasCartao - totalRefugo,
+    salesCount: salesList.length,
+    scrapsCount: scrapsList.length
+  };
+}
+
+function collectAvailableMonths() {
+  var map = {};
+  var curYm = currentYearMonth();
+  map[curYm] = true;
+  if (ui.resumoMonth && ui.resumoMonth !== 'all') map[ui.resumoMonth] = true;
+  for (var i = 0; i < state.vendas.length; i++) {
+    var ymV = extractYearMonth(state.vendas[i].dataVenda || state.vendas[i].dataPagamento);
+    if (ymV) map[ymV] = true;
+  }
+  for (var r = 0; r < state.refugos.length; r++) {
+    var ymR = extractYearMonth(state.refugos[r].dataHora);
+    if (ymR) map[ymR] = true;
+  }
+  return Object.keys(map).sort().reverse();
+}
+
 function renderResumo() {
   var sec = document.getElementById('tab-resumo');
   if (!sec) return;
   if (ui.wizard.open || ui.activeTab !== 'resumo') { sec.classList.add('hidden'); return; }
   sec.classList.remove('hidden');
 
-  var fatPago = 0, aReceber = 0, taxasCartao = 0;
-  var salesRows = state.vendas.map(function (v) {
+  var curYm = currentYearMonth();
+  var selectedYm = ui.resumoMonth || curYm;
+  var availableMonths = collectAvailableMonths();
+
+  var generalRes = summarizeResults(state.vendas, state.refugos);
+
+  var filteredSales = selectedYm === 'all' ? state.vendas : state.vendas.filter(function (v) {
+    return extractYearMonth(v.dataVenda || v.dataPagamento) === selectedYm;
+  });
+  var filteredScraps = selectedYm === 'all' ? state.refugos : state.refugos.filter(function (r) {
+    return extractYearMonth(r.dataHora) === selectedYm;
+  });
+  var periodRes = summarizeResults(filteredSales, filteredScraps);
+
+  var monthOptionsHtml = availableMonths.map(function (ym) {
+    var sel = ym === selectedYm ? ' selected' : '';
+    var suffix = ym === curYm ? ' (Mês atual)' : '';
+    return '<option value="' + esc(ym) + '"' + sel + '>' + esc(formatYearMonthLabel(ym) + suffix) + '</option>';
+  }).join('');
+
+  var salesRows = filteredSales.map(function (v) {
     var b = parseDecimal(v.valorBruto);
-    if (v.pago) { fatPago += b; if (v.isCard) taxasCartao += b * (normalizePercentInput(v.taxaCartaoPct, 0) / 100); }
-    else aReceber += b;
     return '<div class="sale-hist-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>' + esc(v.codigo) + '</strong> — ' + esc(v.descricao) + (v.nomeCliente ? ' <span style="font-size:11px;color:var(--text-muted);">(' + esc(v.nomeCliente) + ')</span>' : '') + '</div><span class="' + (v.pago ? 'badge-paid' : 'badge-pending') + '">' + (v.pago ? 'Pago' : 'A receber') + '</span></div><div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;"><span>Qtd: ' + v.qtd + ' • ' + esc(v.dataVenda || '') + '</span><strong>' + fmtBRL(b) + '</strong></div><div style="display:flex;gap:6px;flex-wrap:wrap;" class="write-protected">' + (!v.pago ? '<button type="button" class="act-btn act-sell" data-action="mark-sale-paid" data-sale-id="' + esc(v.id) + '">Marcar Pago</button>' : '') + '<button type="button" class="act-btn act-del" data-action="delete-sale" data-sale-id="' + esc(v.id) + '">Excluir</button></div></div>';
   }).join('');
 
-  var totalRefugo = 0;
-  for (var i = 0; i < state.refugos.length; i++) totalRefugo += parseDecimal(state.refugos[i].custoPerdido);
-  var resultadoLiquido = fatPago - taxasCartao - totalRefugo;
+  var scrapsRows = filteredScraps.map(function (r) {
+    return '<div class="history-item"><div><strong>' + esc(r.codigo || r.tipo) + '</strong> — ' + esc(r.descricao || r.motivo || '') + '<div style="font-size:11px;color:var(--text-muted);">' + esc(r.dataHora || '') + (r.tempoMin ? ' • ' + formatHM(r.tempoMin) : '') + '</div></div><div style="display:flex;align-items:center;gap:8px;"><strong style="color:var(--danger);">' + fmtBRL(r.custoPerdido) + '</strong><button type="button" class="act-btn act-del write-protected" data-action="delete-scrap" data-scrap-id="' + esc(r.id) + '">X</button></div></div>';
+  }).join('');
 
   sec.innerHTML =
-    '<div class="section-stack"><div class="grid-4"><div class="kpi-card brand-border"><span class="kpi-title">Recebido</span><div class="kpi-value">' + fmtBRL(fatPago) + '</div><span class="kpi-sub">Taxas: ' + fmtBRL(taxasCartao) + '</span></div><div class="kpi-card ' + (aReceber > 0 ? 'danger-border' : '') + '"><span class="kpi-title">A Receber</span><div class="kpi-value">' + fmtBRL(aReceber) + '</div><span class="kpi-sub">Em aberto</span></div><div class="kpi-card"><span class="kpi-title">Refugos</span><div class="kpi-value">' + fmtBRL(totalRefugo) + '</div><span class="kpi-sub">' + state.refugos.length + ' registros</span></div><div class="kpi-card"><span class="kpi-title">Saldo Líquido</span><div class="kpi-value" style="color:' + (resultadoLiquido >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + fmtBRL(resultadoLiquido) + '</div><span class="kpi-sub">Recebido - taxas - refugos</span></div></div>' +
-      '<div class="card"><div class="card-header-dark"><h2>Histórico de Vendas</h2></div><div class="card-body">' + (salesRows || '<div style="font-size:12px;color:var(--text-muted);">Nenhuma venda registrada.</div>') + '</div></div></div>';
+    '<div class="section-stack">' +
+      '<div class="card">' +
+        '<div class="card-header-dark"><h2>Resultado Geral (Todo o Período)</h2><span style="font-size:11px;color:#CBD5E1;">' + state.vendas.length + ' vendas • ' + state.refugos.length + ' refugos</span></div>' +
+        '<div class="card-body">' +
+          '<div class="grid-4">' +
+            '<div class="kpi-card brand-border"><span class="kpi-title">Recebido (Geral)</span><div class="kpi-value">' + fmtBRL(generalRes.fatPago) + '</div><span class="kpi-sub">Taxas: ' + fmtBRL(generalRes.taxasCartao) + '</span></div>' +
+            '<div class="kpi-card ' + (generalRes.aReceber > 0 ? 'danger-border' : '') + '"><span class="kpi-title">A Receber (Geral)</span><div class="kpi-value">' + fmtBRL(generalRes.aReceber) + '</div><span class="kpi-sub">Em aberto</span></div>' +
+            '<div class="kpi-card"><span class="kpi-title">Refugos (Geral)</span><div class="kpi-value">' + fmtBRL(generalRes.totalRefugo) + '</div><span class="kpi-sub">' + generalRes.scrapsCount + ' registros</span></div>' +
+            '<div class="kpi-card"><span class="kpi-title">Saldo Líquido (Geral)</span><div class="kpi-value" style="color:' + (generalRes.saldoLiquido >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + fmtBRL(generalRes.saldoLiquido) + '</div><span class="kpi-sub">Recebido - taxas - refugos</span></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="card brand-border">' +
+        '<div class="card-header-dark"><h2>Resultado por Filtro — ' + esc(formatYearMonthLabel(selectedYm)) + '</h2><span style="font-size:11px;color:#CBD5E1;">' + periodRes.salesCount + ' vendas • ' + periodRes.scrapsCount + ' refugos</span></div>' +
+        '<div class="card-body section-stack">' +
+          '<div class="filter-toolbar">' +
+            '<div class="filter-controls-left">' +
+              '<select id="resumoMonthSelect" class="select-ctrl" style="width:auto;min-width:170px;">' +
+                monthOptionsHtml +
+                '<option value="all"' + (selectedYm === 'all' ? ' selected' : '') + '>Todos os meses (Geral)</option>' +
+              '</select>' +
+              '<button type="button" class="filter-pill-btn ' + (selectedYm === curYm ? 'active' : '') + '" data-action="resumo-month-current">Mês atual</button>' +
+              '<button type="button" class="filter-pill-btn ' + (selectedYm === 'all' ? 'active' : '') + '" data-action="resumo-month-all">Ver geral</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="grid-4">' +
+            '<div class="kpi-card brand-border"><span class="kpi-title">Recebido</span><div class="kpi-value">' + fmtBRL(periodRes.fatPago) + '</div><span class="kpi-sub">Taxas: ' + fmtBRL(periodRes.taxasCartao) + '</span></div>' +
+            '<div class="kpi-card ' + (periodRes.aReceber > 0 ? 'danger-border' : '') + '"><span class="kpi-title">A Receber</span><div class="kpi-value">' + fmtBRL(periodRes.aReceber) + '</div><span class="kpi-sub">Em aberto</span></div>' +
+            '<div class="kpi-card"><span class="kpi-title">Refugos</span><div class="kpi-value">' + fmtBRL(periodRes.totalRefugo) + '</div><span class="kpi-sub">' + periodRes.scrapsCount + ' registros</span></div>' +
+            '<div class="kpi-card"><span class="kpi-title">Saldo Líquido</span><div class="kpi-value" style="color:' + (periodRes.saldoLiquido >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + fmtBRL(periodRes.saldoLiquido) + '</div><span class="kpi-sub">No período</span></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="card"><div class="card-header-dark"><h2>Histórico de Vendas (' + esc(formatYearMonthLabel(selectedYm)) + ')</h2></div><div class="card-body">' + (salesRows || '<div style="font-size:12px;color:var(--text-muted);">Nenhuma venda no período selecionado.</div>') + '</div></div>' +
+      '<div class="card"><div class="card-header-dark"><h2>Histórico de Refugos (' + esc(formatYearMonthLabel(selectedYm)) + ')</h2></div><div class="card-body">' + (scrapsRows || '<div style="font-size:12px;color:var(--text-muted);">Nenhum refugo no período selecionado.</div>') + '</div></div>' +
+    '</div>';
 }
 
 function openBatchModal(projId) {
@@ -1580,6 +1702,11 @@ document.addEventListener('input', function (ev) {
 document.addEventListener('change', function (ev) {
   var t = ev.target;
   if (!t) return;
+  if (t.id === 'resumoMonthSelect') {
+    ui.resumoMonth = t.value || currentYearMonth();
+    renderResumo();
+    return;
+  }
   if (ui.wizard.open && ui.wizard.draft && t.matches('[data-wiz-fil]')) {
     var idx = parseInt(t.getAttribute('data-wiz-fil'), 10);
     if (ui.wizard.draft.composicao[idx]) ui.wizard.draft.composicao[idx].filamentoId = t.value;
@@ -1602,7 +1729,16 @@ document.addEventListener('click', function (ev) {
   if (!btn) return;
   var act = btn.getAttribute('data-action');
 
-  if (act === 'set-tab') { ui.wizard.open = false; ui.activeTab = btn.getAttribute('data-tab') || 'catalogo'; renderAll(); return; }
+  if (act === 'set-tab') {
+    ui.wizard.open = false;
+    var nextTab = btn.getAttribute('data-tab') || 'catalogo';
+    if (nextTab === 'resumo') ui.resumoMonth = currentYearMonth();
+    ui.activeTab = nextTab;
+    renderAll();
+    return;
+  }
+  if (act === 'resumo-month-current') { ui.resumoMonth = currentYearMonth(); renderResumo(); return; }
+  if (act === 'resumo-month-all') { ui.resumoMonth = 'all'; renderResumo(); return; }
   if (act === 'open-wizard-new') { openWizard(null); return; }
   if (act === 'edit-proj') { openWizard(btn.getAttribute('data-proj-id')); return; }
   if (act === 'wiz-close') { closeWizard(); return; }
@@ -1756,7 +1892,7 @@ document.addEventListener('click', function (ev) {
     }
     persistState(); renderAll(); showToast('Refugo salvo!'); return;
   }
-  if (act === 'delete-scrap') { var rid = btn.getAttribute('data-scrap-id'); state.refugos = state.refugos.filter(function (r) { return r.id !== rid; }); persistState(); renderRefugos(); return; }
+  if (act === 'delete-scrap') { var rid = btn.getAttribute('data-scrap-id'); state.refugos = state.refugos.filter(function (r) { return r.id !== rid; }); persistState(); renderAll(); return; }
 
   if (act === 'save-params') {
     state.params.potenciaWatts = Math.max(0, parseDecimal(document.getElementById('paramPot').value));

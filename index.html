@@ -372,7 +372,6 @@ function formatHM(totalMin) {
   return hm.minutes + 'min';
 }
 
-/* Porcentagem livre (sem teto artificial de 94%): valores já vêm em % no input (ex.: 45, 100, 250) */
 function normalizePercentInput(rawVal, fallbackPct) {
   var s = String(rawVal == null ? '' : rawVal).trim();
   if (!s) return fallbackPct == null ? 0 : Math.max(0, parseDecimal(fallbackPct));
@@ -394,7 +393,6 @@ function normalizeStoredMarginFraction(rawVal, fallbackFrac) {
   if (rawVal == null || rawVal === '') return fb;
   var n = parseDecimal(rawVal);
   if (n < 0) return 0;
-  /* Compatibilidade com estados antigos salvos como fração (ex.: 0.45) vs percentual (ex.: 45, 120) */
   if (n > 0 && n <= 1 && String(rawVal).indexOf('.') !== -1) return n;
   return n / 100;
 }
@@ -844,6 +842,7 @@ function calcBatchDetails(proj, qtdProd, gramasPecas, purgaTotal, tempoMin, sele
 function getVendasProjeto(projId) {
   return state.vendas.filter(function (v) { return v.projetoId === projId; });
 }
+
 function calcProjeto(proj) {
   var comp = calcComposicaoCosts(proj.composicao), tMin = Math.max(0, parseDecimal(proj.tempoMin));
   var cEn = (tMin / 60) * (parseDecimal(state.params.potenciaWatts) / 1000) * parseDecimal(state.params.tarifaKwh);
@@ -851,27 +850,59 @@ function calcProjeto(proj) {
   var cEmb = Math.max(0, parseDecimal(proj.embalagem));
   var custoUnitario = comp.custoFilamento + cEn + cDe + cEmb;
   for (var l = 0; l < state.lotes.length; l++) {
-    if (state.lotes[l].projetoId === proj.id && parseDecimal(state.lotes[l].custoUnitario) > 0) { custoUnitario = parseDecimal(state.lotes[l].custoUnitario); break; }
+    if (state.lotes[l].projetoId === proj.id && parseDecimal(state.lotes[l].custoUnitario) > 0) {
+      custoUnitario = parseDecimal(state.lotes[l].custoUnitario);
+      break;
+    }
   }
   var mPct = Math.max(0, parseDecimal(state.params.margemDesejada) * 100);
-  var precoSugerido = calcSuggestedPriceFromMargin(custoUnitario, mPct), precoPraticado = Math.max(0, parseDecimal(proj.precoVenda));
+  var precoSugerido = calcSuggestedPriceFromMargin(custoUnitario, mPct);
+  var precoPraticado = Math.max(0, parseDecimal(proj.precoVenda));
   var lucroUnitario = precoPraticado - custoUnitario;
   var margemRealPct = precoPraticado > 0 ? (lucroUnitario / precoPraticado) * 100 : 0;
+
   var refugosPeca = 0;
-  for (var i = 0; i < state.refugos.length; i++) if (state.refugos[i].tipo === 'estoque' && state.refugos[i].projetoId === proj.id) refugosPeca += Math.max(0, Math.floor(parseDecimal(state.refugos[i].qtdPecas)));
+  for (var i = 0; i < state.refugos.length; i++) {
+    if (state.refugos[i].tipo === 'estoque' && state.refugos[i].projetoId === proj.id) {
+      refugosPeca += Math.max(0, Math.floor(parseDecimal(state.refugos[i].qtdPecas)));
+    }
+  }
+
   var vList = getVendasProjeto(proj.id), qtdVend = Math.max(0, Math.floor(parseDecimal(proj.qtdVendida))), fatRec = 0, taxaRec = 0, aRec = 0;
   for (var v = 0; v < vList.length; v++) {
     var it = vList[v], q = Math.max(0, Math.floor(parseDecimal(it.qtd))), b = Math.max(0, parseDecimal(it.valorBruto));
     qtdVend += q;
-    if (it.pago) { fatRec += b; if (it.isCard) taxaRec += b * (normalizePercentInput(it.taxaCartaoPct, 0) / 100); }
-    else aRec += b;
+    if (it.pago) {
+      fatRec += b;
+      if (it.isCard) taxaRec += b * (normalizePercentInput(it.taxaCartaoPct, 0) / 100);
+    } else {
+      aRec += b;
+    }
   }
+
   var qtdProd = Math.max(0, Math.floor(parseDecimal(proj.qtdProduzida)));
+  var estoqueAtual = Math.max(0, qtdProd - qtdVend - refugosPeca);
+
   return {
-    gramasTotal: comp.gramasTotal, custoFilamento: comp.custoFilamento, custoEnergia: cEn, custoDesgaste: cDe, custoEmbalagem: cEmb,
-    custoUnitario: custoUnitario, precoSugerido: precoSugerido, precoPraticado: precoPraticado, lucroUnitario: lucroUnitario, margemRealPct: margemRealPct,
-    qtdProd: qtdProd, qtdVend: qtdVend, faturamentoTotal: Math.max(0, parseDecimal(proj.faturamentoVendas)) + fatRec,
-    aReceberProj: aRec, taxasCartaoProj: taxaRec, refugosPeca: refugosPeca, estoqueAtual: Math.max(0, qtdProd - qtdVend - refugosPeca)
+    gramasTotal: comp.gramasTotal,
+    gramasEstoqueTotal: comp.gramasTotal * estoqueAtual,
+    custoFilamento: comp.custoFilamento,
+    custoEnergia: cEn,
+    custoDesgaste: cDe,
+    custoEmbalagem: cEmb,
+    custoUnitario: custoUnitario,
+    custoEstoqueTotal: custoUnitario * estoqueAtual,
+    precoSugerido: precoSugerido,
+    precoPraticado: precoPraticado,
+    lucroUnitario: lucroUnitario,
+    margemRealPct: margemRealPct,
+    qtdProd: qtdProd,
+    qtdVend: qtdVend,
+    faturamentoTotal: Math.max(0, parseDecimal(proj.faturamentoVendas)) + fatRec,
+    aReceberProj: aRec,
+    taxasCartaoProj: taxaRec,
+    refugosPeca: refugosPeca,
+    estoqueAtual: estoqueAtual
   };
 }
 
@@ -1194,7 +1225,7 @@ function renderCatalogo() {
       '<article class="project-card ' + (isLow ? 'low-stock' : '') + '">' +
         '<div class="proj-top">' +
           '<div>' +
-            '<div class="proj-meta"><span class="code-tag">' + esc(p.codigo) + '</span><span>' + formatHM(p.tempoMin) + '</span><span>' + fmtNum(m.gramasTotal, 1) + ' g</span></div>' +
+            '<div class="proj-meta"><span class="code-tag">' + esc(p.codigo) + '</span><span>' + formatHM(p.tempoMin) + '</span><span>' + fmtNum(m.gramasTotal, 1) + ' g/un</span></div>' +
             '<h3 class="proj-title">' + esc(p.descricao) + '</h3>' +
           '</div>' +
           '<div class="stock-box">' +
@@ -1207,6 +1238,11 @@ function renderCatalogo() {
           '<div><span class="fin-label">Custo Unit.</span><span class="fin-val">' + fmtBRL(m.custoUnitario) + '</span></div>' +
           '<div><span class="fin-label">Venda</span><span class="fin-val brand">' + fmtBRL(m.precoPraticado) + '</span></div>' +
           '<div><span class="fin-label">Lucro / Margem</span><span class="fin-val ' + (m.lucroUnitario >= 0 ? 'profit' : 'loss') + '">' + fmtBRL(m.lucroUnitario) + ' (' + fmtNum(m.margemRealPct, 1) + '%)</span></div>' +
+        '</div>' +
+        '<div class="finance-strip" style="margin-top:6px;">' +
+          '<div><span class="fin-label">Estoque Atual</span><span class="fin-val">' + m.estoqueAtual + ' un</span></div>' +
+          '<div><span class="fin-label">Custo Total Estoque</span><span class="fin-val">' + fmtBRL(m.custoEstoqueTotal) + '</span></div>' +
+          '<div><span class="fin-label">Consumo Total Estoque</span><span class="fin-val brand">' + fmtNum(m.gramasEstoqueTotal, 1) + ' g</span></div>' +
         '</div>' +
         '<div class="actions-row write-protected">' +
           '<button type="button" class="act-btn act-batch" data-action="open-batch" data-proj-id="' + esc(p.id) + '">+ Lote</button>' +
@@ -1500,6 +1536,29 @@ document.addEventListener('input', function (ev) {
   var t = ev.target;
   if (!t) return;
   if (t.id === 'searchInput') { ui.search = t.value; renderCatalogo(); return; }
+  if (t.id === 'batchQtd') {
+    var qtdNova = Math.max(1, Math.floor(parseDecimal(t.value) || 1));
+    ui.batchModal.qtdProduzida = qtdNova;
+    var projB = null;
+    for (var i = 0; i < state.projetos.length; i++) {
+      if (state.projetos[i].id === ui.batchModal.projId) { projB = state.projetos[i]; break; }
+    }
+    if (projB) {
+      var novoMapa = {};
+      var somaG = 0;
+      (projB.composicao || []).forEach(function (c) {
+        var gMult = Math.max(0, parseDecimal(c.gramasPeca)) * qtdNova;
+        novoMapa[c.filamentoId] = gMult;
+        somaG += gMult;
+      });
+      ui.batchModal.colorGramsMap = novoMapa;
+      ui.batchModal.gramasPecas = somaG;
+      ui.batchModal.gramasPecasRaw = String(somaG);
+      ui.batchModal.tempoMin = Math.max(0, parseDecimal(projB.tempoMin)) * qtdNova;
+      renderBatchModal();
+    }
+    return;
+  }
   if (ui.wizard.open && ui.wizard.draft) {
     if (t.matches('[data-wiz-gramas]')) {
       var idx = parseInt(t.getAttribute('data-wiz-gramas'), 10);

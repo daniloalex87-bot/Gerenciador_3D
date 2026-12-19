@@ -59,10 +59,8 @@ body[data-theme="escura"] .input-readonly { background: #1E293B; color: #CBD5E1;
 body[data-theme="escura"] .finance-strip,
 body[data-theme="escura"] .comp-row,
 body[data-theme="escura"] .fil-purchase-box,
-body[data-theme="escura"] .sale-extra-box,
 body[data-theme="escura"] .sale-preview-box,
 body[data-theme="escura"] .calc-breakdown-box,
-body[data-theme="escura"] .history-obs-box,
 body[data-theme="escura"] .color-chip,
 body[data-theme="escura"] .filter-btn,
 body[data-theme="escura"] .type-option,
@@ -76,8 +74,7 @@ body[data-theme="escura"] .btn-secondary,
 body[data-theme="escura"] .act-edit,
 body[data-theme="escura"] .code-tag,
 body[data-theme="escura"] .cor-badge,
-body[data-theme="escura"] .badge-count,
-body[data-theme="escura"] .rank-pos { background: #1E293B; color: #E2E8F0; }
+body[data-theme="escura"] .badge-count { background: #1E293B; color: #E2E8F0; }
 body[data-theme="industrial"] {
   --bg-app: #E5E7EB; --bg-card: #FAFAFA; --bg-dark: #1C1917; --bg-dark-2: #292524;
   --text-main: #1C1917; --text-muted: #57534E; --border: #D6D3D1;
@@ -116,7 +113,6 @@ button { cursor: pointer; border: none; background: none; }
 .section-stack { display: flex; flex-direction: column; gap: 12px; }
 .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden; }
 .card.brand-border { border-color: var(--brand); }
-.card.danger-border { border-color: var(--danger); }
 .card-header-dark { background: var(--bg-dark); color: #FFFFFF; padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .card-header-dark h2 { margin: 0; font-size: 13px; font-weight: 800; }
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -205,8 +201,6 @@ button { cursor: pointer; border: none; background: none; }
 .temp-test-box { background: var(--brand-soft); border: 1px solid var(--brand); border-radius: var(--radius-md); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .calc-breakdown-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; font-size: 11px; }
 .calc-breakdown-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-.period-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--brand-soft); border: 1px solid var(--brand); color: var(--brand); font-size: 10px; font-weight: 800; }
-.period-pill.service { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
 .fil-card { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; display: flex; flex-direction: column; gap: 10px; background: var(--bg-card); }
 .fil-badge-low { background: var(--danger-soft); color: var(--danger); padding: 2px 6px; border-radius: 999px; font-size: 10px; font-weight: 800; }
 .fil-purchase-box { background: var(--bg-app); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
@@ -220,7 +214,7 @@ button { cursor: pointer; border: none; background: none; }
 .color-check-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-card); font-size: 12px; }
 .color-check-left { display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 0; flex: 1; }
 .price-ask-box { background: var(--warn-soft); border: 1px solid var(--warn); border-radius: var(--radius-md); padding: 10px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
-.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--bg-card); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.06); }
+.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--bg-card); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.06); }
 .nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; color: var(--text-muted); font-size: 10px; font-weight: 700; white-space: nowrap; }
 .nav-item.active { color: var(--brand); }
 @media (min-width: 860px) { .desktop-nav { display: flex; } .bottom-nav { display: none; } .main-container { padding-bottom: 32px; } .fab-btn { bottom: 24px; } }
@@ -250,7 +244,6 @@ button { cursor: pointer; border: none; background: none; }
     <nav class="desktop-nav" aria-label="Navegação principal">
       <button type="button" class="desktop-nav-btn active" data-action="set-tab" data-tab="catalogo">Catálogo</button>
       <button type="button" class="desktop-nav-btn" data-action="set-tab" data-tab="refugos">Refugos</button>
-      <button type="button" class="desktop-nav-btn" data-action="set-tab" data-tab="manutencao">Manut.</button>
       <button type="button" class="desktop-nav-btn" data-action="set-tab" data-tab="matriz">Matriz</button>
       <button type="button" class="desktop-nav-btn" data-action="set-tab" data-tab="resumo">Resumo</button>
     </nav>
@@ -275,7 +268,6 @@ button { cursor: pointer; border: none; background: none; }
   <section id="wizard-projeto" class="hidden"></section>
   <section id="tab-catalogo"></section>
   <section id="tab-refugos" class="hidden"></section>
-  <section id="tab-manutencao" class="hidden"></section>
   <section id="tab-matriz" class="hidden"></section>
   <section id="tab-resumo" class="hidden"></section>
 </main>
@@ -285,7 +277,6 @@ button { cursor: pointer; border: none; background: none; }
 <nav class="bottom-nav" aria-label="Navegação inferior">
   <button type="button" class="nav-item active" data-action="set-tab" data-tab="catalogo"><span>Catálogo</span></button>
   <button type="button" class="nav-item" data-action="set-tab" data-tab="refugos"><span>Refugos</span></button>
-  <button type="button" class="nav-item" data-action="set-tab" data-tab="manutencao"><span>Manut.</span></button>
   <button type="button" class="nav-item" data-action="set-tab" data-tab="matriz"><span>Matriz</span></button>
   <button type="button" class="nav-item" data-action="set-tab" data-tab="resumo"><span>Resumo</span></button>
 </nav>
@@ -437,13 +428,6 @@ var isPushing = false;
 var isPulling = false;
 var pendingPushAfterPull = false;
 
-var MONTHS_PT = [
-  { val: 1, label: 'Janeiro' }, { val: 2, label: 'Fevereiro' }, { val: 3, label: 'Março' },
-  { val: 4, label: 'Abril' }, { val: 5, label: 'Maio' }, { val: 6, label: 'Junho' },
-  { val: 7, label: 'Julho' }, { val: 8, label: 'Agosto' }, { val: 9, label: 'Setembro' },
-  { val: 10, label: 'Outubro' }, { val: 11, label: 'Novembro' }, { val: 12, label: 'Dezembro' }
-];
-
 var TEST_SPECS = {
   'Torre de Temperatura': { label: 'Torre de Temperatura', paramLabel: 'Faixa / Ideal (°C)', paramPlaceholder: 'Ex.: 210°C', defaultParam: '210°C', obsPlaceholder: 'Ex.: Melhor brilho em 210°C' },
   'Retração / Stringing': { label: 'Retração / Fios Soltos', paramLabel: 'Distância / Velocidade', paramPlaceholder: 'Ex.: 1.2 mm @ 45 mm/s', defaultParam: '1.2 mm @ 45 mm/s', obsPlaceholder: 'Ex.: Sem fios com 1.2 mm' },
@@ -460,27 +444,6 @@ function formatNowDateTime() {
 function todayISO() {
   var now = new Date();
   return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-}
-function currentMonthISO() { return todayISO().slice(0, 7); }
-function parseYearMonth(dateStr) {
-  if (!dateStr || typeof dateStr !== 'string') return null;
-  var iso = dateStr.match(/^(\d{4})-(\d{2})/);
-  if (iso) return { year: parseInt(iso[1], 10), month: parseInt(iso[2], 10) };
-  var br = dateStr.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-  if (br) return { year: parseInt(br[3], 10), month: parseInt(br[2], 10) };
-  return null;
-}
-function getPreviousMonthYear() {
-  var now = new Date(), y = now.getFullYear(), m = now.getMonth();
-  if (m === 0) { m = 12; y -= 1; }
-  return { month: m, year: y };
-}
-function ymToIndex(ym) { return (ym.year * 12) + (ym.month - 1); }
-function countMonthlyCostInRange(startYM, sM, sY, eM, eY) {
-  if (!startYM) return 0;
-  var sIdx = ymToIndex(startYM), r1 = sY * 12 + (sM - 1), r2 = eY * 12 + (eM - 1);
-  var minR = Math.min(r1, r2), maxR = Math.max(r1, r2), eff = Math.max(sIdx, minR);
-  return eff > maxR ? 0 : (maxR - eff) + 1;
 }
 
 function loadCloudCfg() {
@@ -541,7 +504,7 @@ var DEFAULT_STATE = {
   projetos: [
     { id: 'proj-1', codigo: '3D-001', descricao: 'Chaveiro Escudo Alviverde (2 Cores)', tempoMin: 95, embalagem: 2.50, composicao: [{ filamentoId: 'fil-2', gramasPeca: 18 }, { filamentoId: 'fil-1', gramasPeca: 9 }], precoVenda: 28.00, qtdProduzida: 10, qtdVendida: 0, faturamentoVendas: 0 }
   ],
-  lotes: [], vendas: [], refugos: [], manutencoes: [], retiradas: [], outrosCustos: []
+  lotes: [], vendas: [], refugos: []
 };
 function cloneDefault() { return JSON.parse(JSON.stringify(DEFAULT_STATE)); }
 
@@ -577,8 +540,7 @@ function normalizeState(raw) {
     params: Object.assign({}, base.params, raw.params || {}),
     filamentos: arr(raw.filamentos).length ? arr(raw.filamentos) : base.filamentos,
     projetos: arr(raw.projetos),
-    lotes: arr(raw.lotes), vendas: arr(raw.vendas), refugos: arr(raw.refugos),
-    manutencoes: arr(raw.manutencoes), retiradas: arr(raw.retiradas), outrosCustos: arr(raw.outrosCustos)
+    lotes: arr(raw.lotes), vendas: arr(raw.vendas), refugos: arr(raw.refugos)
   };
   out.params.fatorPerdaFilamento = normalizeStoredLossFraction(out.params.fatorPerdaFilamento, 0.20);
   out.params.margemDesejada = normalizeStoredMarginFraction(out.params.margemDesejada, 0.45);
@@ -634,11 +596,9 @@ function loadState() {
 }
 
 var state = loadState();
-var prevMY = getPreviousMonthYear();
 
 var ui = {
   activeTab: 'catalogo', search: '', onlyLowStock: false, cloudEditorOpen: false, openPurchaseFilId: null,
-  periodFilter: { startMonth: prevMY.month, startYear: prevMY.year, endMonth: prevMY.month, endYear: prevMY.year },
   batchModal: {
     projId: null,
     qtdProduzida: 1,
@@ -651,8 +611,7 @@ var ui = {
   },
   saleModal: { projId: null, qtd: 1, precoUnitario: 0, discType: 'none', discVal: 0, discValRaw: '0', pago: true, nomeCliente: '', referenciaCliente: '', dataPagamento: todayISO(), isCard: false, taxaCartaoPct: 0, taxaCartaoPctRaw: '0' },
   wizard: { open: false, step: 1, editingId: null, draft: null, draftMarginPct: null, draftMarginRaw: null, gramasRaw: {} },
-  scrapForm: { mode: 'estoque', tipoTeste: 'Torre de Temperatura', tempFilId: '', tempParametro: '210°C', tempGramas: 15, tempGramasRaw: '15', tempMinutos: 25, tempObs: '', sucatearFilId: '', sucatearGramas: 50, sucatearGramasRaw: '50', projetoId: '', qtdPecas: 1, tempoMin: 30, composicao: [], motivo: '' },
-  maintForm: { data: todayISO(), categoria: 'Peça de Reposição', descricao: '', valor: '', obs: '' }
+  scrapForm: { mode: 'estoque', tipoTeste: 'Torre de Temperatura', tempFilId: '', tempParametro: '210°C', tempGramas: 15, tempGramasRaw: '15', tempMinutos: 25, tempObs: '', sucatearFilId: '', sucatearGramas: 50, sucatearGramasRaw: '50', projetoId: '', qtdPecas: 1, tempoMin: 30, composicao: [], motivo: '' }
 };
 
 function updateStatusPill() {
@@ -1331,27 +1290,6 @@ function renderRefugos() {
     '</div></div><div class="card"><div class="card-header-dark"><h2>Histórico de Refugos</h2></div><div class="card-body">' + histHtml + '</div></div></div>';
 }
 
-function renderManutencao() {
-  var sec = document.getElementById('tab-manutencao');
-  if (!sec) return;
-  if (ui.wizard.open || ui.activeTab !== 'manutencao') { sec.classList.add('hidden'); return; }
-  sec.classList.remove('hidden');
-
-  var mf = ui.maintForm, totalMaint = 0;
-  var rows = state.manutencoes.map(function (m) {
-    totalMaint += parseDecimal(m.valor);
-    return '<div class="history-item"><div><strong>' + esc(m.categoria) + '</strong> — ' + esc(m.descricao) + '<div style="font-size:11px;color:var(--text-muted);">' + esc(m.data || '') + '</div></div><div style="display:flex;align-items:center;gap:8px;"><strong>' + fmtBRL(m.valor) + '</strong><button type="button" class="act-btn act-del write-protected" data-action="delete-maint" data-maint-id="' + esc(m.id) + '">X</button></div></div>';
-  }).join('');
-
-  sec.innerHTML =
-    '<div class="section-stack"><div class="kpi-card"><span class="kpi-title">Total em Manutenção</span><div class="kpi-value">' + fmtBRL(totalMaint) + '</div><span class="kpi-sub">' + state.manutencoes.length + ' lançamentos</span></div>' +
-      '<div class="card"><div class="card-header-dark"><h2>Novo Registro de Manutenção</h2></div><div class="card-body section-stack">' +
-        '<div class="grid-2"><div><label class="field-label">Data</label><input id="maintData" type="date" class="input-ctrl" value="' + esc(mf.data) + '" /></div><div><label class="field-label">Categoria</label><input id="maintCat" type="text" class="input-ctrl" value="' + esc(mf.categoria) + '" /></div></div>' +
-        '<div class="grid-2"><div><label class="field-label">Descrição</label><input id="maintDesc" type="text" class="input-ctrl" value="' + esc(mf.descricao) + '" placeholder="Ex.: Bico 0.4mm, correia" /></div><div><label class="field-label">Valor (R$)</label><input id="maintValor" type="text" inputmode="decimal" class="input-ctrl" value="' + esc(mf.valor) + '" /></div></div>' +
-        '<button type="button" class="btn-primary write-protected" data-action="save-maint">Adicionar Manutenção</button>' +
-      '</div></div><div class="card"><div class="card-header-dark"><h2>Histórico de Manutenções</h2></div><div class="card-body">' + (rows || '<div style="font-size:12px;color:var(--text-muted);">Nenhuma manutenção registrada.</div>') + '</div></div></div>';
-}
-
 function renderMatriz() {
   var sec = document.getElementById('tab-matriz');
   if (!sec) return;
@@ -1416,9 +1354,6 @@ function renderResumo() {
   if (ui.wizard.open || ui.activeTab !== 'resumo') { sec.classList.add('hidden'); return; }
   sec.classList.remove('hidden');
 
-  var pf = ui.periodFilter;
-  var monthOpts = function (sel) { return MONTHS_PT.map(function (m) { return '<option value="' + m.val + '"' + (m.val === sel ? ' selected' : '') + '>' + m.label + '</option>'; }).join(''); };
-
   var fatPago = 0, aReceber = 0, taxasCartao = 0;
   var salesRows = state.vendas.map(function (v) {
     var b = parseDecimal(v.valorBruto);
@@ -1427,28 +1362,12 @@ function renderResumo() {
     return '<div class="sale-hist-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>' + esc(v.codigo) + '</strong> — ' + esc(v.descricao) + (v.nomeCliente ? ' <span style="font-size:11px;color:var(--text-muted);">(' + esc(v.nomeCliente) + ')</span>' : '') + '</div><span class="' + (v.pago ? 'badge-paid' : 'badge-pending') + '">' + (v.pago ? 'Pago' : 'A receber') + '</span></div><div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;"><span>Qtd: ' + v.qtd + ' • ' + esc(v.dataVenda || '') + '</span><strong>' + fmtBRL(b) + '</strong></div><div style="display:flex;gap:6px;flex-wrap:wrap;" class="write-protected">' + (!v.pago ? '<button type="button" class="act-btn act-sell" data-action="mark-sale-paid" data-sale-id="' + esc(v.id) + '">Marcar Pago</button>' : '') + '<button type="button" class="act-btn act-del" data-action="delete-sale" data-sale-id="' + esc(v.id) + '">Excluir</button></div></div>';
   }).join('');
 
-  var totalRet = 0;
-  var retRows = state.retiradas.map(function (r) { totalRet += parseDecimal(r.valor); return '<div class="history-item"><div><strong>' + esc(r.tipo) + '</strong> — ' + esc(r.obs || '') + '<div style="font-size:11px;color:var(--text-muted);">' + esc(r.data || '') + '</div></div><strong>' + fmtBRL(r.valor) + '</strong></div>'; }).join('');
-
-  var totalOutros = 0;
-  var otherRows = state.outrosCustos.map(function (o) {
-    var ym = parseYearMonth(o.mesRef || o.data || '');
-    var mult = o.tipo === 'mensal' ? countMonthlyCostInRange(ym, pf.startMonth, pf.startYear, pf.endMonth, pf.endYear) : 1;
-    var val = parseDecimal(o.valor) * Math.max(0, mult);
-    totalOutros += val;
-    return '<div class="history-item"><div><strong>' + esc(o.descricao) + '</strong> <span class="period-pill ' + (o.tipo === 'servico' ? 'service' : '') + '">' + (o.tipo === 'mensal' ? 'Mensal' : 'Serviço') + '</span></div><strong>' + fmtBRL(val) + '</strong></div>';
-  }).join('');
-
   var totalRefugo = 0;
   for (var i = 0; i < state.refugos.length; i++) totalRefugo += parseDecimal(state.refugos[i].custoPerdido);
-  var totalMaint = 0;
-  for (var j = 0; j < state.manutencoes.length; j++) totalMaint += parseDecimal(state.manutencoes[j].valor);
-  var resultadoLiquido = fatPago - taxasCartao - totalRefugo - totalMaint - totalOutros - totalRet;
+  var resultadoLiquido = fatPago - taxasCartao - totalRefugo;
 
   sec.innerHTML =
-    '<div class="section-stack"><div class="grid-4"><div class="kpi-card brand-border"><span class="kpi-title">Recebido</span><div class="kpi-value">' + fmtBRL(fatPago) + '</div><span class="kpi-sub">Taxas: ' + fmtBRL(taxasCartao) + '</span></div><div class="kpi-card ' + (aReceber > 0 ? 'danger-border' : '') + '"><span class="kpi-title">A Receber</span><div class="kpi-value">' + fmtBRL(aReceber) + '</div><span class="kpi-sub">Em aberto</span></div><div class="kpi-card"><span class="kpi-title">Refugos + Manut.</span><div class="kpi-value">' + fmtBRL(totalRefugo + totalMaint) + '</div><span class="kpi-sub">Outros: ' + fmtBRL(totalOutros) + '</span></div><div class="kpi-card"><span class="kpi-title">Saldo Líquido</span><div class="kpi-value" style="color:' + (resultadoLiquido >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + fmtBRL(resultadoLiquido) + '</div><span class="kpi-sub">Retiradas: ' + fmtBRL(totalRet) + '</span></div></div>' +
-      '<div class="card"><div class="card-header-dark"><h2>Filtro de Período (Custos Mensais)</h2></div><div class="card-body grid-4"><div><label class="field-label">Mês inicial</label><select id="pfStartMonth" class="select-ctrl">' + monthOpts(pf.startMonth) + '</select></div><div><label class="field-label">Ano inicial</label><input id="pfStartYear" type="number" class="input-ctrl" value="' + pf.startYear + '" /></div><div><label class="field-label">Mês final</label><select id="pfEndMonth" class="select-ctrl">' + monthOpts(pf.endMonth) + '</select></div><div><label class="field-label">Ano final</label><input id="pfEndYear" type="number" class="input-ctrl" value="' + pf.endYear + '" /></div></div></div>' +
-      '<div class="card"><div class="card-header-dark"><h2>Retiradas &amp; Outros Custos</h2></div><div class="card-body section-stack"><div class="grid-3"><div><label class="field-label">Retirada (R$)</label><input id="retValor" type="text" inputmode="decimal" class="input-ctrl" placeholder="0.00" /></div><div><label class="field-label">Tipo</label><select id="retTipo" class="select-ctrl"><option value="Retirada de lucros">Retirada de lucros</option><option value="Pró-labore">Pró-labore</option></select></div><div style="display:flex;align-items:flex-end;"><button type="button" class="btn-secondary write-protected" style="width:100%;" data-action="save-withdraw">+ Retirada</button></div></div>' + (retRows || '') + '<div class="grid-4"><div><label class="field-label">Outro custo</label><input id="otherDesc" type="text" class="input-ctrl" placeholder="Ex.: Embalagem extra" /></div><div><label class="field-label">Tipo</label><select id="otherTipo" class="select-ctrl"><option value="mensal">Mensal</option><option value="servico">Serviço</option></select></div><div><label class="field-label">Valor (R$)</label><input id="otherValor" type="text" inputmode="decimal" class="input-ctrl" placeholder="0.00" /></div><div style="display:flex;align-items:flex-end;"><button type="button" class="btn-secondary write-protected" style="width:100%;" data-action="save-other-cost">+ Custo</button></div></div>' + (otherRows || '') + '</div></div>' +
+    '<div class="section-stack"><div class="grid-4"><div class="kpi-card brand-border"><span class="kpi-title">Recebido</span><div class="kpi-value">' + fmtBRL(fatPago) + '</div><span class="kpi-sub">Taxas: ' + fmtBRL(taxasCartao) + '</span></div><div class="kpi-card ' + (aReceber > 0 ? 'danger-border' : '') + '"><span class="kpi-title">A Receber</span><div class="kpi-value">' + fmtBRL(aReceber) + '</div><span class="kpi-sub">Em aberto</span></div><div class="kpi-card"><span class="kpi-title">Refugos</span><div class="kpi-value">' + fmtBRL(totalRefugo) + '</div><span class="kpi-sub">' + state.refugos.length + ' registros</span></div><div class="kpi-card"><span class="kpi-title">Saldo Líquido</span><div class="kpi-value" style="color:' + (resultadoLiquido >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + fmtBRL(resultadoLiquido) + '</div><span class="kpi-sub">Recebido - taxas - refugos</span></div></div>' +
       '<div class="card"><div class="card-header-dark"><h2>Histórico de Vendas</h2></div><div class="card-body">' + (salesRows || '<div style="font-size:12px;color:var(--text-muted);">Nenhuma venda registrada.</div>') + '</div></div></div>';
 }
 
@@ -1612,7 +1531,7 @@ function openBackupModal() {
 }
 
 function renderAll() {
-  renderWizard(); renderCatalogo(); renderRefugos(); renderManutencao(); renderMatriz(); renderResumo(); updateStatusPill();
+  renderWizard(); renderCatalogo(); renderRefugos(); renderMatriz(); renderResumo(); updateStatusPill();
   var navBtns = document.querySelectorAll('[data-action="set-tab"]');
   for (var i = 0; i < navBtns.length; i++) navBtns[i].classList.toggle('active', navBtns[i].getAttribute('data-tab') === ui.activeTab);
   var fab = document.getElementById('fabNewProject');
@@ -1674,14 +1593,7 @@ document.addEventListener('change', function (ev) {
   }
   if (t.matches('[data-batch-color-g]')) {
     ui.batchModal.colorGramsMap[t.getAttribute('data-batch-color-g')] = Math.max(0, parseDecimal(t.value));
-    renderBatchModal(); return;
-  }
-  if (t.id === 'pfStartMonth' || t.id === 'pfStartYear' || t.id === 'pfEndMonth' || t.id === 'pfEndYear') {
-    ui.periodFilter.startMonth = parseInt(document.getElementById('pfStartMonth').value, 10) || 1;
-    ui.periodFilter.startYear = parseInt(document.getElementById('pfStartYear').value, 10) || 2026;
-    ui.periodFilter.endMonth = parseInt(document.getElementById('pfEndMonth').value, 10) || 12;
-    ui.periodFilter.endYear = parseInt(document.getElementById('pfEndYear').value, 10) || 2026;
-    renderResumo();
+    renderBatchModal();
   }
 });
 
@@ -1811,6 +1723,14 @@ document.addEventListener('click', function (ev) {
   if (act === 'accept-confirm') { var fn = pendingConfirmAction; closeConfirm(); if (fn) fn(); return; }
 
   if (act === 'scrap-mode') { ui.scrapForm.mode = btn.getAttribute('data-mode'); renderRefugos(); return; }
+  if (act === 'open-scrap-proj') {
+    ui.wizard.open = false;
+    ui.activeTab = 'refugos';
+    ui.scrapForm.mode = 'estoque';
+    ui.scrapForm.projetoId = btn.getAttribute('data-proj-id') || '';
+    renderAll();
+    return;
+  }
   if (act === 'save-scrap') {
     var sf = ui.scrapForm;
     sf.motivo = (document.getElementById('scrapMotivo') && document.getElementById('scrapMotivo').value) || '';
@@ -1837,12 +1757,6 @@ document.addEventListener('click', function (ev) {
     persistState(); renderAll(); showToast('Refugo salvo!'); return;
   }
   if (act === 'delete-scrap') { var rid = btn.getAttribute('data-scrap-id'); state.refugos = state.refugos.filter(function (r) { return r.id !== rid; }); persistState(); renderRefugos(); return; }
-
-  if (act === 'save-maint') {
-    state.manutencoes.unshift({ id: makeId('mnt'), data: document.getElementById('maintData').value || todayISO(), categoria: document.getElementById('maintCat').value || 'Manutenção', descricao: document.getElementById('maintDesc').value || 'Serviço', valor: Math.max(0, parseDecimal(document.getElementById('maintValor').value)) });
-    persistState(); renderManutencao(); showToast('Manutenção salva!'); return;
-  }
-  if (act === 'delete-maint') { var mid = btn.getAttribute('data-maint-id'); state.manutencoes = state.manutencoes.filter(function (m) { return m.id !== mid; }); persistState(); renderManutencao(); return; }
 
   if (act === 'save-params') {
     state.params.potenciaWatts = Math.max(0, parseDecimal(document.getElementById('paramPot').value));
@@ -1883,8 +1797,6 @@ document.addEventListener('click', function (ev) {
 
   if (act === 'mark-sale-paid') { var sid = btn.getAttribute('data-sale-id'); for (var i = 0; i < state.vendas.length; i++) if (state.vendas[i].id === sid) { state.vendas[i].pago = true; state.vendas[i].dataPagamento = todayISO(); } persistState(); renderResumo(); return; }
   if (act === 'delete-sale') { var dsid = btn.getAttribute('data-sale-id'); state.vendas = state.vendas.filter(function (v) { return v.id !== dsid; }); persistState(); renderResumo(); return; }
-  if (act === 'save-withdraw') { state.retiradas.unshift({ id: makeId('ret'), tipo: document.getElementById('retTipo').value, data: todayISO(), valor: Math.max(0, parseDecimal(document.getElementById('retValor').value)), obs: '' }); persistState(); renderResumo(); return; }
-  if (act === 'save-other-cost') { state.outrosCustos.unshift({ id: makeId('oth'), tipo: document.getElementById('otherTipo').value, descricao: document.getElementById('otherDesc').value || 'Custo', mesRef: currentMonthISO(), valor: Math.max(0, parseDecimal(document.getElementById('otherValor').value)) }); persistState(); renderResumo(); return; }
 
   if (act === 'copy-json') { var ta = document.getElementById('backupJsonArea'); if (ta && navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { showToast('JSON copiado!'); }); return; }
   if (act === 'download-json') { var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url; a.download = 'gestor3d-backup.json'; a.click(); URL.revokeObjectURL(url); return; }
